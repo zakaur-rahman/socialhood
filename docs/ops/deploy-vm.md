@@ -15,6 +15,16 @@ container, which sends each page to the host that serves it (app pages from the 
 dashboard, public pages the other way, 308). `api.amplychat.com` serves the API, webhooks, OAuth
 callbacks and the website chat widget.
 
+> **Production moves to AWS (C-223).** The same layout (Docker Compose, Caddy, these scripts) runs
+> on an EC2 server in ap-south-1 (Mumbai): `amplychat-prod-aws` (i-0126b8e22691d3562, t3.medium,
+> Elastic IP 43.204.14.59, 48 GB encrypted gp3 disk with daily snapshots kept 7 days). Images are in
+> private Amazon ECR (`605134437717.dkr.ecr.ap-south-1.amazonaws.com/amplychat/{api,web}`, last 20
+> tags). The Production workflow signs in with GitHub OIDC as `amplychat-github-deployer` (push to
+> those repositories, and Systems Manager commands to servers tagged `app=amplychat`) and deploys
+> through one Systems Manager command instead of SSH. The server's role `amplychat-ec2` pulls from
+> ECR and runs those commands, so no key is stored in GitHub or on the server. The GCP sections
+> below describe the server being replaced.
+
 ## 1. What runs where
 
 ```
