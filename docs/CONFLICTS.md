@@ -10594,3 +10594,14 @@ question. A new WhatsApp contact now gets `phone = +<wa_id>`, `phone_source = "w
 WhatsApp contacts that have none (data only). A captured phone never qualified a lead (only an
 email does), so lead stages don't change; "has a phone" filters now include WhatsApp contacts.
 Their profile picture stays empty: the Cloud API gives only the number and the profile name.
+
+## C-222: nightly database backups, with an off-site copy in Amazon S3 (2026-11-29)
+
+Owner: "fix backups". The nightly backup timer (infra/vm/backup.sh) had never been installed on
+amplychat-prod, so production had no database backups. Installed: amplychat-backup.timer at 20:30
+UTC (02:00 IST), keeping 7 daily and 4 weekly dumps on the VM. The first dump (30 MB) was restored
+into a temporary database and its counts matched live. Off-site: the AWS Activate account (Mumbai)
+holds a private, encrypted bucket with a 30-day expiry (the Privacy Policy's promise for backup
+copies). An IAM user that may only PutObject there uploads each night; the VM can't list, read or
+delete the copies. backup.sh gains `BACKUP_S3_BUCKET` and `BACKUP_AWS_PROFILE` next to the GCS
+option.

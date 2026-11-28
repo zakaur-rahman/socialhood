@@ -427,7 +427,23 @@ The timer runs at 20:30 UTC (02:00 IST). The cron equivalent is
 `30 20 * * * /opt/amplychat/backup.sh >> /opt/amplychat/backups/backup.log 2>&1` in `ubuntu`'s
 crontab.
 
-**Off-site copy (recommended).** A VM disk lost with its backups is a total loss. Set this up:
+**Off-site copy (recommended).** A VM disk lost with its backups is a total loss.
+
+**Production copies to Amazon S3 (C-222).** The bucket `amplychat-db-backups-605134437717` is in
+ap-south-1: private, encrypted, with a 30-day expiry rule. The IAM user `amplychat-backup-writer` may
+only `s3:PutObject` into it: no list, read or delete, so a compromised VM can't destroy the copies.
+Its key is in `~ubuntu/.aws/credentials` as profile `amplychat-backup`, and the AWS CLI is the snap
+`aws-cli`. The service unit adds:
+
+```ini
+Environment=BACKUP_S3_BUCKET=amplychat-db-backups-605134437717
+Environment=BACKUP_AWS_PROFILE=amplychat-backup
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin
+```
+
+Restore from S3 with the admin profile (`aws s3 cp s3://<bucket>/daily/<file> .`), then `pg_restore`.
+
+Or copy to Google Cloud Storage instead:
 
 1. Create a bucket in the same region with a 30-day delete rule:
 
