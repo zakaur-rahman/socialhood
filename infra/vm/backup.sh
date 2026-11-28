@@ -11,7 +11,9 @@
 #
 # Off-site copy: set BACKUP_GCS_BUCKET (a bucket name, no gs://) and each dump is also copied there
 # with gcloud (the VM's service account needs write access; the bucket's lifecycle rule deletes
-# objects after 30 days). APP_DIR and BACKUP_DIR override the paths.
+# objects after 30 days). Or set BACKUP_S3_BUCKET (and BACKUP_AWS_PROFILE, an AWS CLI profile whose
+# key may only PutObject there; the bucket's lifecycle rule deletes objects after 30 days) to copy
+# each dump to Amazon S3 (C-222). APP_DIR and BACKUP_DIR override the paths.
 set -euo pipefail
 umask 077
 
@@ -62,4 +64,9 @@ find "$backup_dir" -name 'socialhood-db-*.dump' -mtime +29 -delete
 if [[ -n "${BACKUP_GCS_BUCKET:-}" ]]; then
   log "copying to gs://$BACKUP_GCS_BUCKET/daily/$name"
   gcloud storage cp --quiet "$file" "gs://$BACKUP_GCS_BUCKET/daily/$name"
+fi
+
+if [[ -n "${BACKUP_S3_BUCKET:-}" ]]; then
+  log "copying to s3://$BACKUP_S3_BUCKET/daily/$name"
+  aws s3 cp --only-show-errors ${BACKUP_AWS_PROFILE:+--profile "$BACKUP_AWS_PROFILE"} "$file" "s3://$BACKUP_S3_BUCKET/daily/$name"
 fi
