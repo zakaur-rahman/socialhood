@@ -1,25 +1,25 @@
-# Production deploys to the VM (C-145; runbook: docs/ops/deploy-vm.md, branch model:
-# docs/ops/branching.md). After CI passes on a push to `main`:
-#   1. build: the API and web images, pushed to Artifact Registry (private, in the GCP project
-#      amplychat; C-147) as :<commit sha> and :latest. No Google key is stored: GitHub's OIDC token
-#      is exchanged through Workload Identity Federation for the github-deployer service account,
-#      which only this repository's main branch can use. The VM pulls with its own service account.
-#   2. deploy: waits for the owner's approval in the `production` environment, copies infra/vm/
-#      to /opt/amplychat on the VM over SSH and runs deploy.sh <sha> there (pull, migrate, start,
-#      wait for health; on failure the previous tag is started again).
-# Replaces the Render deploy hooks (infra/render.yaml is kept for reference, superseded).
+# Production deploys to the AWS server (C-223, replacing the GCP VM of C-145; runbook:
+# docs/ops/deploy-vm.md, branch model: docs/ops/branching.md). After CI passes on a push to `main`:
+#   1. build: the API and web images, pushed to Amazon ECR (private, in ap-south-1) as
+#      :<commit sha> and :latest. No AWS key is stored: GitHub's OIDC token is exchanged for the
+#      amplychat-github-deployer role, which only this repository's production and
+#      production-build environments can assume. The server pulls with its own role.
+#   2. deploy: waits for the owner's approval in the `production` environment, then sends one
+#      Systems Manager command to the server (no SSH port): fetch infra/vm/ of the commit from
+#      GitHub into /opt/amplychat and run deploy.sh <sha> (pull, migrate, start, wait for health;
+#      on failure the previous tag is started again).
 #
 # Manual runs (Actions → Production → Run workflow, branch main):
 #   tag empty    build and deploy main's head (once CI has passed on it): a redeploy.
-#   tag = <sha>  deploy an image already in Artifact Registry without building: a rollback, or a redeploy of an
+#   tag = <sha>  deploy an image already in ECR without building: a rollback, or a redeploy of an
 #                older release. The VM files come from that commit too.
 #
 # Setup (docs/ops/deploy-vm.md, section 4):
 #   Environment `production-build` (no reviewers; deployment branches: main). Variables: the web's
 #     NEXT_PUBLIC_* build values (public). Optional secret SENTRY_AUTH_TOKEN, variables SENTRY_ORG
 #     and SENTRY_PROJECT (source maps).
-#   Environment `production` (required reviewer: the owner; deployment branches: main). Secrets:
-#     VM_HOST, VM_USER, VM_SSH_KEY (a deploy-only private key), VM_KNOWN_HOSTS (ssh-keyscan line).
+#   Environment `production` (required reviewer: the owner; deployment branches: main). No secrets:
+#     the AWS role, region and server are identifiers in `env` below.
 #   Without required reviewers (a private repository without Enterprise), set the repository
 #   variable PRODUCTION_DEPLOY=manual: pushes to main then deploy nothing and the owner releases
 #   with "Run workflow".
@@ -47,11 +47,12 @@ concurrency:
 
 # Identifiers, not secrets (docs/ops/deploy-vm.md, "Images").
 env:
-  REGISTRY: asia-southeast1-docker.pkg.dev
-  API_IMAGE: asia-southeast1-docker.pkg.dev/amplychat/amplychat/api
-  WEB_IMAGE: asia-southeast1-docker.pkg.dev/amplychat/amplychat/web
-  GCP_WORKLOAD_IDENTITY_PROVIDER: projects/561275036552/locations/global/workloadIdentityPools/github/providers/github-actions
-  GCP_SERVICE_ACCOUNT: github-deployer@amplychat.iam.gserviceaccount.com
+  AWS_REGION: ap-south-1
+  AWS_ROLE_ARN: arn:aws:iam::605134437717:role/amplychat-github-deployer
+  REGISTRY: 605134437717.dkr.ecr.ap-south-1.amazonaws.com
+  API_IMAGE: 605134437717.dkr.ecr.ap-south-1.amazonaws.com/amplychat/api
+  WEB_IMAGE: 605134437717.dkr.ecr.ap-south-1.amazonaws.com/amplychat/web
+  INSTANCE_ID: i-0126b8e22691d3562
 
 jobs:
   prepare:
@@ -70,7 +71,6 @@ jobs:
     permissions:
       actions: read # the manual run checks CI passed on the commit
       contents: read
-      id-token: write # Workload Identity Federation, to check a tag's images exist
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
       build: ${{ steps.pick.outputs.build }}
@@ -106,32 +106,6 @@ jobs:
             exit 1
           fi
 
-      - name: Sign in to Google Cloud (deploying a tag)
-        if: steps.pick.outputs.build == 'false'
-        id: gcp
-        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
-        with:
-          workload_identity_provider: ${{ env.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
-          token_format: access_token
-
-      - name: Sign in to Artifact Registry (deploying a tag)
-        if: steps.pick.outputs.build == 'false'
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: oauth2accesstoken
-          password: ${{ steps.gcp.outputs.access_token }}
-
-      - name: Check both images exist (deploying a tag)
-        if: steps.pick.outputs.build == 'false'
-        env:
-          SHA: ${{ steps.pick.outputs.sha }}
-        run: |
-          for image in "$API_IMAGE" "$WEB_IMAGE"; do
-            docker manifest inspect "$image:$SHA" > /dev/null \
-              || { echo "::error::$image:$SHA is not in Artifact Registry."; exit 1; }
-          done
 
   build:
     name: build-${{ matrix.image }}
@@ -143,7 +117,7 @@ jobs:
     environment: production-build
     permissions:
       contents: read
-      id-token: write # Workload Identity Federation (no Google key in GitHub)
+      id-token: write # GitHub OIDC for the AWS role (no AWS key in GitHub)
     strategy:
       fail-fast: true
       matrix:
@@ -158,20 +132,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
-      - name: Sign in to Google Cloud
-        id: gcp
-        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          workload_identity_provider: ${{ env.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
-          token_format: access_token
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sign in to Artifact Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: oauth2accesstoken
-          password: ${{ steps.gcp.outputs.access_token }}
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
 
       - name: Build and push the API image
         if: matrix.image == 'api'
@@ -237,6 +205,9 @@ jobs:
       (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC for the AWS role (no AWS key in GitHub)
     environment:
       name: production
       url: https://amplychat.com
@@ -252,40 +223,18 @@ jobs:
             scripts
             apps/web/public
 
-      - name: Set up SSH
-        env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
-        run: |
-          for name in VM_HOST VM_USER VM_SSH_KEY VM_KNOWN_HOSTS; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Set the secret $name in the production environment (docs/ops/deploy-vm.md)."
-              exit 1
-            fi
-          done
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          {
-            echo "Host vm"
-            echo "  HostName $VM_HOST"
-            echo "  User $VM_USER"
-            echo "  IdentityFile ~/.ssh/deploy_key"
-            echo "  IdentitiesOnly yes"
-            echo "  StrictHostKeyChecking yes"
-            echo "  ServerAliveInterval 15"
-          } > ~/.ssh/config
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      # The compose file, Caddyfile and scripts of the commit being deployed. Never the env files:
-      # they live only on the VM.
-      - name: Copy infra/vm to the VM
+      - name: Check both images exist
         run: |
-          tar -C infra/vm -cf - compose.yml Caddyfile deploy.sh backup.sh gen-secrets.sh \
-              api.env.example web.env.example \
-            | ssh vm 'mkdir -p /opt/amplychat && tar -C /opt/amplychat -xf - --no-same-owner'
+          for repo in amplychat/api amplychat/web; do
+            aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$SHA" > /dev/null \
+              || { echo "::error::$repo:$SHA is not in ECR."; exit 1; }
+          done
 
       # C-200: the sitemap before the deploy, so IndexNow gets only what changed. Left out while the
       # live site doesn't serve the key yet, so the first deploy with the key file sends every page.
@@ -297,11 +246,40 @@ jobs:
             curl -fsS https://amplychat.com/sitemap.xml -o "$RUNNER_TEMP/sitemap-before.xml"
           fi
 
-      # SHA is a 40-character hex commit id (checked in prepare), expanded here on purpose.
+      # One Systems Manager command (no SSH): the server fetches infra/vm/ of this commit from GitHub
+      # (a public repository, so no credentials) and runs deploy.sh as ubuntu. Never the env files:
+      # they live only on the server. SHA is a 40-character hex commit id (checked in prepare).
       - name: Deploy
         run: |
-          # shellcheck disable=SC2029
-          ssh vm "/opt/amplychat/deploy.sh '$SHA'"
+          script="$(cat <<SCRIPT
+          set -eu
+          tmp="\$(mktemp -d)"
+          curl -fsSL "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SHA}" -o "\$tmp/src.tgz"
+          tar -xzf "\$tmp/src.tgz" -C "\$tmp" --strip-components=1 "${GITHUB_REPOSITORY#*/}-${SHA}/infra/vm"
+          cd "\$tmp/infra/vm"
+          install -o ubuntu -g ubuntu -m 644 compose.yml Caddyfile api.env.example web.env.example /opt/amplychat/
+          install -o ubuntu -g ubuntu -m 755 deploy.sh backup.sh gen-secrets.sh /opt/amplychat/
+          cd / && rm -rf "\$tmp"
+          runuser -l ubuntu -c "/opt/amplychat/deploy.sh ${SHA}"
+          SCRIPT
+          )"
+          params="$(jq -n --arg s "$script" '{commands: ($s | split("\n")), executionTimeout: ["1200"]}')"
+          id="$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "deploy ${SHA}" --timeout-seconds 600 --parameters "$params" \
+            --query Command.CommandId --output text)"
+          echo "Systems Manager command $id"
+          status=Pending
+          for _ in $(seq 1 120); do
+            status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)"
+            case "$status" in Success|Failed|Cancelled|TimedOut) break ;; esac
+            sleep 10
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text >&2
+          [ "$status" = "Success" ] || { echo "::error::deploy.sh ended with $status"; exit 1; }
 
       # Bing, Yandex and the other IndexNow engines hear about added, changed and removed pages.
       # Never fails the deploy.
@@ -322,6 +300,3 @@ jobs:
             echo "On a failure deploy.sh started the previous tag again; see the step log."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove the key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
