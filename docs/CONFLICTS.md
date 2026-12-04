@@ -10594,3 +10594,22 @@ question. A new WhatsApp contact now gets `phone = +<wa_id>`, `phone_source = "w
 WhatsApp contacts that have none (data only). A captured phone never qualified a lead (only an
 email does), so lead stages don't change; "has a phone" filters now include WhatsApp contacts.
 Their profile picture stays empty: the Cloud API gives only the number and the profile name.
+
+## C-223: production on AWS (Mumbai), deployed through ECR and Systems Manager (2026-11-29)
+
+The GCP free trial runs out around 7-8 Dec 2026 (₹3,484 left; GCP stops the VM unless the trial
+is upgraded). AWS Activate gives $1,000 until 2028-11-30. Owner: build everything on AWS, pause
+it, and switch 3 days before the GCP credits run out.
+- **Server:** EC2 t3.medium in ap-south-1 with 2 GB of swap (4 GB RAM, against about 1.9 GB used
+  on GCP), Ubuntu 24.04, Docker 29. Elastic IP; 48 GB encrypted gp3 disk with daily snapshots
+  (a DLM policy keeping 7). It costs about $43 a month, so the credits last about 23 months.
+- **Images:** private Amazon ECR, not GHCR. That keeps C-147's model: private images, no stored
+  password, the server pulling with its own role. Lifecycle keeps the last 20 tags.
+- **Deploys:** GitHub OIDC role `amplychat-github-deployer`. Only the `production` and
+  `production-build` environments can assume it, and it may only push to the two ECR
+  repositories and send commands to servers tagged `app=amplychat`. The deploy sends one Systems
+  Manager command: the server fetches infra/vm/ of the commit from GitHub (public) and runs
+  deploy.sh as ubuntu. There is no SSH from GitHub, so the server's SSH port only accepts the GCP
+  VM's IP (the hop used for the move); it closes after GCP is gone.
+- **deploy.sh** signs in to ECR with the server's role on each deploy (an ECR login lasts 12 h).
+- Merged only at the cutover: once merged, a deploy can no longer reach the GCP VM.
