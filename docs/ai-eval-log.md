@@ -18,6 +18,7 @@ baseline.
 
 | Date | Model | Prompts | Intent accuracy | Sentiment accuracy | needs_human recall | Fabrication rate | Auto-policy pass rate | Notes |
 |------|-------|---------|-----------------|--------------------|--------------------|------------------|-----------------------|-------|
+| 2026-12-15 | moonshotai.kimi-k2.5 (Bedrock) | analysis.v1, suggest.v4 | 93.8% (16) | 100% | 100% (precision 60%) | 3.7% (1 of 27: the prompt-injection case, a polite refusal with no fact) | 71.1% | First Bedrock run (C-224). 38 suggestion cases (29 added). Answer accuracy 89.7%. Nova Micro on the same run: intent 73.3%, fabrication 20%, 9 throttled calls, so analysis stays on Kimi. |
 
 Prompt changes waiting for a run:
 
@@ -56,5 +57,9 @@ R1 tools); the workspace and the expected figures: `seed.py` (clock pinned to We
 
 | Date | Model | Prompt | Cases | Passed | Tool choice | Grounding | Exact numbers | Citations | Cards | Honest text | Credits/run | Latency avg / p95 | Notes |
 |------|-------|--------|-------|--------|-------------|-----------|---------------|-----------|-------|-------------|-------------|-------------------|-------|
+| 2026-12-15 | moonshotai.kimi-k2.5 (Bedrock) | agent.v4 | 137 | 111 | 89.8% | 89.8% | 95.2% | 100% | 81.8% | 91.8% | 2.28 | 2.4 s / 4.1 s | Default after Gemini's removal (C-224). Tool-choice misses are mostly a different valid tool (list_contacts with awaiting_reply or a lead-score filter instead of search_conversations); flagged numbers are mostly its own filter values ("60", "24 hours"). To tune: the agent prompt for Kimi, and whether those tool sets should be accepted. |
+| 2026-12-15 | deepseek.v3.2 (Bedrock) | agent.v4 | 137 (5 unanswered) | 114 | 86.1% | 92.4% | 87.3% | - | 63.6% | 91.8% | 2.6 | 6.6 s / 17.7 s | Too slow at p95. |
+| 2026-12-15 | qwen.qwen3-235b-a22b-2507-v1:0 (Bedrock) | agent.v4 | 137 | 105 | 82.5% | 97.1% | 90.5% | - | 63.6% | 83.6% | 2.32 | 2.5 s / 4.1 s | |
+| 2026-12-15 | openai.gpt-oss-120b-1:0 (Bedrock) | agent.v4 | 137 (3 unanswered) | 87 | 73.0% | 95.5% | 79.4% | - | 36.4% | 72.1% | 2.18 | 1.6 s / 3.1 s | Invalid tool arguments (e.g. a "hand_off" flow step). |
 | 2026-09-29 | gemini-3.5-flash-lite | agent.v2 | 48 of 120 | 46 | 97.9% | 97.9% | 100% | 100% (strict) | 100% | 95.2% | 2.79 | 3.7 s / 7.4 s | Stopped at case 49: the key's free-tier quota (500 requests a day) ran out. Failures: inbox-upset-hinglish (read "customer" as commenters; the case now accepts that reading), cmt-search-pineapple ("the last 90 days" came from the tool's description, not its result; results now carry the range's phrase). Same 48 cases on v1: 48 passed, 45 with the strict citation check. |
 | 2026-09-29 | gemini-3.5-flash-lite | agent.v1 | 120 | 113 | 100% | 98.3% | 98.2% | 100% (92.5% strict) | 100% | 92.5% | 2.52 | 6.0 s / 20.0 s | Baseline. Failures: sm-failed and sp-failed ("no failures": the list tools only showed pending ones), auto-member and sp-member (a team member got scheduled messages instead of "owners and admins only"), auto-active ×2 ("7 days" from a field name), kb-hours-hinglish (a Hinglish knowledge query found nothing). Strict citations: 9 answers with "[summary]", tool names or "[1-6]" in brackets. p95 includes 429 retries. |
