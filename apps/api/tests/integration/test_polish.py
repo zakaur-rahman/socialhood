@@ -2,7 +2,7 @@
 polished for 1 credit (reply_polish), with the conversation as context and the brand voice's
 tone. Plus: a tone override, no conversation with AI analysis off (FR-PRV-02), anything added to
 the draft refused (503, refunded), used-up credits (402 through the credits gate) and validation.
-Runs with the fake AI provider, never Gemini; other workspaces are covered by the tenancy suite
+Runs with the fake AI provider, never Bedrock; other workspaces are covered by the tenancy suite
 and the AI rate limit by test_rate_limits."""
 
 from __future__ import annotations

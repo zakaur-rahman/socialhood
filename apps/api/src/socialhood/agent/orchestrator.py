@@ -305,7 +305,7 @@ async def _answer(state: RunState, platform: PlatformDeps, steps: list[AgentStep
     """Planning, then the answer loop; returns the model's answer."""
     run_row = state.run
     settings = platform.settings
-    model: Model = planner.base_model(settings)  # ModelNotConfigured without a key
+    model: Model = planner.base_model(settings)  # ModelNotConfigured when Bedrock can't be set up
     now = datetime.now(UTC)
     if run_row.status == AgentRunStatus.QUEUED:
         await _move(

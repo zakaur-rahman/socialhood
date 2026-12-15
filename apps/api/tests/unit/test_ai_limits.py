@@ -48,8 +48,8 @@ def store(monkeypatch: pytest.MonkeyPatch) -> Store:
 
 
 def test_unknown_models_count_at_the_dearest_price() -> None:
-    assert metering.cost_usd("gemini-3.5-flash-lite", 1_000_000, 0) == pytest.approx(0.30)
-    assert metering.cost_usd("something-new", 0, 1_000_000) == pytest.approx(7.50)
+    assert metering.cost_usd("moonshotai.kimi-k2.5", 1_000_000, 0) == pytest.approx(0.72)
+    assert metering.cost_usd("something-new", 0, 1_000_000) == pytest.approx(3.76)
 
 
 async def test_the_limit_pauses_bulk_features_first_and_twice_it_stops_every_feature(
@@ -86,7 +86,7 @@ async def test_spend_adds_up_and_alerts_when_it_crosses_a_level(
     store.spent = 79.999
     meter = metering.Meter("something-new", input_tokens=1_000_000, output_tokens=0)
     await metering._add_spend(meter)
-    assert store.spent == pytest.approx(81.499)
+    assert store.spent == pytest.approx(80.939)
     assert alerts == ["80% of the daily AI spend limit"]
     await metering._add_spend(meter)
     assert alerts == ["80% of the daily AI spend limit"]

@@ -112,7 +112,7 @@ export default function SecurityPage() {
                 icon={CircleMinus}
                 items={[
                   <>
-                    Services we use but don&apos;t run, such as Clerk, Meta, Google Cloud, Cloudinary, Sentry and Dodo Payments.
+                    Services we use but don&apos;t run, such as Clerk, Meta, AWS, Cloudinary, Sentry and Dodo Payments.
                     Report those to the provider.
                   </>,
                   <>Denial of service, load testing, spam and social engineering of our team or customers.</>,

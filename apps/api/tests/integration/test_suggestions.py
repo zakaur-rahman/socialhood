@@ -79,7 +79,7 @@ async def test_a_suggestion_is_drafted_from_knowledge(ai: Ai) -> None:
     assert row["top_similarity"] >= get_settings().ai_retrieval_min_sim
     assert (row["message_id"], row["regeneration_index"]) == (ai.message_id, 0)
     assert (row["prompt_version"], row["input_tokens"], row["output_tokens"]) == (
-        "suggest.v3",
+        "suggest.v4",
         100,
         20,
     )
@@ -567,12 +567,12 @@ async def test_a_greeting_gets_a_reply_without_knowledge(ai: Ai) -> None:
     assert (row["missing_info"], row["missing_topic"]) == (None, None)
     assert row["used_chunk_ids"] == []
     assert row["model_confidence"] == pytest.approx(0.9)
-    assert row["prompt_version"] == "suggest.v3"
+    assert row["prompt_version"] == "suggest.v4"
     assert await ai.rows("SELECT id FROM knowledge_gaps") == []
     [(_, created)] = await ai.events("suggestion.created")
     assert created["suggestion"]["can_answer"] is True
     assert created["suggestion"]["low_confidence"] is False
-    # suggest.v3 tells the model small talk needs no knowledge, and never a business fact.
+    # suggest.v3 (kept in v4): small talk needs no knowledge, and never a business fact.
     [call] = ai.fake.calls_for("suggest")
     assert "Small talk needs no KNOWLEDGE." in call.system
     assert "states no business fact" in call.system

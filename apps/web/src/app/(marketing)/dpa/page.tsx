@@ -169,7 +169,7 @@ function sections(): LegalSection[] {
       body: (
         <>
           <p>
-            We are based in India, our servers are in Singapore, and some subprocessors work in other countries, including
+            We are based in India, our servers are in Mumbai, and some subprocessors work in other countries, including
             the United States (see <a href="#annex-3">Annex 3</a>).
           </p>
           <ul>
@@ -304,7 +304,7 @@ function sections(): LegalSection[] {
           </li>
           <li>
             <strong>Encryption at rest.</strong> Access tokens and payment keys are encrypted in our database with keys
-            that can be rotated. Google Cloud encrypts its disks at rest.
+            that can be rotated. AWS encrypts its disks at rest.
           </li>
           <li>
             <strong>Separation.</strong> Every workspace&apos;s data is kept separate, and every request is checked against

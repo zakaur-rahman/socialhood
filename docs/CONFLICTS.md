@@ -10613,3 +10613,31 @@ it, and switch 3 days before the GCP credits run out.
   VM's IP (the hop used for the move); it closes after GCP is gone.
 - **deploy.sh** signs in to ECR with the server's role on each deploy (an ECR login lasts 12 h).
 - Merged only at the cutover: once merged, a deploy can no longer reach the GCP VM.
+
+## C-224: Amazon Bedrock is the only AI provider; Gemini removed (2026-12-15)
+
+Owner: "remove gemini code, we don't need it". Every AI call now goes to Amazon Bedrock in Mumbai
+(ap-south-1) through boto3 (ai/bedrock.py); ai/gemini.py, `GEMINI_API_KEY`, `AI_THINKING_LEVELS`,
+the unused `AI_MODEL_REPLY_COMPLEX` and the google-genai package are gone. This supersedes the
+OpenRouter plan (text generation through OpenRouter) and the idea that embeddings stay on Gemini.
+- **Credentials:** boto3's default chain: the EC2 instance role in production (no key in the env
+  file), `AWS_PROFILE` locally. New settings `AWS_REGION` (ap-south-1) and `AWS_PROFILE`.
+- **Text model:** Moonshot Kimi K2.5 (`moonshotai.kimi-k2.5`) for replies and analysis by default.
+  In a 20-conversation test on 2026-12-15 it scored 37/40 against Gemini's 31/40 (report
+  ai-model-test-2026-12-15.html in the owner's folder). Nova Micro is still to be tried for
+  analysis. The Converse API has no strict JSON mode for these models, so the schema goes in the
+  system prompt and the answer is validated with one retry, as before; Kimi parsed 200/200 answers
+  in a 20-case trial that way.
+- **Embeddings:** Amazon Titan Text Embeddings v2 at 1024 dimensions. Cohere Embed is a
+  Marketplace model that needs a payment card on the AWS account; Titan is Amazon's own.
+  Migration 0071 deletes every chunk, makes the column vector(1024) and queues every ready source
+  to be read in again.
+- **Two similarity thresholds:** Titan's cosine scores run far lower than Gemini's (right chunks
+  0.01-0.65, median 0.27; the best unrelated chunk 0.17 on a small test set), so the one setting
+  became two: `AI_RETRIEVAL_MIN_SIM` = 0.05 (which chunks retrieval keeps) and
+  `AUTO_MIN_SIMILARITY` = 0.25 (Auto mode's "grounded" check). Both come from that small test and
+  need re-tuning on real data.
+- **No fallback provider.** A Bedrock outage fails AI calls the way a Gemini outage did (retryable
+  errors are retried by the jobs).
+- **Costs:** TOKEN_PRICES holds Bedrock's Mumbai prices; an unknown model counts at Nova Pro's
+  ($0.94 / $3.76 per million tokens), the dearest we might use.

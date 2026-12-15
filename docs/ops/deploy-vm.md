@@ -288,7 +288,7 @@ yet ([deploy.md](deploy.md), section 5a lists what works without the API).
 
 ## 6. The full stack
 
-Do this once the required vendor accounts exist (Clerk production, Meta app, Gemini, Cloudinary,
+Do this once the required vendor accounts exist (Clerk production, Meta app, AWS Bedrock access, Cloudinary,
 Resend). Dodo live and Sentry are optional (C-149): the API starts without them. Without Dodo,
 billing is off: every workspace stays on Free, the app and the pricing page show Pro and Max as
 "coming soon", and the billing routes and the Dodo webhook answer 503 `billing_unavailable`.
@@ -557,7 +557,6 @@ docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KE
 **`api.env`** (required in production):
 - `CLERK_SECRET_KEY`, `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SECRET`
 - `IG_APP_ID`, `IG_APP_SECRET`, `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_CONFIG_ID`
-- `GEMINI_API_KEY`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `RESEND_API_KEY`
 

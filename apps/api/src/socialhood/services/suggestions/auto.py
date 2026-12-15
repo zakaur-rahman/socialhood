@@ -200,7 +200,7 @@ async def policy_input(
         reply_text=row.reply_text,
         allowed_texts=allowed,
         min_confidence=settings.auto_min_confidence,
-        min_similarity=settings.ai_retrieval_min_sim,
+        min_similarity=settings.auto_min_similarity,
         auto_hours_blocked=await business_hours.auto_blocked(session, acct.id, now),
         small_talk=small_talk.is_small_talk(msg.text, None),
         contact_allows_auto=contact is None or not contact.auto_replies_off,  # GR-44

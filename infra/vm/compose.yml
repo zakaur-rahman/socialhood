@@ -219,7 +219,7 @@ services:
         condition: service_healthy
       valkey:
         condition: service_healthy
-    networks: [edge, data] # edge: outbound calls to Meta, Gemini, Cloudinary...
+    networks: [edge, data] # edge: outbound calls to Meta, Bedrock, Cloudinary...
     # Running jobs get this long to finish (scripts/worker.sh); recover_stalled_jobs settles the
     # rest. Keep it below STALLED_AFTER_S (90) less the 10 s heartbeat (jobs/recovery.py).
     stop_grace_period: 60s

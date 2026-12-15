@@ -1,5 +1,5 @@
 """Ask Amplychat's eval (TA.6; agent-architecture.html §18): seed the eval database fresh, run
-every case in tests/evals/cases.py through the real orchestrator with the real Gemini planner,
+every case in tests/evals/cases.py through the real orchestrator with the real Bedrock planner,
 check the answers and write a JSON and a markdown report to tests/evals/results/.
 
     cd apps/api
@@ -8,7 +8,8 @@ check the answers and write a JSON and a markdown report to tests/evals/results/
 
 The database comes from EVAL_DATABASE_URL, else TEST_DATABASE_URL (the tests' own), and must be
 a test or eval database: the eval empties it. Valkey from EVAL_REDIS_URL, else TEST_REDIS_URL.
-The Gemini key and models come from .env. It calls the model: expect about 3 credits and a few
+AWS credentials come from the AWS chain (AWS_PROFILE or the instance role), the models
+from .env. It calls the model: expect about 3 credits and a few
 seconds per case, one case at a time with a pause between them.
 
 Targets (TA.6): tool choice at least 90%, every expected number in the answer, no number the
@@ -44,10 +45,10 @@ def configure() -> None:
     os.environ["REDIS_URL"] = (
         os.environ.get("EVAL_REDIS_URL") or os.environ.get("TEST_REDIS_URL") or DEFAULT_REDIS
     )
-    # Deterministic runs: no Human Agent window, the Gemini provider, and the retrieval
+    # Deterministic runs: no Human Agent window, the Bedrock provider, and the retrieval
     # threshold for the bag-of-words embeddings the seed uses (tests/evals/runner.py).
     os.environ["IG_HUMAN_AGENT_ENABLED"] = "false"
-    os.environ["AI_PROVIDER"] = "gemini"
+    os.environ["AI_PROVIDER"] = "bedrock"
     from tests.evals.runner import EVAL_RETRIEVAL_MIN_SIM
 
     from socialhood.settings import get_settings

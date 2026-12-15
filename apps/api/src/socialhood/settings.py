@@ -47,7 +47,6 @@ REQUIRED_IN_PRODUCTION: tuple[str, ...] = (
     "meta_app_secret",
     "whatsapp_config_id",
     "whatsapp_webhook_verify_token",
-    "gemini_api_key",
     "cloudinary_cloud_name",
     "cloudinary_api_key",
     "cloudinary_api_secret",
@@ -145,15 +144,17 @@ class Settings(BaseSettings):
     whatsapp_config_id: str | None = None
     whatsapp_webhook_verify_token: SecretStr | None = None
 
-    gemini_api_key: SecretStr | None = None
-    ai_provider: Literal["gemini", "fake"] = "gemini"  # fake: run without a key (TR-AI-01)
-    ai_model_analysis: str = "gemini-3.5-flash-lite"
-    ai_model_reply: str = "gemini-3.5-flash-lite"
-    ai_model_reply_complex: str = "gemini-3.8-flash"
-    ai_model_embed: str = "gemini-embedding-2"
+    # Amazon Bedrock through boto3's default credential chain: the EC2 instance role in
+    # production, AWS_PROFILE (or the usual AWS_* variables) locally.
+    ai_provider: Literal["bedrock", "fake"] = "bedrock"  # fake: run without AWS (TR-AI-01)
+    aws_region: str = "ap-south-1"
+    aws_profile: str | None = None
+    ai_model_analysis: str = "moonshotai.kimi-k2.5"
+    ai_model_reply: str = "moonshotai.kimi-k2.5"
+    ai_model_embed: str = "amazon.titan-embed-text-v2:0"
     # Ask Amplychat's planner and report (TR-AGT-02); unset: AI_MODEL_REPLY.
     ai_model_agent: str | None = None
-    ai_embed_dim: int = 768
+    ai_embed_dim: int = 1024
     # GR-38: Ask Amplychat's runs expose typed visuals (cards, ranked posts, sentiment) beside
     # the answer. Off: ``visuals`` is always empty and the prompt doesn't mention them.
     agent_visuals_enabled: bool = False
@@ -161,10 +162,11 @@ class Settings(BaseSettings):
     # India (O-11) is done: off, the routes answer 404 "not available yet" (except the availability
     # check the web asks), nothing is dispatched and the web shows nothing.
     broadcasts_enabled: bool = False
-    # Thinking level per model id, JSON (TR-AI-03); unset: "minimal" for Flash-Lite, else "low".
-    ai_thinking_levels: dict[str, str] = Field(default_factory=dict)
     ai_daily_spend_limit_usd: float = 100.0
-    ai_retrieval_min_sim: float = 0.60
+    # Set from a small Titan v2 test (2026-12-15); re-tune both on real data. Retrieval keeps chunks
+    # at or above the first; Auto counts an answer as grounded at or above the second.
+    ai_retrieval_min_sim: float = 0.05
+    auto_min_similarity: float = 0.25
     auto_min_confidence: float = 0.75
 
     cloudinary_cloud_name: str | None = None
