@@ -514,7 +514,7 @@ there.
 | Memory | `free -h` · `docker stats --no-stream` |
 | Disk | `df -h /` · `docker system df` · `du -sh /opt/amplychat/backups`. Old images are pruned on each deploy; `docker builder prune` is never needed (nothing builds here) |
 | Certificates | automatic; stored in the `amplychat_caddy-data` volume. Never delete it, or Let's Encrypt rate limits apply |
-| Base images (caddy, postgres, valkey) | each deploy pulls the newest of their pinned tags (`caddy:2.10-alpine`, `pgvector/pgvector:pg18`, `valkey/valkey:8`). A major version change is a code change |
+| Base images (caddy, postgres, valkey) | caddy and valkey: each deploy pulls the newest of their tags (`caddy:2.10-alpine`, `valkey/valkey:8`). Postgres is pinned to a digest in `compose.yml`, because a rebuilt image can change glibc and with it the text sort order. To move it: change the digest in a PR, deploy, then in the postgres container run `REINDEX DATABASE <db>` and `ALTER DATABASE <db> REFRESH COLLATION VERSION` for `socialhood`, `postgres` and `template1` if Postgres warns about a collation version mismatch |
 
 **When something is wrong:**
 
