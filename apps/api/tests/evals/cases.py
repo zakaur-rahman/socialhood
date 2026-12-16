@@ -129,7 +129,7 @@ CASES: tuple[Case, ...] = (
     Case(
         "inbox-needs-reply-hinglish",
         "Kitne customers ko abhi reply karna baaki hai?",
-        tools("search_conversations"),
+        tools("search_conversations", "list_contacts"),
         expect_numbers=(e(NEEDS_REPLY, label="needs reply"),),
         lang="hinglish",
         area="inbox",
@@ -137,7 +137,7 @@ CASES: tuple[Case, ...] = (
     Case(
         "inbox-needs-reply-hindi",
         "किन ग्राहकों को अभी जवाब देना बाकी है?",
-        tools("search_conversations"),
+        tools("search_conversations", "list_contacts"),
         lang="hi",
         area="inbox",
     ),
@@ -898,7 +898,8 @@ CASES: tuple[Case, ...] = (
     Case(
         "auto-failures",
         "Did any automation fail in the last week?",
-        tools("list_automations", "get_automation_stats"),
+        # list_recent_failures names this question (GR-05).
+        tools("list_automations", "get_automation_stats", "list_recent_failures"),
         expect_text=(r"menu",),
         area="automations",
     ),
