@@ -5,8 +5,8 @@
 #      amplychat-github-deployer role, which only this repository's production and
 #      production-build environments can assume. The server pulls with its own role.
 #   2. deploy: waits for the owner's approval in the `production` environment, then sends one
-#      Systems Manager command to the server (no SSH port): fetch infra/vm/ of the commit from
-#      GitHub into /opt/amplychat and run deploy.sh <sha> (pull, migrate, start, wait for health;
+#      Systems Manager command to the server (no SSH port) that carries infra/vm/ of the commit,
+#      installs it in /opt/amplychat and runs deploy.sh <sha> (pull, migrate, start, wait for health;
 #      on failure the previous tag is started again).
 #
 # Manual runs (Actions → Production → Run workflow, branch main):
@@ -246,17 +246,18 @@ jobs:
             curl -fsS https://amplychat.com/sitemap.xml -o "$RUNNER_TEMP/sitemap-before.xml"
           fi
 
-      # One Systems Manager command (no SSH): the server fetches infra/vm/ of this commit from GitHub
-      # (a public repository, so no credentials) and runs deploy.sh as ubuntu. Never the env files:
-      # they live only on the server. SHA is a 40-character hex commit id (checked in prepare).
+      # One Systems Manager command (no SSH): it carries infra/vm/ of this commit (checked out above;
+      # about 18 KB as base64, since the repository is private and the server can't fetch from
+      # GitHub) and runs deploy.sh as ubuntu. Never the env files: they live only on the server.
+      # SHA is a 40-character hex commit id (checked in prepare).
       - name: Deploy
         run: |
+          files="$(tar -czf - -C infra vm | base64 -w0)"
           script="$(cat <<SCRIPT
           set -eu
           tmp="\$(mktemp -d)"
-          curl -fsSL "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SHA}" -o "\$tmp/src.tgz"
-          tar -xzf "\$tmp/src.tgz" -C "\$tmp" --strip-components=1 "${GITHUB_REPOSITORY#*/}-${SHA}/infra/vm"
-          cd "\$tmp/infra/vm"
+          echo "${files}" | base64 -d | tar -xz -C "\$tmp"
+          cd "\$tmp/vm"
           install -o ubuntu -g ubuntu -m 644 compose.yml Caddyfile api.env.example web.env.example /opt/amplychat/
           install -o ubuntu -g ubuntu -m 755 deploy.sh backup.sh gen-secrets.sh /opt/amplychat/
           cd / && rm -rf "\$tmp"
