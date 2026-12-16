@@ -1,5 +1,5 @@
-"""The AI provider interface (TR-AI-01). ``ai/gemini.py`` is the one implementation in R1; tests
-use ``ai/fake.FakeProvider``.
+"""The AI provider interface (TR-AI-01). ``ai/bedrock.py`` (Amazon Bedrock) is the one
+implementation; tests use ``ai/fake.FakeProvider``.
 
 Customer and knowledge text travel as ``contents`` (data), never inside ``system`` (TR-AI-04,
 SEC-10). A provider validates structured output against the schema and retries once with the

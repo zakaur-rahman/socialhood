@@ -252,8 +252,8 @@ function sections(): LegalSection[] {
             </li>
             <li>Ask {N} only reads your data and prepares drafts for you to review. It never acts by itself.</li>
             <li>
-              The AI runs on Google&apos;s Gemini API. Our <Link href="/privacy#ai">Privacy Policy</Link> explains what we
-              send to Google and how Google may use it.
+              The AI runs on Amazon Bedrock, a service of Amazon Web Services. Our <Link href="/privacy#ai">Privacy Policy</Link> explains what we
+              send to AWS and how it may be used.
             </li>
           </ul>
         </>

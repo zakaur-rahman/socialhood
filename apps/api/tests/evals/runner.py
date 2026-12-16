@@ -5,12 +5,12 @@ For each case (tests/evals/cases.py), in order, one at a time:
 1. the run is created the way POST …/agent/runs creates it (services/agent_runs.create, the
    workspace's policy, the credit check) for the member the case names, and committed;
 2. run_agent's body runs it in process (agent/orchestrator.run): the Pydantic AI planner on
-   Gemini (``settings.ai_model_agent`` or the reply model), the registered R1 tools, metering on
+   Bedrock (``settings.ai_model_agent`` or the reply model), the registered R1 tools, metering on
    the seed's Max plan, with the clock at the seed's ``NOW`` (time-machine, ticking);
 3. the stored run and steps are read back and checked (tests/evals/checks.py).
 
 A run that fails because the model didn't answer (a 429 or a 5xx after the planner's own retry)
-is run again after a backoff. Tools that call AI (draft_reply, answer_from_knowledge) use Gemini
+is run again after a backoff. Tools that call AI (draft_reply, answer_from_knowledge) use Bedrock
 too; embeddings use the fake provider's bag of words, like the seeded knowledge chunks.
 
 The JSON and markdown reports go to tests/evals/results/ (gitignored). ``python
@@ -29,7 +29,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
+import botocore.auth
 import httpx
 import time_machine
 from redis.asyncio import Redis
@@ -37,8 +39,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from socialhood.agent import orchestrator, planner
+from socialhood.ai.bedrock import BedrockProvider
 from socialhood.ai.fake import FakeProvider
-from socialhood.ai.gemini import GeminiProvider
 from socialhood.ai.provider import AIResult, EmbedKind, M, Turn
 from socialhood.ai.registry import use_provider
 from socialhood.auth.deps import WorkspaceContext
@@ -63,17 +65,17 @@ RESULTS = Path(__file__).parent / "results"
 TARGETS = {"tool_choice": 90.0, "exact_numbers": 100.0, "grounding": 100.0, "visuals": 100.0}
 RETRY_CODES = frozenset({"ai_unavailable"})
 BACKOFF_S = (20.0, 60.0, 120.0)
-# Bag-of-words similarities run lower than Gemini's embeddings; 0.35 keeps the FAQ a question
+# Bag-of-words similarities run lower than Bedrock's embeddings; 0.35 keeps the FAQ a question
 # is about and drops the others (the seeded chunks and the queries are embedded the same way).
 EVAL_RETRIEVAL_MIN_SIM = "0.35"
 
 
 class EvalProvider:
-    """Gemini for text and JSON (drafted replies, knowledge answers); the fake's bag-of-words
+    """Bedrock for text and JSON (drafted replies, knowledge answers); the fake's bag-of-words
     embedding, which the seed used for the knowledge chunks."""
 
     def __init__(self, settings: Settings) -> None:
-        self.gemini = GeminiProvider(settings)
+        self.bedrock = BedrockProvider(settings)
         self.fake = FakeProvider()
 
     async def generate_json(
@@ -88,7 +90,7 @@ class EvalProvider:
         temperature: float,
         timeout_s: float,
     ) -> AIResult[M]:
-        return await self.gemini.generate_json(
+        return await self.bedrock.generate_json(
             task=task,
             schema=schema,
             system=system,
@@ -110,7 +112,7 @@ class EvalProvider:
         temperature: float,
         timeout_s: float,
     ) -> AIResult[str]:
-        return await self.gemini.generate_text(
+        return await self.bedrock.generate_text(
             task=task,
             system=system,
             contents=contents,
@@ -281,7 +283,18 @@ async def _run_once(env: Env, case: Case) -> RunRecord:
     wid = env.seeded.workspace_id
     run_id: uuid.UUID | None = None
     started = time.monotonic()
-    with time_machine.travel(S.NOW, tick=True), workspace_scope(wid):
+    # AWS rejects a request signed at the frozen time, so botocore signs with the real one.
+    offset = datetime.now(UTC) - S.NOW
+
+    def signing_time(remove_tzinfo: bool = True) -> datetime:
+        now = datetime.now(UTC) + offset
+        return now.replace(tzinfo=None) if remove_tzinfo else now
+
+    with (
+        time_machine.travel(S.NOW, tick=True),
+        mock.patch.object(botocore.auth, "get_current_datetime", signing_time),
+        workspace_scope(wid),
+    ):
         try:
             async with maker() as session:
                 workspace = await session.get(Workspace, wid)

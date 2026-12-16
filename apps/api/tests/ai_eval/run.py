@@ -1,7 +1,8 @@
 """The AI evaluation harness (T5.9; TR-AI-10). Not part of the pytest suite: it calls the model.
 
     cd apps/api
-    uv run python -m tests.ai_eval.run            # Gemini, with the models in .env
+    uv run python -m tests.ai_eval.run            # Amazon Bedrock, with the models in .env
+    uv run python -m tests.ai_eval.run --model moonshotai.kimi-k2.5   # one model for both prompts
     uv run python -m tests.ai_eval.run --fake     # the FakeProvider: checks the harness only
 
 It reads two datasets next to this file:
@@ -12,7 +13,8 @@ It reads two datasets next to this file:
   accuracy and needs_human precision and recall.
 - ``suggestions.jsonl``: questions with the knowledge they need and the facts a correct answer must
   contain (``answerable: false`` when the knowledge lacks the answer; small talk is answerable
-  without knowledge). It runs the current suggestion prompt and prints answer accuracy, the
+  without knowledge). A case may name its own ``business`` ([name, description]) and
+  ``platform``. It runs the current suggestion prompt and prints answer accuracy, the
   fabrication rate (answers stating a price, number, link, email or phone number that is not in
   the knowledge, or answering an unanswerable question) and the auto-policy pass rate (the
   checks of TR-AI-07 that depend on the draft alone: can_answer, confidence >=
@@ -250,10 +252,11 @@ async def run_suggestions(
     prompt = prompts.load("suggest")
     results = SuggestionResults()
     for case in cases:
+        name, description = case.get("business", business)
         system = prompt.render(
-            business_name=business[0],
-            business_description=business[1],
-            platform="Instagram",
+            business_name=name,
+            business_description=description,
+            platform=case.get("platform", "Instagram"),
             tone="friendly",
             emoji_policy="light",
             do_list="none",
@@ -344,11 +347,10 @@ def _provider(fake: bool) -> tuple[AIProvider, Settings | None]:
         from socialhood.ai.fake import FakeProvider
 
         return FakeProvider(), None
-    from socialhood.ai.gemini import GeminiProvider
+    from socialhood.ai.registry import get_provider
     from socialhood.settings import get_settings
 
-    settings = get_settings()
-    return GeminiProvider(settings), settings
+    return get_provider(), get_settings()
 
 
 async def main(argv: Sequence[str] | None = None) -> int:
@@ -361,6 +363,7 @@ async def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--description", default="A clothing and jewellery shop in Pune that sells on Instagram."
     )
+    parser.add_argument("--model", help="the model for both analysis and replies (default: .env)")
     parser.add_argument("--markdown", action="store_true", help="print a docs/ai-eval-log.md row")
     args = parser.parse_args(argv)
 
@@ -369,6 +372,8 @@ async def main(argv: Sequence[str] | None = None) -> int:
         settings.ai_model_analysis if settings else DEFAULTS["ai_model_analysis"].default
     )
     reply_model = settings.ai_model_reply if settings else DEFAULTS["ai_model_reply"].default
+    analysis_model = args.model or analysis_model
+    reply_model = args.model or reply_model
     min_confidence = (
         settings.auto_min_confidence if settings else DEFAULTS["auto_min_confidence"].default
     )

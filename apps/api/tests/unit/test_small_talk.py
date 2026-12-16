@@ -152,8 +152,11 @@ def test_the_models_own_reply_is_kept() -> None:
 
 def test_suggest_v3_allows_small_talk_and_keeps_the_fact_rules() -> None:
     prompt = prompts.load("suggest")
-    assert prompt.version == "suggest.v3"
+    assert prompt.version == "suggest.v4"
     text = prompt.template
+    # v4 adds rules and keeps every line of v3.
+    for line in prompts.load("suggest", 3).template.splitlines():
+        assert line in text, line
     assert "Small talk needs no KNOWLEDGE." in text
     assert "states no business fact" in text
     assert '"Hi, what\'s the price?",\nis not small talk' in text

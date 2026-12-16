@@ -171,11 +171,10 @@ API and worker read the same variables.
 | `META_APP_ID` · `META_APP_SECRET` | secrets | secret: yes | Meta app → Settings → Basic |
 | `WHATSAPP_CONFIG_ID` | secrets | no* | Embedded Signup configuration id |
 | `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | secrets | yes | random; also typed into Meta |
-| `GEMINI_API_KEY` | secrets | yes | paid, billing-enabled key (§6.4) |
-| `AI_PROVIDER` | default | no | `gemini`; never `fake` outside local |
-| `AI_MODEL_ANALYSIS` · `AI_MODEL_REPLY` · `AI_MODEL_REPLY_COMPLEX` · `AI_MODEL_EMBED` · `AI_MODEL_AGENT` · `AI_EMBED_DIM` · `AI_THINKING_LEVELS` | default | no | defaults in settings.py; set in config only to override |
+| `AI_PROVIDER` | default | no | `bedrock`; never `fake` outside local. No key in env: the EC2 role `amplychat-ec2` needs `bedrock:InvokeModel` on the models used (metadata hop limit 2 so containers reach it). Locally set `AWS_PROFILE`; `AWS_REGION` defaults to `ap-south-1` |
+| `AI_MODEL_ANALYSIS` · `AI_MODEL_REPLY` · `AI_MODEL_EMBED` · `AI_MODEL_AGENT` · `AI_EMBED_DIM` | default | no | defaults in settings.py (`moonshotai.kimi-k2.5`; agent = reply model; `amazon.titan-embed-text-v2:0`, 1024); set in config only to override, then restart the API and worker |
 | `AI_DAILY_SPEND_LIMIT_USD` | config | no | `100` (staging `10`) |
-| `AI_RETRIEVAL_MIN_SIM` · `AUTO_MIN_CONFIDENCE` | default | no | `0.60` · `0.75`, tuned by eval |
+| `AI_RETRIEVAL_MIN_SIM` · `AUTO_MIN_SIMILARITY` · `AUTO_MIN_CONFIDENCE` | default | no | `0.05` · `0.25` · `0.75`; the first two come from a small test, re-tune on real data |
 | `CLOUDINARY_CLOUD_NAME` · `CLOUDINARY_API_KEY` | secrets | no* | Cloudinary console |
 | `CLOUDINARY_API_SECRET` | secrets | yes | Cloudinary console |
 | `DODO_API_KEY` · `DODO_WEBHOOK_SECRET` | secrets | no | Dodo dashboard (live keys in production); with `DODO_PRODUCT_PRO_MONTHLY`, all three or none (C-149: none = billing off, everyone on Free) |

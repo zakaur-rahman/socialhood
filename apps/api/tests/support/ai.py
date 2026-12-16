@@ -1,4 +1,4 @@
-"""AI test support: every test runs with a FakeProvider (never Gemini); request ``fake_ai`` to
+"""AI test support: every test runs with a FakeProvider (never Bedrock); request ``fake_ai`` to
 queue responses or read the calls. Factories write P5 rows through the ORM in the workspace's
 scope and return their ids."""
 

@@ -18,16 +18,15 @@ const email = LEGAL.contactEmail;
 const mail = <a href={`mailto:${email}`}>{email}</a>;
 
 // Grounded in the built system: BUILD_SPEC §5.9, C-056 and C-067 (retention and deletion),
-// C-049/C-053 (email and push), C-057 (Sentry scrubbing), C-145 (one GCP VM in asia-southeast1,
+// C-049/C-053 (email and push), C-057 (Sentry scrubbing), C-145 (one server in AWS Mumbai,
 // nightly backups kept at most 30 days: infra/vm/backup.sh), C-149 (billing and Sentry off until
 // configured), FR-PRV-01/02 and SEC-11/12, the growth-plan integrations (C-103 Sheets, C-116 Shopify,
 // C-120 Razorpay, GR-28 website chat, GR-29 Facebook Pages) and the purge jobs (jobs/tasks/purge.py).
 // C-144 checked it against Meta's Platform Terms §4, the DPDP Act and Rules, and Google's API
 // Services User Data Policy. C-156 added the GDPR mechanics (roles, legal bases, transfers, rights by
-// region), the CCPA section, the shared subprocessor list (lib/subprocessors.ts) and the Gemini
-// paid-tier facts (ai/gemini.py uses an API key on the Gemini Developer API, not Vertex AI; Google's
-// Gemini API Additional Terms, effective 2026-03-23, read 2026-10-29). NOT reviewed by a lawyer (no
-// lawyer budget, C-156).
+// region), the CCPA section and the shared subprocessor list (lib/subprocessors.ts). The AI runs on
+// Amazon Bedrock (AWS, Mumbai, with cross-region inference). NOT reviewed by a lawyer (no lawyer
+// budget, C-156).
 function sections(): LegalSection[] {
   const operator = operatorName(LEGAL);
   const where = publicLocation();
@@ -106,7 +105,7 @@ function sections(): LegalSection[] {
             address they choose to give, their answer to any marketing consent question (with the words shown and the
             time), the page&apos;s address, and their IP address, which we use only to limit abuse. Once the visitor
             opens the chat, it keeps a random visitor ID in their browser so the conversation continues on their next
-            visit. Replies may come from Google&apos;s AI (see <a href="#ai">AI features and Google Gemini</a>), and the
+            visit. Replies may come from our AI (see <a href="#ai">AI features and Amazon Bedrock</a>), and the
             chat says so, with a link to the business&apos;s privacy notice.
           </p>
           <h3>Contacts, orders and consent</h3>
@@ -269,25 +268,25 @@ function sections(): LegalSection[] {
     },
     {
       id: "ai",
-      title: "AI features and Google Gemini",
+      title: "AI features and Amazon Bedrock",
       body: (
         <>
           <p>
-            {N}&apos;s AI features use Google&apos;s Gemini API: analysing messages and comments, drafting and sending
+            {N}&apos;s AI features run on Amazon Bedrock, a service of Amazon Web Services (AWS), in its Asia Pacific (Mumbai) region: analysing messages and comments, drafting and sending
             replies, summaries, captions and hashtags, searching your knowledge base, and answering Ask {N} questions.
             Replies are drafted from the business&apos;s own knowledge base and the conversation. For each task we send
-            Google the text it needs, such as a message with the recent conversation and the relevant parts of the knowledge
-            base, and Google returns the result.
+            AWS the text it needs, such as a message with the recent conversation and the relevant parts of the knowledge
+            base, and the model returns the result. The models are Kimi K2.5 and Amazon Titan Text Embeddings. AWS runs
+            them, and the companies that made them don&apos;t receive your data. Some requests may be processed in other AWS
+            Asia Pacific regions.
           </p>
           <p>
-            We use the Gemini API as a paid service. Under{" "}
-            <a href="https://ai.google.dev/gemini-api/terms" rel="noopener noreferrer">
-              Google&apos;s terms for the paid Gemini API
+            Under{" "}
+            <a href="https://aws.amazon.com/service-terms/" rel="noopener noreferrer">
+              AWS&apos;s terms for Amazon Bedrock
             </a>
-            , Google doesn&apos;t use what we send, or what it returns, to improve its products. Google says it keeps
-            prompts and responses for a limited time only to detect misuse of its terms and for any disclosures the law
-            requires, and may store or cache them briefly in any country where it has facilities. We don&apos;t use your
-            data to train AI models either.
+            , AWS doesn&apos;t store what we send, or what it returns, to train AI models, and doesn&apos;t share it with
+            the model providers. We don&apos;t use your data to train AI models either.
           </p>
           <ul>
             <li>
@@ -296,7 +295,7 @@ function sections(): LegalSection[] {
               person). Auto sends without a person reviewing the reply, and only if the business turns it on.
             </li>
             <li>
-              With AI analysis turned off for an account, its messages and comments aren&apos;t sent to Google for analysis
+              With AI analysis turned off for an account, its messages and comments aren&apos;t sent to AWS for analysis
               or summaries. Features you use on purpose, like a suggested reply or Ask {N}, still send the text they need.
             </li>
             <li>
@@ -519,9 +518,9 @@ function sections(): LegalSection[] {
       body: (
         <>
           <p>
-            We are in India. The website, the app, our API, database, background jobs and backups run on Google Cloud in
-            Singapore (asia-southeast1). Some of our subprocessors process data in other countries, mainly the United
-            States, and Google may process AI requests wherever it has facilities. Each one&apos;s location is on the{" "}
+            We are in India. The website, the app, our API, database, background jobs and backups run on AWS in
+            Mumbai. Some of our subprocessors process data in other countries, mainly the United
+            States, and AWS may process some AI requests in other Asia Pacific regions. Each one&apos;s location is on the{" "}
             <Link href="/subprocessors">subprocessors page</Link>.
           </p>
           <ul>
