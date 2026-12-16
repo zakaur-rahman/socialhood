@@ -160,6 +160,11 @@ function sections(): LegalSection[] {
             keep. It honours Do Not Track, and it doesn&apos;t run in the app or in the website chat.
           </p>
           <p>
+            Inside the signed-in app, PostHog records which pages and buttons are used and which actions fail, so we can fix
+            them. It keeps everything in memory for the open tab only: no cookie, nothing in local or session storage. Its
+            session replays hide every piece of text and everything you type, and it knows you only by your account ID.
+          </p>
+          <p>
             The public website sets no cookies of its own. If you&apos;re signed in to the app, the website can see
             Clerk&apos;s sign-in cookie, which it uses only to show &quot;Open app&quot;.
           </p>

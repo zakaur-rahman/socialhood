@@ -10641,3 +10641,32 @@ OpenRouter plan (text generation through OpenRouter) and the idea that embedding
   errors are retried by the jobs).
 - **Costs:** TOKEN_PRICES holds Bedrock's Mumbai prices; an unknown model counts at Nova Pro's
   ($0.94 / $3.76 per million tokens), the dearest we might use.
+
+## C-225: PostHog for dashboard usage and failure reports (2026-12-17)
+
+Owner: "implement posthog to track realtime user interaction on dashboard, and report on any
+functionality failure". Owner's choices: session replay with all text hidden, the EU cloud, browser
+errors + failed actions + server errors + email alerts, and no cookies (so still no banner).
+- **Dashboard only.** `apps/web/src/lib/posthog.ts` starts PostHog inside the signed-in layout,
+  never on the public site (Umami stays there). No `NEXT_PUBLIC_POSTHOG_KEY` means nothing loads.
+- **No storage:** `persistence: "memory"`, so no cookie and no local or session storage; the Clerk
+  user id is passed on every load and is the only thing that identifies a person. The workspace is
+  a group with its plan key. No name, email or phone is sent.
+- **Customer content never leaves the browser:** replay masks every text node and input and blocks
+  pictures and video; autocapture sends no element text or attributes; URLs lose their query and
+  fragment (searches live there); replays record no network headers or bodies.
+- **Failures:** exception autocapture and the error boundaries (beside Sentry's calls); one
+  `api_request_failed` event per failed API call (status >= 400 except 401, network errors,
+  timeouts) with method, path template (ids become `:id`), status, error code and request id,
+  never a body. The API and worker report unhandled request errors and jobs that failed for good
+  (`observability/posthog.py`), tied to the member's Clerk id and the workspace, through Sentry's
+  scrubber.
+- **Straight to PostHog, no proxy:** the CSP allows `eu.i.posthog.com` (connect) and
+  `eu-assets.i.posthog.com` (script). A first-party `/ingest` rewrite would have needed Next's
+  trailing-slash redirect turned off site-wide and put every replay through our one server; an
+  ad blocker may block PostHog for some users, which is acceptable for a business dashboard.
+- **Legal:** PostHog is a new subprocessor (EU, Frankfurt); the privacy policy (what we collect, a
+  legitimate-interest purpose, cookies), the cookies page and the subprocessors page say so,
+  dated 2026-12-16. The DPA promises notice before a new subprocessor starts: email customers
+  before the key is set in production.
+- **Setup and alerts:** docs/ops/alerts.md section 4b.

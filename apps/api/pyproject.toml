@@ -32,6 +32,7 @@ dependencies = [
     "segno>=1.6",
     "mcp>=2.3.0,<3",
     "boto3>=1.40",
+    "posthog>=6",
 ]
 
 [dependency-groups]

@@ -18,6 +18,7 @@ import sentry_sdk
 import structlog
 from procrastinate import exceptions as queue_errors
 
+from socialhood.observability import posthog
 from socialhood.observability.metrics import JOB_DURATION, JOB_RUNS, Flusher
 from socialhood.observability.sentry import init_sentry, instrument_running_loop
 
@@ -81,6 +82,7 @@ async def observe_job(call_next: AsyncCallNext, context: JobContext, worker: Any
                 status = job_status(error, context)
                 if status == "failed":
                     sentry_sdk.capture_exception(error)
+                    posthog.report(error, component="worker", lane=lane)
                 raise
     finally:
         JOB_RUNS.inc(task=task, lane=lane, status=status)

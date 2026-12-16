@@ -102,6 +102,37 @@ The `ops` GitHub workflow runs the same check when `infra/prometheus/` changes.
 Sentry cannot compute the Prometheus ratios, so the four T9.3 alerts live in Grafana. The webhook
 failure alert also exists in Sentry through the worker's webhook-health log alert.
 
+## 4b. PostHog setup [owner account] (C-225)
+
+PostHog shows how the dashboard is used and reports what fails, from the browser and from the
+server. Sentry stays optional; PostHog is the one that runs in production.
+
+1. **Project:** sign up at https://eu.posthog.com (EU cloud; the CSP allows only its hosts) and
+   create the project `Amplychat`. Settings → Project → General: copy the **Project API key**
+   (`phc_…`; public by design).
+2. **Project settings** before any data arrives:
+   - Project → General → **Discard client IP data**: on.
+   - Session replay → **Record user sessions**: on. The SDK already masks every text node, every
+     input and every picture (`apps/web/src/lib/posthog.ts`); leave PostHog's own masking on too.
+   - Error tracking → **Exception autocapture**: on.
+   - Toolbar → **Authorized URLs**: `https://dashboard.amplychat.com`.
+3. **Keys:**
+   - Web (build time): GitHub → Settings → Environments → `production-build` → variable
+     `NEXT_PUBLIC_POSTHOG_KEY`. The next production build picks it up.
+   - Server: `POSTHOG_API_KEY=phc_…` in `/opt/amplychat/api.env` (same key), then the next deploy
+     (or `docker compose up -d api worker`). `/v1/readyz` then reports `"posthog": "on"`.
+   - Without a key nothing loads and nothing is sent (local, CI, e2e).
+4. **Alerts** (email to the owner):
+   - Error tracking → Alerts: **issue created** and **issue reopened** → email. These cover
+     browser crashes, error-page catches and server errors (`component` = `api` or `worker`).
+   - Product analytics → New insight → Trends: event `api_request_failed`, total count, interval
+     hour, broken down by `path`. Save it, then Alerts → "when the value is above 20" → email.
+     A sudden rise on one path is the feature that is failing for people; `code` and `status` say
+     how, `request_id` finds the request in the API logs.
+5. **Check once** after the first deploy with the keys: open the dashboard, click around, then in
+   PostHog see the pageviews and a replay whose text shows only as `***`. Trigger a failed action
+   (for example save a form with an invalid value) and find its `api_request_failed` event.
+
 ## 5. Forcing each failure in staging
 
 Run these against staging only. Each drill says what to break, what fires, and how to undo it.

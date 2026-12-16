@@ -2,8 +2,8 @@
 
 /healthz says only that the process is up. /readyz checks Postgres and Valkey; outside local and
 test environments it needs ``Authorization: Bearer {METRICS_TOKEN}`` so it is not public. Its
-``features`` say which optional parts are set up (C-149): billing (Dodo) and Sentry, "on" or
-"off". They never make the API unready.
+``features`` say which optional parts are set up (C-149): billing (Dodo), Sentry and PostHog
+(C-225), "on" or "off". They never make the API unready.
 """
 
 from __future__ import annotations
@@ -64,5 +64,6 @@ async def readyz(request: Request) -> Ready:
     features: dict[str, Literal["on", "off"]] = {
         "billing": "on" if settings.billing_enabled else "off",
         "sentry": "on" if settings.sentry_dsn else "off",
+        "posthog": "on" if settings.posthog_api_key else "off",
     }
     return Ready(status="ready", checks=checks, features=features)
