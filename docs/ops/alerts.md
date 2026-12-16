@@ -146,7 +146,7 @@ Staging runs with `SANDBOX_PLATFORM_ENABLED=true`, whose account fails any send 
 ### AI errors (`AIErrors`)
 
 1. Render → Env Groups → `socialhood-staging-config` → add
-   `AI_MODEL_ANALYSIS=gemini-does-not-exist` → Save (the services redeploy).
+   `AI_MODEL_ANALYSIS=bedrock-does-not-exist` → Save (the services redeploy).
 2. Send 12 inbound DMs through the sandbox, from different contacts or at least 5 seconds apart
    (analysis is debounced per conversation). Each analysis call fails with a provider error.
 3. Five minutes later `AIErrors` fires.

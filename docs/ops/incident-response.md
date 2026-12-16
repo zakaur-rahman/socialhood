@@ -46,7 +46,7 @@ Then rotate whatever may have leaked. Every secret lives in `/opt/amplychat/api.
 | Stored tokens | `TOKEN_ENCRYPTION_KEYS` | Put a new key first, keep the old ones after it. Old tokens stay readable with the old key, so if the key and the database both leaked, treat every stored Meta, Google and Shopify token as leaked (next rows) |
 | Clerk | `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` | Roll in the Clerk dashboard; end sessions there if accounts may be taken over |
 | Meta | `META_APP_SECRET`, `IG_APP_SECRET`, `IG_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Reset in the Meta App Dashboard. Resetting the secret doesn't revoke tokens already given to businesses: if those leaked, ask the owners to disconnect and reconnect, and ask Meta for help |
-| Gemini | `GEMINI_API_KEY` | Delete and create a key in Google AI Studio / Cloud console |
+| AWS Bedrock | none in env: the `amplychat-ec2` instance role | If the role's credentials may have leaked, revoke its sessions in IAM (Revoke active sessions) and review its policy |
 | Google (Sheets, YouTube) | `GOOGLE_CLIENT_SECRET`, `YOUTUBE_CLIENT_SECRET` | Reset in the Google Cloud console |
 | Shopify | `SHOPIFY_API_SECRET` | Rotate in the Shopify Partner dashboard |
 | Cloudinary | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Create a new key, then disable the old one |

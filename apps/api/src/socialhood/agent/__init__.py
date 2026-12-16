@@ -2,7 +2,7 @@
 over the services Amplychat already has, beside ai/ (model plumbing), not inside it.
 
 - orchestrator.py: the run's state machine (plan → steps → verify → report), persisting every step
-- planner.py: the Pydantic AI loop on Gemini (answer loop in R1, plan first for writes in R2)
+- planner.py: the Pydantic AI loop on Bedrock (answer loop in R1, plan first for writes in R2)
 - plan.py: Plan, Step, Condition and Ref; condition evaluation by code (R2)
 - executor.py: runs one step: tool router, retries, persistence, receipts
 - report.py: citations numbered from tool results, and the answer of a run stopped by a cap

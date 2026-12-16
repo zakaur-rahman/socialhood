@@ -1,7 +1,7 @@
 """T7.4: AI caption and hashtags for the composer (FR-PUB-02, TR-AI-04, TR-AI-09, UX-SCR-13).
 Done when: credits are charged and the brand voice is applied. Plus: the modes' required input,
 answers kept within the checklist's limits, suggested hashtags normalised and deduplicated, used-up
-credits (402) and model failures (503, refunded). Runs with the fake AI provider, never Gemini;
+credits (402) and model failures (503, refunded). Runs with the fake AI provider, never Bedrock;
 other workspaces are covered by the tenancy suite."""
 
 from __future__ import annotations

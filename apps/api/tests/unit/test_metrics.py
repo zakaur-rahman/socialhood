@@ -89,8 +89,8 @@ def test_label_values_are_escaped() -> None:
 def test_send_ai_and_platform_helpers_increment() -> None:
     record_send("instagram")
     record_send("instagram", failed_code="platform_rejected")
-    record_ai_call("reply_suggestion", "gemini-x", "ok", input_tokens=100, output_tokens=20)
-    record_ai_call("message_analysis", "gemini-x", "error")
+    record_ai_call("reply_suggestion", "kimi-x", "ok", input_tokens=100, output_tokens=20)
+    record_ai_call("message_analysis", "kimi-x", "error")
     record_platform_call("instagram", "send_message", "platform_rate_limited")
 
     assert stored(SENDS) == {
@@ -98,12 +98,12 @@ def test_send_ai_and_platform_helpers_increment() -> None:
         'platform="instagram",outcome="failed",code="platform_rejected"': "1.0",
     }
     assert stored(AI_CALLS) == {
-        'feature="reply_suggestion",model="gemini-x",outcome="ok"': "1.0",
-        'feature="message_analysis",model="gemini-x",outcome="error"': "1.0",
+        'feature="reply_suggestion",model="kimi-x",outcome="ok"': "1.0",
+        'feature="message_analysis",model="kimi-x",outcome="error"': "1.0",
     }
     assert stored(AI_TOKENS) == {
-        'feature="reply_suggestion",model="gemini-x",direction="input"': "100.0",
-        'feature="reply_suggestion",model="gemini-x",direction="output"': "20.0",
+        'feature="reply_suggestion",model="kimi-x",direction="input"': "100.0",
+        'feature="reply_suggestion",model="kimi-x",direction="output"': "20.0",
     }
     assert stored(PLATFORM_CALLS) == {
         'platform="instagram",endpoint="send_message",outcome="platform_rate_limited"': "1.0"

@@ -75,10 +75,10 @@ Over 5% of outbound DMs failed. The dashboard's "Send failures by code" says why
 
 Over 5% of AI calls failed (analysis, suggestions, summaries, captions, knowledge, Ask).
 
-- Check the Gemini status page and the Google AI console for quota or billing problems.
+- Check the AWS Health Dashboard for Bedrock in ap-south-1, and Bedrock quotas and the `amplychat-ec2` role's `bedrock:InvokeModel` permission.
 - A model id in `AI_MODEL_*` may be wrong or retired: check the config group.
 - Timeouts retry once (TR-AI-03); credits for failed calls are refunded (TR-AI-09).
-- If Gemini is down for long, suggestions and auto replies stop; manual messaging keeps working.
+- If Bedrock is down for long, suggestions and auto replies stop; manual messaging keeps working.
   Nothing to replay: new messages are analysed as they arrive, and `failed-jobs retry --task
   analyze_conversation` catches up on the failed ones.
 

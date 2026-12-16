@@ -129,7 +129,7 @@ describe("Settings → Agent (FR-AGT-07, agent-architecture.html §12)", () => {
     const trace = await within(sheet).findByTestId("run-trace");
     expect(trace).toHaveTextContent("Priya Nair");
     expect(trace).toHaveTextContent("3 credits");
-    expect(trace).toHaveTextContent("gemini-2.5-flash");
+    expect(trace).toHaveTextContent("moonshotai.kimi-k2.5");
     expect(trace).toHaveTextContent("agent.v1");
     expect(trace).toHaveTextContent("Read only");
     expect(trace).toHaveTextContent("8.0 s");

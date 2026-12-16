@@ -13,8 +13,8 @@ import pydantic_ai
 import pydantic_ai.models
 import pytest
 from pydantic import BaseModel, ValidationError
-from pydantic_ai.models.google import GoogleModel
-from pydantic_ai.providers.google import GoogleProvider
+from pydantic_ai.models.bedrock import BedrockConverseModel
+from pydantic_ai.providers.bedrock import BedrockProvider
 
 from socialhood.agent import tools
 from socialhood.agent.plan import Condition, Plan, Ref, Step
@@ -302,8 +302,8 @@ def test_a_plan_is_typed_data() -> None:
 
 def test_pydantic_ai_is_installed_and_no_test_reaches_a_model() -> None:
     assert pydantic_ai.__version__
-    assert GoogleModel.__name__ == "GoogleModel"
-    assert GoogleProvider.__name__ == "GoogleProvider"
+    assert BedrockConverseModel.__name__ == "BedrockConverseModel"
+    assert BedrockProvider.__name__ == "BedrockProvider"
     for name in ("DeferredToolRequests", "DeferredToolResults", "ToolApproved", "ToolDenied"):
         assert hasattr(pydantic_ai, name)
     assert pydantic_ai.models.ALLOW_MODEL_REQUESTS is False

@@ -79,7 +79,7 @@ export function runDetail(overrides: Partial<AgentRunDetail> = {}): AgentRunDeta
     steps: [],
     approvals: [],
     plan: null,
-    model: "gemini-2.5-flash",
+    model: "moonshotai.kimi-k2.5",
     prompt_version: "agent.v1",
     ...overrides,
   };

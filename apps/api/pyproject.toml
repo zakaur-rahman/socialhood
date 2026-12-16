@@ -21,17 +21,17 @@ dependencies = [
     "svix>=1.40",
     "cryptography>=44",
     "python-multipart>=0.0.20",
-    "google-genai>=2.25.0",
     "pgvector>=0.5.0",
     "trafilatura>=2.2.0",
     "pypdf>=6.21.4",
     "python-docx>=1.2.0",
-    "pydantic-ai-slim[google]>=2.53.0",
+    "pydantic-ai-slim[bedrock]>=2.53.0",
     "standardwebhooks>=1.1",
     "pywebpush>=2.5",
     "sentry-sdk[fastapi]>=2.40",
     "segno>=1.6",
     "mcp>=2.3.0,<3",
+    "boto3>=1.40",
 ]
 
 [dependency-groups]
@@ -74,6 +74,11 @@ plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 module = ["procrastinate.*"]
+ignore_missing_imports = true
+
+# boto3 and botocore ship no type information (the Bedrock provider treats the client as Any).
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
 # Web Push encryption and VAPID signing (notify/push_webpush.py) ship no type information.

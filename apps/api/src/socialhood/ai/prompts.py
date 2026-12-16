@@ -13,10 +13,12 @@ PROMPTS = Path(__file__).parent / "prompts"
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 # suggest.v2: reuse KNOWN GAPS labels (C-034). suggest.v3: small talk (a greeting, thanks, goodbye
 # or "ok") is answered without knowledge and states no business fact (C-062;
-# docs/ai-eval-log.md). comment_analysis and post_summary: TR-AI-11 (T6.2).
+# docs/ai-eval-log.md). suggest.v4 (Bedrock model test, 2026-12-15): asking for a human, holidays
+# the hours don't name, a rule the request can't meet, no invented names, the customer's script.
+# comment_analysis and post_summary: TR-AI-11 (T6.2).
 CURRENT = {
     "analysis": 1,
-    "suggest": 3,
+    "suggest": 4,
     "summary": 2,
     "comment_analysis": 2,  # v2: platform-neutral (YouTube comments, YT4)
     "post_summary": 1,

@@ -22,7 +22,7 @@ A batch:
    AI_MODEL_ANALYSIS and the versioned prompt ``comment_analysis.v2``: the business's name and
    description in the system prompt, the captions and comments as data in the contents (TR-AI-04).
    Comments are numbered in the call and the answer must hold exactly one reading per number (the
-   schema's validator, so Gemini retries once with the error). The call is metered as
+   schema's validator, so the provider retries once with the error). The call is metered as
    comment_analysis at 1 credit per 20 comments, rounded up (§1.7). With the credits used up
    nothing is called and the account's pending comments are skipped, like DMs (FR-AI-05), so the
    post's "Analysing n of m" completes (``analysed`` counts skipped comments too).

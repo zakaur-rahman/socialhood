@@ -15,7 +15,7 @@
 #                               sign-in tokens and cleaning up signed-up users
 # Nothing else is needed: scripts/e2e-stack.mjs derives Clerk's issuer and JWT key from the
 # publishable key, generates the token encryption key, the Dodo webhook secret and the seed
-# token for each run, and runs Meta, Gemini, Dodo, email and push as fakes.
+# token for each run, and runs Meta, the AI (Bedrock), Dodo, email and push as fakes.
 name: E2E nightly
 
 on:

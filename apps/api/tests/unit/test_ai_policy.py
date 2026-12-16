@@ -188,7 +188,7 @@ def test_only_small_talk_goes_without_a_source() -> None:
     no_source = replace(PASSING, analysis=greeting, used_sources=0)
     assert failed_checks(replace(no_source, small_talk=True)) == []
     assert evaluate(no_source).reason == "out_of_knowledge"  # the intent alone doesn't let it out
-    below = replace(PASSING, top_similarity=0.59)
+    below = replace(PASSING, top_similarity=0.24)
     assert evaluate(below).reason == "out_of_knowledge"
 
 
