@@ -1741,7 +1741,7 @@ body:has(.site) {
     /* ---- the contents (TocNav, C-159 shared): sticky beside the text, its own scroll when it is taller than the screen */
     & .legal-side .toc { position: sticky; top: calc(var(--nav-h) + var(--space-8)); max-height: calc(100dvh - var(--nav-h) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
-    /* ---- the reading column: measure 64ch for text (about 75 characters); tables and callouts take the column's width */
+    /* ---- the reading column: text, tables and callouts all take the column's full width (owner: no empty strip on the right) */
     & .lprose { color: var(--s-text-2); font-size: var(--fs-body); line-height: 1.7; }
     & .lprose > * + * { margin-top: var(--space-16); }
     & .lprose h2 {
@@ -1751,7 +1751,6 @@ body:has(.site) {
     }
     & .lsec-n { flex: none; color: var(--s-text-3); font-variant-numeric: tabular-nums; font-weight: 600; }
     & .lprose h3 { margin: var(--space-10) 0 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; color: var(--s-text); scroll-margin-top: calc(var(--nav-h) + var(--space-8)); }
-    & .lprose :is(p, ul, ol) { max-width: 64ch; }
     & .lprose p { margin: var(--space-4) 0 0; }
     & .lprose :is(h2, h3) + :is(p, ul, ol) { margin-top: var(--space-3); }
     & .lprose ul { margin: var(--space-4) 0 0; padding-left: var(--space-6); list-style: none; display: grid; gap: var(--space-2); }
@@ -1791,8 +1790,6 @@ body:has(.site) {
     & .lfact dt .ico { grid-column: 1; grid-row: 1 / span 2; align-self: start; background: var(--s-surface-2); }
     & .lfact dt span { grid-column: 2; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--s-text-3); }
     & .lfact dd { grid-column: 2; margin: 0; font-size: var(--fs-body); line-height: var(--lh-body-sm); color: var(--s-text); font-weight: 500; overflow-wrap: anywhere; }
-
-    & .lprose .callout { max-width: 72ch; }
 
     @media (width <= 1060px) { /* site-wide: one column; the summary, then the contents, then the text */
       & .legal-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "side" "prose"; }
