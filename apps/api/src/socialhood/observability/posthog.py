@@ -7,9 +7,9 @@ by default. The event is tied to the signed-in member (their Clerk user id, the 
 dashboard identifies with) and to the workspace as a group, so a failure shows up on that member's
 timeline next to their session.
 
-Every event passes ``scrub``: the same scrubber as Sentry's, so content keys are dropped and emails
-and tokens are masked inside exception messages. Code variables are never captured (the SDK's
-default) and GeoIP is off.
+Every event passes ``scrub``: Sentry's scrubber over the exception fields, so content keys are
+dropped and emails and tokens are masked inside exception messages. Code variables are never
+captured (the SDK's default) and GeoIP is off.
 """
 
 from __future__ import annotations
@@ -34,11 +34,24 @@ _client: Posthog | None = None
 _started = False
 
 
+# Exception fields whose messages can carry customer text. Only these are scrubbed: the rest are
+# PostHog's own (a key like ``$session_id`` would look secret to the scrubber).
+EXCEPTION_PROPERTIES = ("$exception_list", "$exception_message", "$exception_values")
+
+
 def scrub(event: dict[str, Any]) -> dict[str, Any]:
-    """Drop content keys and mask emails and tokens in the event's properties."""
-    if isinstance(event.get("properties"), dict):
-        event["properties"] = scrub_value(event["properties"])
+    """Drop content keys and mask emails and tokens in the event's exception fields."""
+    props = event.get("properties")
+    if isinstance(props, dict):
+        for key in EXCEPTION_PROPERTIES:
+            if key in props:
+                props[key] = scrub_value(props[key])
     return event
+
+
+def enabled(settings: Settings) -> bool:
+    """A key is set and not blank (the env template ships ``POSTHOG_API_KEY=``)."""
+    return bool(settings.posthog_api_key and settings.posthog_api_key.get_secret_value().strip())
 
 
 def client(settings: Settings | None = None) -> Posthog | None:
@@ -48,10 +61,10 @@ def client(settings: Settings | None = None) -> Posthog | None:
         return _client
     settings = settings or get_settings()
     _started = True
-    if settings.posthog_api_key is None:
+    if not enabled(settings) or settings.posthog_api_key is None:
         return None
     _client = Posthog(
-        settings.posthog_api_key.get_secret_value(),
+        settings.posthog_api_key.get_secret_value().strip(),
         host=settings.posthog_host,
         before_send=scrub,
         super_properties={"environment": settings.app_env.value},
@@ -63,23 +76,23 @@ def client(settings: Settings | None = None) -> Posthog | None:
 
 def report(error: BaseException, *, component: str, **properties: str) -> None:
     """One ``$exception`` event for an unhandled error. Never raises."""
-    ph = client()
-    if ph is None:
-        return
-    bound = structlog.contextvars.get_contextvars()
-    props: dict[str, Any] = {"component": component, **properties}
-    for key in ("request_id", "job"):
-        if bound.get(key) is not None:
-            props[key] = str(bound[key])
-    workspace_id = bound.get("workspace_id")
-    try:
+    try:  # reporting must never replace the real error in the request or the job
+        ph = client()
+        if ph is None:
+            return
+        bound = structlog.contextvars.get_contextvars()
+        props: dict[str, Any] = {"component": component, **properties}
+        for key in ("request_id", "job"):
+            if bound.get(key) is not None:
+                props[key] = str(bound[key])
+        workspace_id = bound.get("workspace_id")
         ph.capture_exception(
             error,
             distinct_id=person.get(),  # None: PostHog records it without a person
             properties=props,
             groups={"workspace": str(workspace_id)} if workspace_id else None,
         )
-    except Exception as failure:  # reporting must never break the request or the job
+    except Exception as failure:
         log.warning("posthog_report_failed", reason=type(failure).__name__)
 
 

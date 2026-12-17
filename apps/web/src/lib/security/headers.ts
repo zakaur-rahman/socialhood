@@ -104,6 +104,7 @@ export function contentSecurityPolicy(env: Env): string {
       "https://*.facebook.com",
       UMAMI_COLLECTOR,
       POSTHOG_INGEST_HOST, // the dashboard's PostHog events (C-225)
+      POSTHOG_ASSETS_HOST, // its remote config, which switches replay and error capture on
     ],
     "frame-src": ["'self'", "https://challenges.cloudflare.com", clerkProtect, "https://*.facebook.com"],
     "worker-src": ["'self'", "blob:"],

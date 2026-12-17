@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from socialhood.errors import ApiError
+from socialhood.observability import posthog
 from socialhood.security.signatures import same_text
 from socialhood.settings import Settings
 
@@ -64,6 +65,6 @@ async def readyz(request: Request) -> Ready:
     features: dict[str, Literal["on", "off"]] = {
         "billing": "on" if settings.billing_enabled else "off",
         "sentry": "on" if settings.sentry_dsn else "off",
-        "posthog": "on" if settings.posthog_api_key else "off",
+        "posthog": "on" if posthog.enabled(settings) else "off",
     }
     return Ready(status="ready", checks=checks, features=features)

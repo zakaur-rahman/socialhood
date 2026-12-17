@@ -10670,3 +10670,13 @@ errors + failed actions + server errors + email alerts, and no cookies (so still
   dated 2026-12-16. The DPA promises notice before a new subprocessor starts: email customers
   before the key is set in production.
 - **Setup and alerts:** docs/ops/alerts.md section 4b.
+- **Review fixes (2026-12-17, a separate review session):** the tab title is dropped (an open
+  thread's title is the contact's name); every `*_url` and `*referrer` property loses its query
+  (`$session_entry_url` too); heatmaps are off (they key on the full URL); browser error messages
+  pass Sentry's scrubber (only the exception fields: the scrubber would redact PostHog's own
+  `token` and `$session_id`); replay masks `href`, `src`, `srcset` and `poster` (attachment links);
+  the CSP lets the SDK fetch its remote config from the assets host (without it replay never
+  starts); a user switch in one tab sets the workspace group again; on the server a blank
+  `POSTHOG_API_KEY` counts as no key and `report()` can't raise. Known and accepted: posthog-js
+  writes and removes a `test` key in localStorage when it starts, and its toolbar (only opened
+  from PostHog by us) saves its state there.

@@ -16,6 +16,8 @@
  */
 import type { PostHog, PostHogConfig } from "posthog-js";
 
+import { scrubValue } from "@/lib/sentry/scrub";
+
 export const POSTHOG_INGEST_HOST = "https://eu.i.posthog.com";
 /** Where the SDK loads its lazy parts (replay recorder, exception capture). */
 export const POSTHOG_ASSETS_HOST = "https://eu-assets.i.posthog.com";
@@ -24,11 +26,27 @@ export const POSTHOG_UI_HOST = "https://eu.posthog.com";
 /** The pages PostHog may report on: the signed-in app only. */
 const DASHBOARD_PATH = /^\/(?:app|w|connect)(?:\/|$)/;
 
-/** Attributes that can hold customer text (an avatar's alt is the contact's name, and so on). */
-const TEXT_ATTRIBUTES = new Set(["alt", "title", "placeholder", "value", "aria-label", "aria-description", "aria-valuetext"]);
+/** Attributes that can hold customer text or point at customer media (an avatar's alt is the
+ * contact's name; an attachment's href opens the customer's picture). */
+const TEXT_ATTRIBUTES = new Set([
+  "alt",
+  "title",
+  "placeholder",
+  "value",
+  "aria-label",
+  "aria-description",
+  "aria-valuetext",
+  "href",
+  "src",
+  "srcset",
+  "poster",
+]);
 
-/** Event properties that hold a URL. */
-const URL_PROPERTIES = ["$current_url", "$referrer", "$initial_current_url", "$initial_referrer", "$prev_pageview_url"];
+/** Event properties that hold a URL ($current_url, $session_entry_url, $referrer and the rest). */
+const URL_PROPERTY = /(?:_url|referrer)$/;
+
+/** Exception fields whose messages can carry the server's error text. */
+const EXCEPTION_PROPERTIES = ["$exception_list", "$exception_values", "$exception_message", "$exception_steps"];
 
 /** A URL without its query and fragment. */
 export function stripQuery(url: string): string {
@@ -49,6 +67,7 @@ export function posthogOptions(userId: string): Partial<PostHogConfig> {
     mask_all_text: true,
     mask_all_element_attributes: true,
     capture_exceptions: true,
+    capture_heatmaps: false, // heatmaps key on the full URL, searches included
     disable_surveys: true,
     enable_recording_console_log: false,
     session_recording: {
@@ -64,10 +83,16 @@ export function posthogOptions(userId: string): Partial<PostHogConfig> {
       if (!event) return null;
       // shortcut: in one-origin mode (dev) a client-side jump to the site keeps PostHog loaded; drop those events.
       if (!DASHBOARD_PATH.test(window.location.pathname)) return null;
+      // The tab title can be a contact's name (the open thread).
+      delete event.properties.title;
       for (const properties of [event.properties, event.$set, event.$set_once]) {
-        for (const key of URL_PROPERTIES) {
-          if (properties && typeof properties[key] === "string") properties[key] = stripQuery(properties[key]);
+        for (const [key, value] of Object.entries(properties ?? {})) {
+          if (properties && URL_PROPERTY.test(key) && typeof value === "string") properties[key] = stripQuery(value);
         }
+      }
+      // Emails and tokens out of error messages, as for Sentry.
+      for (const key of EXCEPTION_PROPERTIES) {
+        if (key in event.properties) event.properties[key] = scrubValue(event.properties[key]);
       }
       return event;
     },
@@ -97,17 +122,21 @@ function withPostHog(fn: (posthog: PostHog) => void): void {
   void loading?.then((posthog) => posthog && fn(posthog));
 }
 
+let workspace: { id: string; plan: string } | null = null;
+
 /** The signed-in user, each visit; a different user in the same tab starts a fresh person. */
 export function identifyUser(userId: string): void {
   withPostHog((posthog) => {
     if (posthog.get_distinct_id() === userId) return;
-    posthog.reset();
+    posthog.reset(); // also forgets the group: set it again for the new person
     posthog.identify(userId);
+    if (workspace) posthog.group("workspace", workspace.id, { plan: workspace.plan });
   });
 }
 
 /** The current workspace as a group, with its plan key and nothing else. */
 export function setWorkspaceGroup(workspaceId: string, plan: string): void {
+  workspace = { id: workspaceId, plan };
   withPostHog((posthog) => posthog.group("workspace", workspaceId, { plan }));
 }
 

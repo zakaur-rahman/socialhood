@@ -65,6 +65,23 @@ def test_without_a_key_nothing_is_created_or_sent(monkeypatch: pytest.MonkeyPatc
     posthog.report(RuntimeError("boom"), component="api")  # no error, nothing to send
 
 
+def test_a_blank_key_counts_as_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert start(monkeypatch, "  ") is None
+    assert posthog.enabled(make_settings(posthog_api_key="")) is False
+    assert posthog.enabled(make_settings(posthog_api_key="phc_x")) is True
+
+
+def test_a_client_that_fails_to_start_never_breaks_the_caller(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*_: Any, **__: Any) -> None:
+        raise ValueError("bad host")
+
+    monkeypatch.setattr(posthog, "Posthog", broken)
+    monkeypatch.setattr(posthog, "get_settings", lambda: make_settings(posthog_api_key="phc_x"))
+    posthog.report(RuntimeError("boom"), component="api")
+
+
 def test_a_failure_carries_the_member_the_workspace_and_safe_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -112,19 +129,20 @@ def test_a_broken_sdk_never_breaks_the_caller(monkeypatch: pytest.MonkeyPatch) -
     posthog.report(RuntimeError("boom"), component="api")
 
 
-def test_scrub_drops_content_and_masks_emails_in_exception_messages() -> None:
+def test_scrub_masks_emails_in_exception_messages_and_leaves_posthog_fields() -> None:
     event = {
         "event": "$exception",
         "properties": {
-            "$exception_list": [{"type": "ValueError", "value": "bad address priya@example.com"}],
-            "text": "a customer's message",
+            "$exception_list": [
+                {"type": "ValueError", "value": "bad address priya@example.com", "data": "x"}
+            ],
+            "$session_id": "s1",
             "component": "api",
         },
     }
-    out = posthog.scrub(event)
-    props = out["properties"]
-    assert "text" not in props
-    assert props["$exception_list"][0]["value"] == "bad address [email]"
+    props = posthog.scrub(event)["properties"]
+    assert props["$exception_list"] == [{"type": "ValueError", "value": "bad address [email]"}]
+    assert props["$session_id"] == "s1"
     assert props["component"] == "api"
 
 

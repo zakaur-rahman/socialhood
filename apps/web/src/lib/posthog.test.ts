@@ -61,6 +61,8 @@ describe("posthogOptions", () => {
     });
     const mask = options.session_recording?.maskAttributeFn;
     expect(mask?.("alt", "Priya Sharma")).toBe("*");
+    expect(mask?.("href", "https://res.cloudinary.com/x/customer-photo.jpg")).toBe("*"); // an attachment link
+    expect(options.capture_heatmaps).toBe(false);
     expect(mask?.("class", "flex")).toBe("flex");
   });
 
@@ -83,6 +85,30 @@ describe("posthogOptions", () => {
     expect(beforeSend(event())).toBeNull();
   });
 
+  it("drops the tab title, strips every URL property and scrubs error messages", () => {
+    const beforeSend = options.before_send as (event: CaptureResult | null) => CaptureResult | null;
+    window.history.replaceState(null, "", "/w/acme/inbox");
+    const sent = beforeSend({
+      uuid: "2",
+      event: "$exception",
+      properties: {
+        title: "Priya Shah · Amplychat", // the open thread's contact
+        $session_entry_url: "https://dashboard.amplychat.com/w/acme/contacts?q=98765",
+        $session_entry_referrer: "https://dashboard.amplychat.com/w/acme/inbox?q=priya",
+        $exception_list: [{ type: "ApiError", value: "No contact priya@example.com" }],
+        $session_id: "s1",
+        token: "phc_project",
+      },
+    } as unknown as CaptureResult);
+    expect(sent?.properties.title).toBeUndefined();
+    expect(sent?.properties.$session_entry_url).toBe("https://dashboard.amplychat.com/w/acme/contacts");
+    expect(sent?.properties.$session_entry_referrer).toBe("https://dashboard.amplychat.com/w/acme/inbox");
+    expect(sent?.properties.$exception_list).toEqual([{ type: "ApiError", value: "No contact [email]" }]);
+    // PostHog's own fields stay as they are.
+    expect(sent?.properties.$session_id).toBe("s1");
+    expect(sent?.properties.token).toBe("phc_project");
+  });
+
   it("strips the query from recorded network requests", () => {
     const mask = options.session_recording?.maskCapturedNetworkRequestFn;
     expect(mask?.({ name: "https://api.amplychat.com/v1/contacts?q=priya" } as never)?.name).toBe("https://api.amplychat.com/v1/contacts");
@@ -103,5 +129,37 @@ describe("without NEXT_PUBLIC_POSTHOG_KEY", () => {
     vi.resetModules();
     const { startPostHog } = await import("./posthog");
     expect(await startPostHog("user_123")).toBeNull();
+  });
+});
+
+describe("switching user in one tab", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.doUnmock("posthog-js");
+  });
+
+  it("starts a fresh person and keeps the open workspace as the group", async () => {
+    let distinctId = "user_a";
+    const fake = {
+      init: vi.fn(),
+      get_distinct_id: () => distinctId,
+      reset: vi.fn(),
+      identify: vi.fn((id: string) => (distinctId = id)),
+      group: vi.fn(),
+    };
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
+    vi.resetModules();
+    vi.doMock("posthog-js", () => ({ default: fake }));
+    const { identifyUser, setWorkspaceGroup, startPostHog } = await import("./posthog");
+
+    await startPostHog("user_a");
+    setWorkspaceGroup("ws_1", "pro");
+    identifyUser("user_b");
+    await startPostHog("user_b");
+
+    expect(fake.reset).toHaveBeenCalledTimes(1);
+    expect(fake.identify).toHaveBeenCalledWith("user_b");
+    expect(fake.group).toHaveBeenLastCalledWith("workspace", "ws_1", { plan: "pro" });
+    expect(fake.group).toHaveBeenCalledTimes(2);
   });
 });

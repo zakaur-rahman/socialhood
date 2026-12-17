@@ -52,6 +52,7 @@ describe("the web CSP (SEC-11)", () => {
     // C-225: the dashboard's PostHog EU; the CSP's copies of lib/posthog.ts.
     expect(directive(csp, "connect-src")).toContain(POSTHOG_INGEST_HOST);
     expect(directive(csp, "script-src")).toContain(POSTHOG_ASSETS_HOST);
+    expect(directive(csp, "connect-src")).toContain(POSTHOG_ASSETS_HOST); // remote config (/array/<key>/config)
     expect(directive(csp, "img-src")).toEqual(["'self'", "blob:", "data:", "https:"]); // C-215: product pictures from any site
     expect(directive(csp, "connect-src")).toContain("https://www.googleapis.com"); // the YouTube upload
   });
