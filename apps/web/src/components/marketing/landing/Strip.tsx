@@ -16,7 +16,7 @@ export const FREE = {
  * includes. No customer counts, no speed or setup-time claims we can't back.
  */
 export const STRIP: { value: string; label: string }[] = [
-  { value: "1 inbox", label: "For Instagram, WhatsApp and your website chat." },
+  { value: "1 inbox", label: "For Instagram, Facebook, WhatsApp and your website chat." },
   // The gloss is the pricing page's credit cost for "Suggesting a reply, or an Auto reply" (CREDIT_COSTS).
   { value: `${number.format(FREE.aiCredits)} AI credits`, label: `Every month on the Free plan. An AI reply uses ${table.credit_costs.reply_suggestion}.` },
   { value: `${number.format(FREE.automations)} automations`, label: "Comment and DM automations on the Free plan." },

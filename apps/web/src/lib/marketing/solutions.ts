@@ -56,7 +56,7 @@ export type SolutionPage = {
 // replies, tap first and the follow invite after the message (C-031), story reply and mention
 // triggers with the heart sticker (C-082, C-083), publishing with collaborators (C-134), comment
 // intelligence (Free: 5 latest posts per account), Ask (read-only; it prepares drafts, C-126).
-// Live comments wait for Meta's approval (C-077).
+// Live comments (C-077; Meta approved them 2026-12-17).
 const FAQ_WHY_PROFESSIONAL: FaqItem = {
   question: "Why do I need a Professional account?",
   answer:
@@ -92,7 +92,7 @@ export const FOR_CREATORS: SolutionPage = {
     },
   ],
   featuresTitle: "What you can do with it",
-  featuresIntro: "Everything here is built. A feature that waits on Meta says so.",
+  featuresIntro: "Everything here is built.",
   features: [
     {
       title: "Comment-to-DM for link drops",
@@ -132,8 +132,8 @@ export const FOR_CREATORS: SolutionPage = {
     },
     {
       title: "Live comments",
-      body: "Answer comments made during an Instagram Live. Meta only sends these events to apps it has approved.",
-      status: "approval",
+      body: "Answer comments made during an Instagram Live.",
+      status: "yes",
     },
   ],
   tiersIntro:
@@ -179,11 +179,11 @@ export const FOR_BUSINESSES: SolutionPage = {
   name: "For businesses",
   title: "Instagram and WhatsApp inbox for small business",
   description:
-    "One inbox for Instagram, WhatsApp and website chat, AI replies from your own knowledge with hand-off to your team, lead scores and payment links.",
+    "One inbox for Instagram, Facebook, WhatsApp and website chat, AI replies from your own knowledge with hand-off to your team, lead scores and payment links.",
   eyebrow: "For businesses",
   h1: "Every customer message, answered from one inbox",
   intro:
-    "Instagram, WhatsApp and your website chat in one place. AI answers from what you've taught it, and hands refunds, complaints and anything it doesn't know to your team.",
+    "Instagram, Facebook, WhatsApp and your website chat in one place. AI answers from what you've taught it, and hands refunds, complaints and anything it doesn't know to your team.",
   familiar: [
     {
       before: "Customers write on Instagram, WhatsApp and your website, and you check three apps.",
@@ -207,7 +207,7 @@ export const FOR_BUSINESSES: SolutionPage = {
     },
   ],
   featuresTitle: "What runs your conversations",
-  featuresIntro: "Everything here is built. Where a plan or Meta's approval is needed, it says so.",
+  featuresIntro: "Everything here is built. Where a plan is needed, it says so.",
   features: [
     {
       title: "One inbox, with your team",

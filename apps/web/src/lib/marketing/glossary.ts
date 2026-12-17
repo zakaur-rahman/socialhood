@@ -209,9 +209,9 @@ export const GLOSSARY: GlossaryTerm[] = [
     handling: [
       // source: services/reply_window.py (HUMAN_AGENT_WINDOW, may_send only for kind "human"); settings.py ig_human_agent_enabled default False; platforms/instagram/adapter.py MESSAGE_TAG
       {
-        status: "approval",
-        title: "Built for replies you write yourself",
-        body: "After 24 hours a reply you type is sent with the tag for up to 7 days, and the inbox shows the time left. It is switched on once Meta approves the tag for Amplychat.",
+        status: "no",
+        title: "Not available yet",
+        body: "Amplychat's replies on Instagram and Messenger follow the 24-hour window. Replies after that aren't available yet.",
       },
       {
         status: "yes",
@@ -752,11 +752,11 @@ export const GLOSSARY: GlossaryTerm[] = [
         title: "Tap first, and a follow nudge that never gates",
         body: "The DM can ask for a tap before the link. A separate invitation to follow never holds the link back.",
       },
-      // source: gtm-pages.ts SWITCH_PAGE (Live comments built, wait on Meta); lib/marketing/plan-table.json active_automations 3/50/unlimited
+      // source: models/automations.py CommentSurface.LIVE (GR-10); lib/marketing/plan-table.json active_automations 3/50/unlimited
       {
-        status: "approval",
+        status: "yes",
         title: "Live comments",
-        body: "Comment automations on Lives are built and reach your account once Meta's approval for Amplychat is complete. Free includes 3 active automations.",
+        body: "Comment automations can answer comments on your Lives too. Free includes 3 active automations.",
       },
     ],
     related: ["private-replies", "quick-replies", "story-mentions"],
@@ -888,16 +888,16 @@ export const GLOSSARY: GlossaryTerm[] = [
         title: "Instagram Login",
         body: "You connect with your Instagram login. Amplychat asks for messages, comments and publishing; it doesn't need a Facebook Page.",
       },
-      // source: settings.py ig_request_insights_scope default False (C-155)
+      // source: platforms/instagram/oauth.py INSIGHTS_SCOPE (IG_REQUEST_INSIGHTS_SCOPE on in production), platforms/instagram/insights.py
       {
-        status: "approval",
+        status: "yes",
         title: "Post insights",
-        body: "Post insights follow Meta's approval, so Amplychat doesn't ask for them yet.",
+        body: "Amplychat also asks for insights, so your posts show figures such as reach, views and saves.",
       },
       {
         status: "yes",
-        title: "Instagram, WhatsApp and website chat in one inbox",
-        body: "Instagram DMs and comments sit next to WhatsApp and website chat, with AI replies from your own knowledge.",
+        title: "Instagram, Facebook, WhatsApp and website chat in one inbox",
+        body: "Instagram DMs and comments sit next to Messenger, Page comments, WhatsApp and website chat, with AI replies from your own knowledge.",
       },
     ],
     related: ["instagram-professional-account", "meta-app-review", "24-hour-messaging-window"],
@@ -952,20 +952,20 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Meta's docs say an app must complete App Review before it can request permissions with Advanced Access from any user. An app that serves many businesses needs that access; an app a business builds only for itself doesn't.",
       // source: Messenger message tags (read through a search engine's copy, 2026-10-31): the human agent tag needs approval
       "Some features need their own approval, such as the human agent tag. Until a permission is approved, Meta doesn't send the app those events or let it act for other accounts.",
-      "This is why messaging tools say some features wait on Meta: the code can be ready before Meta has approved it.",
+      "This is why a messaging tool can have a feature built that Meta hasn't approved yet.",
       "Review looks at how the app uses each permission, usually through a screen recording and written steps, and it can take more than one round. Until then, the app works only with accounts its developer owns or manages.",
     ],
     handling: [
-      // source: app/(marketing)/ai-info/page.tsx and safety/page.tsx (App Review pending); gtm-pages.ts statuses
+      // source: Meta App Review result, 2026-12-17 (owner): all requested permissions approved except Human Agent
       {
-        status: "approval",
-        title: "Amplychat's review is in progress",
-        body: "Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Features that need it are marked With Meta's approval across the site.",
+        status: "yes",
+        title: "Amplychat's app is approved",
+        body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Live comments, chats from ads and post insights.",
       },
       {
-        status: "approval",
-        title: "Facebook Pages and Messenger",
-        body: "Built and waiting on Meta's approval, like Live comments, chats from ads and post insights.",
+        status: "no",
+        title: "The human agent tag",
+        body: "Meta didn't approve the human agent tag for Amplychat, so replies after the 24-hour window aren't available yet.",
       },
     ],
     related: ["instagram-messaging-api", "human-agent-tag", "business-verification"],

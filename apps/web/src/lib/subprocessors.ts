@@ -56,7 +56,7 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
   },
   {
     name: "Sentry",
-    purpose: "Error tracking",
+    purpose: "Error tracking for our servers (the API and background jobs)",
     data: "Technical error reports, with message text, email addresses, tokens, cookies and request bodies removed before they are sent",
     location: "European Union (Germany)",
     terms: { label: "Sentry DPA", href: "https://sentry.io/legal/dpa/" },

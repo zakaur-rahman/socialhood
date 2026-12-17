@@ -16,7 +16,7 @@ type StepCopy = { title: string; why: string; action: string; href: (slug: strin
 const COPY: Record<ChecklistStep["key"], StepCopy> = {
   connect_account: {
     title: "Connect an account",
-    why: "Bring your Instagram and WhatsApp messages into one inbox.",
+    why: "Bring your Instagram, Facebook and WhatsApp messages into one inbox.",
     action: "Connect an account",
     href: (s) => `/w/${s}/connections` as Route,
   },

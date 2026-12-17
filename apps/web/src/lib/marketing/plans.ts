@@ -209,6 +209,8 @@ export const CREDIT_COSTS: { action: string; credits: string }[] = [
   { action: "Summarising a conversation", credits: "1" },
   { action: "Summarising a post's comments", credits: "2" },
   { action: "Writing a caption or hashtags", credits: "1" },
+  { action: "AI Polish on your own draft reply", credits: "1" },
+  { action: "Reading a delivery address from a customer's reply", credits: "1" },
   { action: "Testing a knowledge question", credits: "1" },
   { action: "Ask Amplychat (a typical question uses 2 to 4)", credits: "1 per step" },
 ];

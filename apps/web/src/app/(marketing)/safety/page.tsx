@@ -211,8 +211,8 @@ export default function SafetyPage() {
             <p>
               We follow Meta&apos;s rules and limits, but we don&apos;t control Meta&apos;s decisions, and what you send is your
               responsibility. No tool can promise that an account will never be restricted, and we don&apos;t.{" "}
-              {SITE_NAME}&apos;s own app is still in Meta&apos;s App Review, so some features wait on Meta&apos;s approval; each
-              page says which.
+              Replies on Instagram and Messenger go out only within 24 hours of the customer&apos;s last message; replies
+              after that aren&apos;t available yet.
             </p>
             <p className="info-related">
               Related: <Link href="/security">Security</Link> for reporting a vulnerability, and the{" "}

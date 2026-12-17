@@ -97,7 +97,7 @@ export const STAGES: Stage[] = [
       // platforms/instagram/oauth.py, Embedded Signup (lib/whatsapp/embedded-signup.ts), C-077.
       "Instagram connects with Instagram's own login, for Business and Creator accounts.",
       "WhatsApp connects a number your business owns through Meta's Embedded Signup.",
-      "Facebook Pages are built and connect once Meta approves them.",
+      "Facebook Pages connect with Facebook's own login, for Pages you manage.",
     ],
   },
   {
@@ -120,14 +120,14 @@ export const STAGES: Stage[] = [
     title: "Every message lands in one inbox",
     icon: Inbox,
     body: [
-      "Instagram DMs and comments, WhatsApp messages and website chats arrive in one list, sorted so the conversations that need a person come first.",
+      "Instagram DMs and comments, Messenger chats and Page comments, WhatsApp messages and website chats arrive in one list, sorted so the conversations that need a person come first.",
     ],
     points: [
       // C-082, C-083 (story replies and mentions); C-077 (Facebook).
       "Story replies and mentions arrive as conversations too.",
-      "Messenger chats and Page comments join the same inbox with Meta's approval.",
+      "Messenger chats and Page comments join the same inbox.",
       // FAQ_24_HOURS.
-      "Instagram only lets a business message a customer within 24 hours of their last message, and Amplychat shows when that window closes.",
+      "Instagram and Messenger only let a business message a customer within 24 hours of their last message, and Amplychat shows when that window closes.",
     ],
   },
   {
@@ -264,7 +264,7 @@ export const BENTO: Cell[] = [
     size: "xl",
     href: "/features/ai-inbox",
     visual: "inbox",
-    body: "Instagram DMs and comments, WhatsApp and your website chat in one inbox, sorted so what needs you comes first.",
+    body: "Instagram DMs and comments, Facebook, WhatsApp and your website chat in one inbox, sorted so what needs you comes first.",
   },
   {
     id: "replies",
@@ -363,7 +363,6 @@ export const BENTO: Cell[] = [
     icon: Inbox,
     platform: "facebook",
     size: "s",
-    status: "approval",
     href: "#d-inbox",
     body: integration("Facebook Pages").body,
   },
@@ -429,13 +428,13 @@ export const DETAILS: DetailGroup[] = [
     id: "d-inbox",
     title: "The inbox and its channels",
     icon: Inbox,
-    body: "Every conversation from Instagram, WhatsApp and your website lands in one inbox, tagged and sorted, with the AI's draft beside it. Instagram and WhatsApp connect only through Meta's official APIs, and we never ask for your password.",
+    body: "Every conversation from Instagram, Facebook, WhatsApp and your website lands in one inbox, tagged and sorted, with the AI's draft beside it. Instagram, Facebook and WhatsApp connect only through Meta's official APIs, and we never ask for your password.",
     points: [
       integration("Instagram").body,
       integration("WhatsApp").body,
       `${integration("Website chat").body} You paste one line of code into your site.`,
-      `Facebook Pages, with Meta's approval: ${integration("Facebook Pages").body}`,
-      `Live comments and ads, with Meta's approval: ${integration("Live comments and ads").body}`,
+      `Facebook Pages: ${integration("Facebook Pages").body}`,
+      `Live comments and ads: ${integration("Live comments and ads").body}`,
     ],
     limits: [
       row("Instagram accounts", "instagram_accounts"),
@@ -504,7 +503,7 @@ export const DETAILS: DetailGroup[] = [
       "Draft a caption or hashtags with AI, then edit them. Each uses one AI credit.",
       "A media library: upload once and reuse.",
       "Add Instagram collaborators to a post or Reel.",
-      "Publishing to a Facebook Page is built and waits on Meta's approval.",
+      "Publishing to a Facebook Page, from the same calendar.",
     ],
     limits: [row("Scheduled posts a month", "scheduled_posts_monthly")],
     links: [{ label: "Publishing", href: "/features/publishing" }],

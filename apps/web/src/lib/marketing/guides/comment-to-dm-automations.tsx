@@ -5,6 +5,7 @@ import { Checklist, GuideH2, StepCards } from "@/components/marketing/guides/blo
 import { Callout } from "@/components/site/Callout";
 
 import { glossaryPath } from "../glossary";
+import table from "../plan-table.json";
 import { SITE_NAME } from "../site";
 import { GUIDE_AUTHOR, type Guide } from "./types";
 
@@ -126,8 +127,9 @@ function Body() {
       <GuideH2>Reading what the comments tell you</GuideH2>
       <p>
         A busy post brings more than keyword comments. Some people ask questions, some are ready to buy, some complain, and
-        some are spam. {N} reads every comment on your posts for sentiment, questions, buying signals and spam, and
-        summarises each post, so you can find the comments that still need a reply. See{" "}
+        some are spam. {N} reads the comments on your posts for sentiment, questions, buying signals and spam, and
+        summarises each post, so you can find the comments that still need a reply. On Free it covers the {table.entitlements.comment_intelligence_posts.free} most recent
+        posts of each account; on Creator and Business, every post. See{" "}
         <Link href="/features/comment-intelligence">comment intelligence</Link> for how that works.
       </p>
 
@@ -142,8 +144,7 @@ function Body() {
       </Checklist>
       <p>
         Replies to your Stories and mentions of your account can start automations too. Story replies and mentions arrive as
-        ordinary messages. Some other ways in, such as Live comments and chats that start from an ad, reach your account once
-        Meta&apos;s approval for {N} is complete.
+        ordinary messages. Live comments and chats that start from an ad can start automations too.
       </p>
       <p>
         The number of active automations depends on your plan; the <Link href="/pricing">pricing page</Link> has the
@@ -162,7 +163,7 @@ export const COMMENT_TO_DM: Guide = {
     "Set up an Instagram comment-to-DM automation that sends the link when someone comments LINK: Instagram's rules, tap-first DMs and keyword tips.",
   h1: "Comment-to-DM automations: send the link when someone comments “LINK”",
   published: "2026-10-28",
-  updated: "2026-10-29",
+  updated: "2026-12-18",
   readingMinutes: 5,
   author: GUIDE_AUTHOR,
   tags: ["Instagram", "Automations"],

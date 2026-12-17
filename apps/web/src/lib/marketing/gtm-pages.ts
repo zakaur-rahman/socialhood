@@ -6,8 +6,8 @@
  *
  * - Our side is checked against the code and docs/CONFLICTS.md (the entry is named next to the
  *   claim). A feature that waits on something the owner has to do is worded that way: "soon" for
- *   Facebook, broadcasts (O-11, the consent check) and the Shopify sync (O-10), "approval"
- *   for Instagram features Meta only delivers after App Review (C-077).
+ *   broadcasts (O-11, the consent check) and the Shopify sync (O-10), "approval" for what
+ *   needs a business's own Meta setup, such as WhatsApp catalogue messages.
  * - A competitor claim comes from the vendor's own pages first (pricing, help centre, product
  *   updates), read on the date given. A third-party source stays only where the vendor's pages
  *   don't cover the claim, and its comment says so. A comment next to each claim names its source
@@ -142,7 +142,7 @@ export const SWITCH_PAGE: GtmPage = {
         },
         {
           title: "Ways in beyond comments",
-          body: "Entry links and QR codes, click-to-DM ads, Live comments and ice breakers are built. Meta only sends some of these events to apps it has approved for them, so they reach your account once Meta's approval for Amplychat is complete.",
+          body: "Entry links and QR codes, click-to-DM ads, Live comments and ice breakers can all start a conversation or an automation.",
         },
         {
           title: "Team inbox",
@@ -190,8 +190,8 @@ export const SWITCH_PAGE: GtmPage = {
           body: "Flows are built as steps on a vertical list, with indented branches. Easier on a phone, less free-form.",
         },
         {
-          title: "Instagram and WhatsApp first",
-          body: "Facebook Pages and Messenger are built but wait on Meta's approval. Amplychat has no TikTok, Telegram, SMS or email channels.",
+          title: "Instagram, WhatsApp and Facebook",
+          body: "Facebook Pages and Messenger join the same inbox. Amplychat has no TikTok, Telegram, SMS or email channels.",
         },
         {
           // Meta's rule against requiring a follow: Kanal (third-party; Manychat's pages don't state it), read 2026-10-22
@@ -206,7 +206,7 @@ export const SWITCH_PAGE: GtmPage = {
     },
   ],
   honesty: [
-    "Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Features marked as needing Meta's approval work in our test setup and reach your account once Meta enables them.",
+    "Instagram, Facebook and WhatsApp connect through Meta's official APIs. Replies on Instagram and Messenger go out only within 24 hours of the customer's last message; replies after that aren't available yet.",
     // help.manychat.com and manychat.com answer automated reads with 403, so on 2026-10-29 their
     // articles were read through a search engine's copy of them (C-155).
     "What we say about Manychat comes from Manychat's own help centre, checked on 29 October 2026. Check manychat.com before you decide.",
@@ -252,7 +252,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
   eyebrow: "Compare",
   h1: "Manychat vs Amplychat",
   intro:
-    "Manychat is a mature builder for DM automation with many channels and integrations. Amplychat is an AI inbox for Instagram and WhatsApp that adds comment analysis and publishing. If you are weighing Amplychat as a Manychat alternative, here is where each is stronger, with sources.",
+    "Manychat is a mature builder for DM automation with many channels and integrations. Amplychat is an AI inbox for Instagram, Facebook and WhatsApp that adds comment analysis and publishing. If you are weighing Amplychat as a Manychat alternative, here is where each is stronger, with sources.",
   blocks: [
     {
       id: "choose",
@@ -276,7 +276,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
     rows: [
       {
         feature: "Channels",
-        ours: { status: "yes", text: "Instagram and WhatsApp. Facebook Pages and Messenger are built and wait on Meta's approval." },
+        ours: { status: "yes", text: "Instagram, WhatsApp, and Facebook Pages with Messenger." },
         // source: Manychat help centre, read 2026-10-29: Free plan (Instagram, TikTok, Messenger, Telegram), Pro plan (adds WhatsApp, SMS and email), SMS channel (through Twilio), TikTok connection (not for UK or EU accounts). Replaces "TikTok in open beta" (Kanal, 2026-10-22).
         theirs: { status: "yes", text: "Instagram, WhatsApp, Messenger, Telegram, SMS and email, and TikTok outside the UK and EU." },
       },
@@ -294,7 +294,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
       },
       {
         feature: "Live comments, ads, entry links and QR codes",
-        ours: { status: "approval", text: "Built. Meta only sends these events to apps it has approved." },
+        ours: { status: "yes", text: "Live comment, ad, entry link and QR code triggers." },
         // source: Manychat help centre "Instagram Live Comments Trigger", "Instagram Ads Trigger" and "Instagram Ref URL Trigger", read 2026-10-29. QR codes for Instagram aren't named there, so the cell names the three triggers.
         theirs: { status: "yes", text: "Live comment, ad and ref link triggers." },
       },
@@ -348,7 +348,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
       },
       {
         feature: "Publishing posts",
-        ours: { status: "yes", text: "Instagram images, carousels, Reels and Stories. Facebook publishing waits on Meta's approval.", href: "/features/publishing" },
+        ours: { status: "yes", text: "Instagram images, carousels, Reels and Stories, and Facebook Page posts.", href: "/features/publishing" },
         // source: Manychat help centre and product updates, read 2026-10-29: no publishing or post scheduling found
         theirs: { status: "not-found" },
       },
@@ -516,7 +516,7 @@ export const COMPARE_INTERAKT: GtmPage = {
     rows: [
       {
         feature: "Channels",
-        ours: { status: "yes", text: "WhatsApp and Instagram. Facebook waits on Meta's approval." },
+        ours: { status: "yes", text: "WhatsApp, Instagram and Facebook." },
         // source: interakt.shop/pricing, read 2026-10-29: Starter is Instagram only (999 rupees) or one channel; Growth, Advanced and Enterprise list WhatsApp and Instagram
         theirs: { status: "yes", text: "WhatsApp and Instagram, depending on the plan." },
       },
@@ -603,13 +603,13 @@ export const COMPARE_INTERAKT: GtmPage = {
 };
 
 // ---- Our side, shared by the C-156 comparisons. Checked against the code: website chat on every
-// plan (C-111), Facebook with Meta's approval (C-077), broadcasts after the consent review (O-11),
+// plan (C-111), Facebook (C-077, approved by Meta 2026-12-17), broadcasts after the consent review (O-11),
 // knowledge sources faq/text/url/file plus site crawl (migrations 0009, 0030) and products, Meta's
 // WhatsApp fees paid by the business to Meta with no markup (owner, 2026-10-29, C-156).
 
 const OURS_CHANNELS: Cell = {
   status: "yes",
-  text: "Instagram, WhatsApp and a website chat widget in one inbox. Facebook Pages and Messenger are built and wait on Meta's approval.",
+  text: "Instagram, WhatsApp, Facebook Pages with Messenger, and a website chat widget in one inbox.",
 };
 const OURS_AI: Cell = {
   status: "yes",
@@ -629,7 +629,7 @@ const OURS_COMMENT_ANALYSIS: Cell = {
 const OURS_PUBLISHING: Cell = {
   status: "yes",
   href: "/features/publishing",
-  text: "Instagram images, carousels, Reels and Stories from a calendar. Facebook publishing waits on Meta's approval.",
+  text: "Instagram images, carousels, Reels and Stories, and Facebook Page posts, from a calendar.",
 };
 const OURS_BROADCASTS: Cell = { status: "soon", text: "WhatsApp broadcasts are built and open after our review of consent rules. Creator and Business." };
 const OURS_TEAM: Cell = { status: "yes", text: "Roles, assignment, saved replies and business hours. Seats by plan.", href: "/features/ai-inbox" };
@@ -825,7 +825,7 @@ export const COMPARE_INSTANTDM: GtmPage = {
       },
       {
         feature: "Comment to DM, Stories and Live",
-        ours: { status: "yes", text: "Comments and Story replies and mentions. Live comments, ads and entry links are built and wait on Meta's approval.", href: "/instagram/comment-to-dm" },
+        ours: { status: "yes", text: "Comments, Story replies and mentions, Live comments, ads and entry links.", href: "/instagram/comment-to-dm" },
         // source: instantdm.com home and pricing, read 2026-10-29: comment-to-DM on posts and Reels, story replies and mentions, "Story, Live and next-post triggers" on Legend Pro
         theirs: { status: "yes", text: "Posts and Reels, Story replies and mentions, and Live comments." },
       },
@@ -920,7 +920,7 @@ export const COMPARE_INRO: GtmPage = {
   eyebrow: "Compare",
   h1: "Inrō vs Amplychat",
   intro:
-    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, WhatsApp and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
+    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, Facebook, WhatsApp and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1040,7 +1040,7 @@ export const COMPARE_CREATORFLOW: GtmPage = {
   eyebrow: "Compare",
   h1: "CreatorFlow vs Amplychat",
   intro:
-    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, WhatsApp and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
+    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, Facebook, WhatsApp and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1682,12 +1682,6 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
       { label: "A post summary", credits: CREDITS.post_summary },
     ],
     notYet: [
-      // landing/Channels.tsx Facebook Pages, C-077: built, waits on Meta's approval.
-      { title: "Facebook Page comments", status: "approval", body: "Page comments are built and join the same page once Meta approves Amplychat for them." },
-      // landing/Channels.tsx "Live comments and ads": Meta only sends these events to approved apps.
-      { title: "Comments during a Live", status: "approval", body: "Comments made during an Instagram Live reach Amplychat once Meta approves those events." },
-      // landing/Channels.tsx: post insights need a permission production doesn't ask for yet (C-155).
-      { title: "Reach and saves for each post", status: "approval", body: "Post insights follow Meta's approval. Comment counts and likes work today." },
       // platforms/: instagram, facebook, whatsapp and web only.
       { title: "Other networks", status: "no", body: "Amplychat doesn't read comments on TikTok, YouTube or other networks." },
     ],
@@ -1724,7 +1718,7 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
       },
     ],
   },
-  honesty: ["Comment analysis needs your Instagram account connected, which depends on Meta's approval of Amplychat's app."],
+  honesty: ["Comment analysis needs your Instagram account connected."],
   sources: [META_IG_PRIVATE_REPLIES],
   related: [
     { label: "The AI inbox", href: "/features/ai-inbox" },
@@ -1741,12 +1735,12 @@ export const FEATURE_AI_INBOX: GtmPage = {
   name: "The AI inbox",
   title: "Shared inbox for Instagram DMs and WhatsApp",
   description:
-    "One inbox for Instagram DMs and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
+    "One inbox for Instagram DMs, Messenger and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
   eyebrow: "The AI inbox",
   h1: "Shared inbox for Instagram DMs and WhatsApp",
   subtitle: "One inbox that answers from what you know",
   intro:
-    "A shared inbox where Instagram DMs and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
+    "A shared inbox where Instagram DMs, Messenger and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
   blocks: [
     {
       id: "inside",
@@ -1831,14 +1825,12 @@ export const FEATURE_AI_INBOX: GtmPage = {
       { label: "A test question", credits: CREDITS.knowledge_test },
     ],
     notYet: [
-      // landing/Channels.tsx Facebook Pages (C-077).
-      { title: "Facebook Messenger", status: "approval", body: "Messenger chats are built and join the inbox once Meta approves Amplychat for them." },
-      // services/reply_window.py: Human Agent only when IG_HUMAN_AGENT_ENABLED (Meta approves it for the app).
+      // services/reply_window.py: Human Agent only when IG_HUMAN_AGENT_ENABLED; Meta refused it (2026-12-17).
       // Meta, Instagram Messaging API (read 2026-10-31): the 24-hour window and the separate 7-day Human Agent window.
       {
-        title: "Replies after 24 hours on Instagram",
-        status: "approval",
-        body: "Meta lets a person reply for up to 7 days with its Human Agent tag. Amplychat supports it and turns it on once Meta grants it; until then Instagram replies follow the 24-hour window.",
+        title: "Replies after 24 hours on Instagram and Messenger",
+        status: "no",
+        body: "Replies go out only within 24 hours of the customer's last message. Replies after that aren't available yet.",
       },
       // settings.broadcasts_enabled = False (O-11, the consent review).
       { title: "WhatsApp broadcasts", status: "soon", body: "Broadcasts are built and open after our review of consent rules." },
@@ -1984,10 +1976,6 @@ export const FEATURE_PUBLISHING: GtmPage = {
       { label: "Best posting times", credits: 0 },
     ],
     notYet: [
-      // C-077; services/scheduled_posts/rules.py (Facebook formats are built).
-      { title: "Facebook Pages", status: "approval", body: "Publishing to a Facebook Page is built and waits on Meta's approval." },
-      // landing/Channels.tsx (C-155); best_times.py falls back to likes and comments.
-      { title: "Reach and saves for each post", status: "approval", body: "Post insights follow Meta's approval. Until then, best posting times use likes and comments." },
       // The existing honesty line: WhatsApp has no publishing API.
       { title: "WhatsApp", status: "no", body: "WhatsApp has no publishing API, so there is nothing to schedule there." },
       // The media editor is parked (feature/media-editor), not in the product.
@@ -2033,7 +2021,7 @@ export const FEATURE_PUBLISHING: GtmPage = {
       },
     ],
   },
-  honesty: ["Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Publishing works for Instagram today and, once approved, for Facebook Pages."],
+  honesty: ["Publishing works for Instagram and Facebook Pages."],
   sources: [],
   related: [
     { label: "Comment intelligence", href: "/features/comment-intelligence" },

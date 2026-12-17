@@ -153,7 +153,7 @@ describe("the content rules (GR-37)", () => {
   it("describes what waits on the owner honestly", () => {
     const status = (page: GtmPage, feature: string) => page.compare?.rows.find((row) => row.feature === feature)?.ours;
     expect(status(COMPARE_MANYCHAT, "Broadcasts")?.status).toBe("soon");
-    expect(status(COMPARE_MANYCHAT, "Live comments, ads, entry links and QR codes")?.status).toBe("approval");
+    expect(status(COMPARE_MANYCHAT, "Live comments, ads, entry links and QR codes")?.status).toBe("yes");
     expect(status(COMPARE_INTERAKT, "Bulk WhatsApp campaigns")?.status).toBe("soon");
     expect(status(COMPARE_INTERAKT, "Product catalogue")?.text).toMatch(/Shopify sync is coming soon/);
     for (const page of [COMPARE_LINKDM, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR]) expect(status(page, "Broadcasts")?.status).toBe("soon");
@@ -163,7 +163,7 @@ describe("the content rules (GR-37)", () => {
       expect(status(page, "Meta's WhatsApp fees")?.text).toBe("You pay Meta directly through your own WhatsApp Business account. Amplychat adds no markup.");
     }
     for (const page of [COMPARE_LINKDM, COMPARE_INSTANTDM, COMPARE_INRO, COMPARE_CREATORFLOW, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR]) {
-      expect(status(page, "Channels")?.text).toMatch(/Facebook Pages and Messenger are built and wait on Meta's approval/);
+      expect(status(page, "Channels")?.text).toMatch(/Facebook Pages with Messenger/);
     }
   });
 });
@@ -310,11 +310,11 @@ describe("the feature pages", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Escalation you can rely on" })).toBeInTheDocument();
   });
 
-  it("publishing says Facebook Pages wait on Meta's approval", () => {
+  it("publishing no longer lists Facebook Pages as waiting (Meta approved them, 2026-12-17)", () => {
     const { container } = render(<FeaturePublishing />);
-    // C-163: in "What it doesn't do yet", with the approval chip (the status the rest of the site uses).
-    const card = within(container.querySelector("#not-yet") as HTMLElement).getByRole("heading", { level: 3, name: "Facebook Pages" }).closest("li") as HTMLElement;
-    expect(within(card).getByText("With Meta's approval")).toBeInTheDocument();
+    const notYet = within(container.querySelector("#not-yet") as HTMLElement);
+    expect(notYet.queryByRole("heading", { level: 3, name: "Facebook Pages" })).toBeNull();
+    expect(notYet.queryByText("With Meta's approval")).toBeNull();
   });
 });
 

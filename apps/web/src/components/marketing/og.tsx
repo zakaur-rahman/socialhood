@@ -23,7 +23,7 @@ const TOKENS = {
 const FONT_PATH = ["src", "components", "marketing", "fonts", "Geist-Bold.ttf"];
 
 /** The tagline under the headline: the channels, named plainly. */
-export const OG_CHANNELS_LINE = "For Instagram, WhatsApp and website chat.";
+export const OG_CHANNELS_LINE = "For Instagram, Facebook, WhatsApp and website chat.";
 
 /**
  * The share card for every public page (Open Graph and Twitter), drawn with next/og on the site's

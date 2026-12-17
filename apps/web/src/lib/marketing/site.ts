@@ -65,12 +65,12 @@ export function siteHref(path: string, origin: string | null = appOrigin()): str
 }
 
 export const SITE_NAME = "Amplychat";
-export const SITE_TAGLINE = "AI inbox and automations for Instagram, WhatsApp and website chat";
+export const SITE_TAGLINE = "AI inbox and automations for Instagram, Facebook, WhatsApp and website chat";
 /** The landing page's title after the name: "Amplychat · …" stays within 60 characters. */
 export const SITE_TITLE_LINE = "AI inbox for Instagram, WhatsApp and web chat";
 /** The landing page's description (and the default): at most 160 characters, for search results. */
 export const SITE_DESCRIPTION =
-  "One AI inbox for Instagram DMs and comments, WhatsApp and your website chat. Replies from your own knowledge, plus comment-to-DM automations.";
+  "One AI inbox for Instagram DMs and comments, Facebook, WhatsApp and your website chat. Replies from your own knowledge, plus comment-to-DM automations.";
 
 /** The logo for structured data (Organization.logo): the 512 px app icon, a square PNG. */
 export const LOGO_PATH = "/icons/icon-512.png";
@@ -93,7 +93,7 @@ export const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "Amplychat: Every DM. Every comment. One inbox. For Instagram, WhatsApp and website chat.",
+  alt: "Amplychat: Every DM. Every comment. One inbox. For Instagram, Facebook, WhatsApp and website chat.",
   type: "image/png",
 };
 

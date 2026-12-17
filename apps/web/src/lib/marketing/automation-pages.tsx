@@ -171,7 +171,7 @@ function CommentToDmBody() {
       <p>An automation has four parts, and each one is a setting in the editor:</p>
       <StepCards
         items={[
-          // models/automations.py PostScope and CommentSurface; Live comments wait on Meta's approval.
+          // models/automations.py PostScope and CommentSurface (Live comments too).
           { icon: MapPin, body: <><strong>Where it listens</strong>: one or a few chosen posts, all posts, or the next post you publish.</> },
           // Trigger comment_keyword and comment_any (any comment needs chosen posts or the next post).
           { icon: KeyRound, body: <><strong>What starts it</strong>: one of your keywords, or any comment on the posts you choose.</> },
@@ -497,8 +497,8 @@ function DmKeywordsBody() {
       </Callout>
       <ul>
         <li>
-          Meta also has a 7-day window for replies a person types, the <Link href={glossaryPath("human-agent-tag")}>human agent tag</Link>. {N} uses it only once Meta approves it for
-          our app; until then, a conversation older than 24 hours waits for the customer to write again.
+          Meta also has a 7-day window for replies a person types, the <Link href={glossaryPath("human-agent-tag")}>human agent tag</Link>. {N} doesn&apos;t offer it yet,
+          so a conversation older than 24 hours waits for the customer to write again.
         </li>
         <li>Meta allows 100 text messages a second for each account, and {N} paces sends through a queue.</li>
         <li>Meta asks automated chats to say so; your workspace&apos;s disclosure line goes on automated messages.</li>
@@ -652,7 +652,7 @@ function StartersBody() {
       <p>
         Set them on the Conversation starters page under Automations. A starter set to answer with AI leaves the message to the
         inbox AI, which drafts on Suggest or replies by itself on Auto (Creator and Business), and hands it to you when the answer isn&apos;t in your
-        knowledge. Facebook Pages can have conversation starters in Messenger too, once Meta approves Facebook for {N}.
+        knowledge. Facebook Pages can have conversation starters in Messenger too.
       </p>
 
       <p>
@@ -898,7 +898,7 @@ function WebsiteChatBody() {
       <p>
         An AI chat for your website is a chat window on your pages that answers visitors straight away, from what your business
         knows, and brings a person in when it should. {N}&apos;s website chat is on every plan, and its chats land in the same inbox
-        as your Instagram and WhatsApp messages, with the same AI and the same team.
+        as your Instagram, Facebook and WhatsApp messages, with the same AI and the same team.
       </p>
 
       <GuideH2>How it works in Amplychat</GuideH2>
@@ -928,7 +928,7 @@ function WebsiteChatBody() {
       <Callout tone="means" title="What this means for you">
         <p>
           Website chat doesn&apos;t go through Meta, so <strong>no messaging window applies</strong>: you can reply hours later, and the
-          widget shows the answer whenever the visitor looks. Meta&apos;s rules apply to your Instagram and WhatsApp chats, not to
+          widget shows the answer whenever the visitor looks. Meta&apos;s rules apply to your Instagram, Messenger and WhatsApp chats, not to
           this one.
         </p>
       </Callout>
@@ -942,7 +942,7 @@ function WebsiteChatBody() {
 
       <GuideH2>Where the chats go</GuideH2>
       <p>
-        Every website chat is a conversation in the same inbox as Instagram and WhatsApp, tagged with its intent, sentiment and
+        Every website chat is a conversation in the same inbox as Instagram, Facebook and WhatsApp, tagged with its intent, sentiment and
         a lead score, so a visitor ready to buy stands out. A visitor who leaves an email becomes a contact with that address,
         and a new lead in the leads list. Your team can be notified in the app, by email or as a push notification when a chat
         needs them, and webhooks can send each new contact to your own tools.

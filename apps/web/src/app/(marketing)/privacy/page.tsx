@@ -39,8 +39,8 @@ function sections(): LegalSection[] {
           <p>
             {N} is run by {operator} (&quot;we&quot;, &quot;us&quot;), a sole proprietorship registered in India and based
             in {where}. This policy explains how we handle personal data when you visit our website, when you use the {N}{" "}
-            app, and when you message or comment on a business or creator that uses {N}, on Instagram, Facebook, WhatsApp
-            or a website chat.
+            app, and when you message or comment on a business or creator that uses {N}, on Instagram, Facebook, WhatsApp,
+            YouTube or a website chat.
           </p>
           <LegalFacts />
           <h3>Our role</h3>
@@ -52,7 +52,7 @@ function sections(): LegalSection[] {
             </li>
             <li>
               <strong>Your customers&apos; and followers&apos; data</strong> (the messages, comments, contacts and profiles
-              that arrive from Instagram, Facebook, WhatsApp and website chat, or that a business adds): the business or
+              that arrive from Instagram, Facebook, WhatsApp, YouTube and website chat, or that a business adds): the business or
               creator that connected the account decides why it is processed, and is its controller (and Data Fiduciary).
               We process it on their behalf and on their instructions, as their <strong>processor</strong> (Data
               Processor), under our <Link href="/dpa">Data Processing Agreement</Link>.
@@ -118,8 +118,8 @@ function sections(): LegalSection[] {
           <p>
             Your knowledge base (text, the content of web pages you link, and files you upload), product catalogue,
             automations, sequences, scheduled posts and messages, captions, and the photos and videos you upload. {N} can
-            also show your posts&apos; and account&apos;s insights, such as reach and saves, but only if you grant Meta&apos;s
-            insights permission; we don&apos;t ask for it today.
+            also show your posts&apos; and account&apos;s insights, such as reach, views and saves. These are totals Meta
+            gives us when you grant its insights permission, not data about the individual people who saw a post.
           </p>
           <h3>What the AI produces</h3>
           <p>
@@ -231,13 +231,16 @@ function sections(): LegalSection[] {
             <li>
               <strong>Instagram:</strong> the account&apos;s ID, username, name and profile picture; direct messages,
               including replies to and mentions in stories, with their photos, videos, voice notes, stickers and reactions;
-              comments and replies on posts and Reels; the posts {N} publishes for the account; and, for the people who
+              comments and replies on posts and Reels; the posts {N} publishes for the account; the account&apos;s and its
+              posts&apos; insights (totals such as reach, views, likes, comments, shares, saves, profile visits and
+              follows); and, for the people who
               message or comment, their name, username, profile picture, whether they follow the account, and the ad or
               link a chat started from.
             </li>
             <li>
-              <strong>Facebook Pages</strong> (with Meta&apos;s approval): the Page&apos;s ID and name; Messenger messages
-              to the Page; comments on the Page&apos;s posts; and the name and profile picture Meta shares for the people
+              <strong>Facebook Pages:</strong> the Page&apos;s ID and name; Messenger messages to the Page; comments on the
+              Page&apos;s posts; the posts {N} publishes to the Page; its followers and its posts&apos; insights (totals
+              such as views, reach, clicks and shares); and the name and profile picture Meta shares for the people
               who write.
             </li>
             <li>
@@ -314,7 +317,11 @@ function sections(): LegalSection[] {
               New workspaces add a short line, &quot;Sent by an automated assistant&quot;, to the messages their automations
               and Auto mode send. A business can change or remove it (Settings → Workspace).
             </li>
-            <li>Ask {N} reads your workspace&apos;s data to answer. It never sends, changes or deletes anything.</li>
+            <li>
+              Ask {N} reads your workspace&apos;s data to answer. It never sends, changes or deletes anything by itself:
+              it can prepare drafts, and suggest an automation (saved switched off) or a contact segment, which is saved
+              only if a member approves it.
+            </li>
           </ul>
           <h3>Automated decisions</h3>
           <p>

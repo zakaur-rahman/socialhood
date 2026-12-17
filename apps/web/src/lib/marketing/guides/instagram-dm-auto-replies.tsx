@@ -156,8 +156,7 @@ function Body() {
       <p>
         If you want to see how the inbox, the drafts and the hand-off fit together, the{" "}
         <Link href="/features/ai-inbox">AI inbox page</Link> walks through it, and the{" "}
-        <Link href="/pricing">pricing page</Link> lists what each plan includes. Instagram and WhatsApp connections depend
-        on Meta&apos;s approval of {N}&apos;s app.
+        <Link href="/pricing">pricing page</Link> lists what each plan includes.
       </p>
     </>
   );
@@ -170,7 +169,7 @@ export const INSTAGRAM_DM_AUTO_REPLIES: Guide = {
     "Auto-reply to Instagram DMs in your own voice: answer from your facts, never guess, and hand the hard messages to a person.",
   h1: "How to auto-reply to Instagram DMs without sounding like a bot",
   published: "2026-10-28",
-  updated: "2026-10-29",
+  updated: "2026-12-18",
   readingMinutes: 5,
   author: GUIDE_AUTHOR,
   tags: ["Instagram", "AI replies"],
@@ -194,7 +193,7 @@ export const INSTAGRAM_DM_AUTO_REPLIES: Guide = {
     {
       question: "Can I reply to a customer who messaged me last week?",
       answer:
-        "Not until they write again. Instagram lets a business message a customer within 24 hours of the customer's last message.",
+        `Usually not until they write again. Instagram lets a business message a customer within 24 hours of the customer's last message. Meta's human agent tag lets a person on your team answer up to 7 days later, never the AI or an automation; ${N} doesn't offer it yet.`,
     },
     {
       question: "Will an AI reply make up prices or delivery times?",

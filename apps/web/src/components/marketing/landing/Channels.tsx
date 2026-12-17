@@ -21,14 +21,14 @@ type Integration = {
   guide?: { label: string; href: string };
 };
 
-// One line each, and the honest status: what runs today, what waits for Meta's approval, what
-// arrives with our Shopify app listing, and what is yours (C-108, C-111, C-116, C-120, C-122).
-// Instagram's post insights need a permission production doesn't ask for yet
-// (IG_REQUEST_INSIGHTS_SCOPE), so they are worded as waiting (C-155).
+// One line each, and the honest status: what runs today, what arrives with our Shopify app
+// listing, and what is yours (C-108, C-111, C-116, C-120, C-122). Meta approved the app's
+// Instagram, Facebook and WhatsApp permissions on 2026-12-17 (insights included); only the
+// Human Agent tag was refused.
 export const INTEGRATIONS: Integration[] = [
   {
     name: "Instagram",
-    body: "DMs, comments and publishing for Business and Creator accounts, with Instagram's own login. Post insights follow Meta's approval.",
+    body: "DMs, comments and publishing for Business and Creator accounts, with Instagram's own login, and post insights.",
     status: "Official API",
     tone: "live",
     mark: "var(--ig)",
@@ -54,8 +54,8 @@ export const INTEGRATIONS: Integration[] = [
   {
     name: "Facebook Pages",
     body: "Messenger chats and Page comments in the same inbox, and publishing to your Page.",
-    status: "With Meta's approval",
-    tone: "waiting",
+    status: "Official API",
+    tone: "live",
     mark: "var(--fb)",
     platform: "facebook",
   },
@@ -65,8 +65,8 @@ export const INTEGRATIONS: Integration[] = [
     name: "Live comments and ads",
     icon: Radio,
     body: "Answer comments made during an Instagram Live, and chats that start from an ad.",
-    status: "With Meta's approval",
-    tone: "waiting",
+    status: "Official API",
+    tone: "live",
   },
   {
     name: "Shopify",
@@ -112,7 +112,7 @@ export function Connections() {
           Connects to where your customers are
         </h3>
         <p className="lede">
-          Instagram and WhatsApp connect only through Meta&apos;s official APIs, and we never ask for your password. Each one
+          Instagram, Facebook and WhatsApp connect only through Meta&apos;s official APIs, and we never ask for your password. Each one
           says what runs today.
         </p>
       </div>

@@ -27,7 +27,7 @@ export function FinalCta({ trialDays = 0, from }: { trialDays?: number; from?: "
           Ready to take control of <em>every conversation</em>?
         </h2>
         <p className="close-p">
-          Connect Instagram, WhatsApp and your website chat, add what your business knows, and let the AI draft or send the replies.
+          Connect Instagram, Facebook, WhatsApp and your website chat, add what your business knows, and let the AI draft or send the replies.
         </p>
         <div className="ctas close-ctas">
           <CtaLink href={appUrl(SIGN_UP_PATH)} prefetch={false}>

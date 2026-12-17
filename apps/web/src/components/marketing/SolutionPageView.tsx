@@ -165,7 +165,7 @@ export function SolutionPageView({ page, pricing }: { page: SolutionPage; pricin
                 Integrations, and what runs today
               </h2>
               <p className="lede">
-                Instagram and WhatsApp connect only through Meta&apos;s official APIs, and we never ask for your password.
+                Instagram, Facebook and WhatsApp connect only through Meta&apos;s official APIs, and we never ask for your password.
               </p>
             </div>
             <ul className="gcards is-3 after-head">

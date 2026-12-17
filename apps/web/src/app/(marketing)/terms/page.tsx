@@ -56,7 +56,7 @@ function sections(): LegalSection[] {
         <>
           <p>
             {N} is an inbox and automation tool for Instagram professional accounts, WhatsApp Business numbers, Facebook
-            Pages (with Meta&apos;s approval) and website chat. It brings messages and comments into one place, suggests or
+            Pages and website chat. It brings messages and comments into one place, suggests or
             sends replies with AI using your knowledge base, runs comment and DM automations, schedules and publishes posts,
             takes orders with payment links, and shows analytics.
           </p>

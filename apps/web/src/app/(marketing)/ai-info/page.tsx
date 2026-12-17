@@ -1,6 +1,5 @@
 import {
   Building2,
-  ChartLine,
   CircleX,
   Hourglass,
   Mail,
@@ -126,7 +125,7 @@ export default async function AiInfoPage() {
         <ul className="fgrid">
           <InfoCard icon={UserCheck}>
             <p>
-              <strong>For:</strong> small businesses and shops that sell or answer customers on Instagram and WhatsApp, and
+              <strong>For:</strong> small businesses and shops that sell or answer customers on Instagram, Facebook and WhatsApp, and
               creators who run link drops, freebies or bookings through comments and DMs. Global, in English.
             </p>
           </InfoCard>
@@ -197,12 +196,9 @@ export default async function AiInfoPage() {
           </InfoCard>
           <InfoCard icon={Hourglass}>
             <p>
-              Meta App Review for {SITE_NAME}&apos;s app is pending. Some features, including Live comments, chats from ads,
-              entry links and Facebook Pages, work only once Meta approves them.
+              Replies on Instagram and Messenger go out only within 24 hours of the customer&apos;s last message. The
+              human agent tag, which lets a person reply for up to 7 days, isn&apos;t available yet.
             </p>
-          </InfoCard>
-          <InfoCard icon={ChartLine}>
-            <p>Instagram post insights need a Meta permission the app doesn&apos;t request yet.</p>
           </InfoCard>
           <InfoCard icon={ShoppingCart}>
             <p>Shopify sync arrives with the Shopify app listing. WhatsApp broadcasts are coming soon.</p>
