@@ -207,7 +207,7 @@ describe("safety, what's new and AI info (C-156)", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(container).toHaveTextContent("UNCHARTD, Bihar, India");
     expect(container).toHaveTextContent("human agent tag");
-    expect(container).toHaveTextContent("No SOC 2");
+    expect(container).toHaveTextContent("SOC 2, ISO 27001, HIPAA or otherwise certified");
     expect(screen.getByRole("heading", { level: 2, name: "Claims to avoid" })).toBeInTheDocument();
     expect(container).toHaveTextContent("coming soon, can't be bought yet");
     expect(container.textContent).not.toMatch(/₹|\$\d/);

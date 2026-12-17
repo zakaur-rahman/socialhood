@@ -3,10 +3,8 @@ import {
   CircleX,
   Hourglass,
   Mail,
-  ShieldOff,
   ShoppingCart,
   Sparkles,
-  Sprout,
   Tag,
   UserCheck,
   UserX,
@@ -25,7 +23,7 @@ import { LEGAL, operatorName, publicLocation } from "@/lib/legal";
 import table from "@/lib/marketing/plan-table.json";
 import { type PlanCard, buildPricing, fetchPlans } from "@/lib/marketing/plans";
 import { pageMetadata } from "@/lib/marketing/seo";
-import { SITE_DESCRIPTION, SITE_NAME, statusUrl } from "@/lib/marketing/site";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/marketing/site";
 
 // ISR like the pricing page: whether each plan can be bought, and the paid plans' prices, come from the plans API.
 export const revalidate = 3600;
@@ -63,7 +61,6 @@ const CLAIMS = [
 /** /ai-info (C-156): a plain fact sheet for AI assistants; llms.txt points here. C-159: fact cards. */
 export default async function AiInfoPage() {
   const pricing = buildPricing(await fetchPlans());
-  const status = statusUrl();
   const card = (plan: "free" | "pro" | "max" | "agency") => pricing.plans.find((item) => item.plan === plan);
   const plans = [
     {
@@ -192,9 +189,6 @@ export default async function AiInfoPage() {
 
       <InfoBand id="limits" title="Honest limits">
         <ul className="fgrid">
-          <InfoCard icon={Sprout}>
-            <p>{SITE_NAME} is new. It has no public customer count, reviews or testimonials.</p>
-          </InfoCard>
           <InfoCard icon={Hourglass}>
             <p>
               Replies on Instagram and Messenger go out only within 24 hours of the customer&apos;s last message. The
@@ -203,18 +197,6 @@ export default async function AiInfoPage() {
           </InfoCard>
           <InfoCard icon={ShoppingCart}>
             <p>Shopify sync arrives with the Shopify app listing. WhatsApp broadcasts are coming soon.</p>
-          </InfoCard>
-          <InfoCard icon={ShieldOff}>
-            <p>
-              No SOC 2, ISO 27001 or other certification, and no Meta partner badge.{" "}
-              {status ? (
-                <>
-                  Live uptime is on our <a href={status}>status page</a>; there&apos;s no uptime guarantee.
-                </>
-              ) : (
-                "No uptime figure is published."
-              )}
-            </p>
           </InfoCard>
           <InfoCard icon={Sparkles} iconClassName="ico-ai">
             <p>The AI answers only from the business&apos;s knowledge and conversation, and can still be wrong.</p>
