@@ -23,6 +23,9 @@
 // import nothing; security.test.tsx holds the two in step.
 const UMAMI_SCRIPT_ORIGIN = "https://cloud.umami.is";
 const UMAMI_COLLECTOR = "https://gateway.umami.is";
+// PostHog EU's hosts (lib/posthog.ts), for the same reason; security.test.tsx holds them in step.
+const POSTHOG_INGEST_HOST = "https://eu.i.posthog.com";
+const POSTHOG_ASSETS_HOST = "https://eu-assets.i.posthog.com";
 
 type Env = Record<string, string | undefined>;
 
@@ -83,6 +86,7 @@ export function contentSecurityPolicy(env: Env): string {
       clerkProtect,
       "https://connect.facebook.net",
       UMAMI_SCRIPT_ORIGIN, // landing-page analytics (C-194)
+      POSTHOG_ASSETS_HOST, // the dashboard's PostHog loads its replay and error parts (C-225)
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "blob:", "data:", "https:"], // any HTTPS picture: products imported from shops and other sites (C-215)
@@ -99,6 +103,8 @@ export function contentSecurityPolicy(env: Env): string {
       sentry,
       "https://*.facebook.com",
       UMAMI_COLLECTOR,
+      POSTHOG_INGEST_HOST, // the dashboard's PostHog events (C-225)
+      POSTHOG_ASSETS_HOST, // its remote config, which switches replay and error capture on
     ],
     "frame-src": ["'self'", "https://challenges.cloudflare.com", clerkProtect, "https://*.facebook.com"],
     "worker-src": ["'self'", "blob:"],

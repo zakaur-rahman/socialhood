@@ -6,6 +6,7 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { ErrorState } from "@/components/states/ErrorState";
+import { captureBoundaryError } from "@/lib/posthog";
 
 /**
  * The workspace's error boundary (UX-011, UI-ISS-068). It sits inside the workspace layout, so a
@@ -20,6 +21,7 @@ export default function WorkspaceError({ error, retry }: { error: Error & { dige
   const pathname = usePathname();
   useEffect(() => {
     Sentry.captureException(error);
+    captureBoundaryError(error);
   }, [error]);
   const home = `/w/${slug}/home` as Route;
   return <ErrorState className="flex-1" error={error} onRetry={retry} homeHref={pathname === home ? undefined : home} />;

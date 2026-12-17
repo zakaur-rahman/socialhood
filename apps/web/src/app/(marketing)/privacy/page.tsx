@@ -136,6 +136,13 @@ function sections(): LegalSection[] {
             IP addresses and request details, used to keep the service secure and limit abuse; error reports; records of
             AI credit use; and, if you turn on phone notifications, your browser&apos;s push subscription.
           </p>
+          <h3>How you use the app</h3>
+          <p>
+            Inside the signed-in app we record which pages you open and which buttons you use, errors and actions that fail,
+            and replays of the page layout with every piece of text and everything you type hidden. These are tied to your
+            account ID and workspace ID, never your name, email address or phone number, and never the messages or comments
+            on screen. We use PostHog for this, in the EU, without cookies. It doesn&apos;t run on the public website.
+          </p>
         </>
       ),
     },
@@ -186,6 +193,11 @@ function sections(): LegalSection[] {
                   <td>Keep {N} secure, prevent abuse and spam, limit request rates and fix errors</td>
                   <td>IP addresses, request details, error reports with message text removed</td>
                   <td>Our legitimate interest in a secure, working service for everyone (Art. 6(1)(f))</td>
+                </tr>
+                <tr>
+                  <td>See how the app is used and which features fail, so we can fix and improve them</td>
+                  <td>Account and workspace IDs, pages and clicks in the app, error reports, layout replays with all text hidden</td>
+                  <td>Our legitimate interest in a working, improving service (Art. 6(1)(f)); you can object</td>
                 </tr>
                 <tr>
                   <td>Meet our legal obligations, and establish or defend legal claims</td>
@@ -784,7 +796,9 @@ function sections(): LegalSection[] {
           a few view preferences and the website chat&apos;s visitor ID in local storage. We don&apos;t use advertising or
           tracking cookies, so there is no cookie banner. On the public website we count visits with Umami, which sets no
           cookie: it records the page, the referring site, the browser and device type and the country (from the IP
-          address, which isn&apos;t kept), so we can see which pages people read. Every item, what it&apos;s for and how long
+          address, which isn&apos;t kept), so we can see which pages people read. In the signed-in app, PostHog records how
+          the app is used and what fails (see <a href="#what-we-collect">What we collect</a>); it keeps its state in
+          memory only, so it sets no cookie and stores nothing in your browser. Every item, what it&apos;s for and how long
           it lasts is on our <Link href="/cookies">cookies page</Link>.
         </p>
       ),

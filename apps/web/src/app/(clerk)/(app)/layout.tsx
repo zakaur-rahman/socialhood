@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PostHogAnalytics } from "@/components/shell/PostHogAnalytics";
 import { PrelaunchNotice } from "@/components/shell/PrelaunchNotice";
 import { ShellSkeleton } from "@/components/shell/ShellFrame";
 import { ApiProvider } from "@/lib/api/provider";
@@ -22,5 +23,10 @@ const PRELAUNCH = process.env.NODE_ENV === "production" && !process.env.NEXT_PUB
  */
 export default function SignedInLayout({ children }: LayoutProps<"/">) {
   if (PRELAUNCH) return <PrelaunchNotice />;
-  return <ApiProvider fallback={<ShellSkeleton />}>{children}</ApiProvider>;
+  return (
+    <ApiProvider fallback={<ShellSkeleton />}>
+      <PostHogAnalytics />
+      {children}
+    </ApiProvider>
+  );
 }

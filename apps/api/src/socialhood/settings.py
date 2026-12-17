@@ -109,6 +109,10 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("sentry_release", "render_git_commit")
     )
     metrics_token: SecretStr | None = None
+    # PostHog error tracking for server failures (C-225): off without a key. The project key is
+    # the same public one the dashboard uses; EU cloud by default.
+    posthog_api_key: SecretStr | None = None
+    posthog_host: str = "https://eu.i.posthog.com"
 
     clerk_secret_key: SecretStr | None = None
     clerk_jwt_key: str | None = None

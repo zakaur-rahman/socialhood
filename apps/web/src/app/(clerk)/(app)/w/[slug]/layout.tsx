@@ -5,6 +5,7 @@ import { useParams, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { PostHogWorkspace } from "@/components/shell/PostHogAnalytics";
 import { ShellSkeleton } from "@/components/shell/ShellFrame";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -43,6 +44,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider value={workspace}>
       <RememberWorkspace id={workspace.id} />
+      <PostHogWorkspace id={workspace.id} plan={workspace.plan} />
       <WorkspaceEvents id={workspace.id} />
       <AppShell>{children}</AppShell>
     </WorkspaceProvider>

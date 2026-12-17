@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { captureBoundaryError } from "@/lib/posthog";
 import { captureError } from "@/lib/sentry/client";
 import { colorValue, radiusValue } from "@/styles/token-values";
 
@@ -14,6 +15,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   useEffect(() => {
     // C-148: Sentry may not have loaded yet on a public page; this loads it first.
     captureError(error);
+    captureBoundaryError(error); // only if the dashboard started PostHog
   }, [error]);
 
   return (

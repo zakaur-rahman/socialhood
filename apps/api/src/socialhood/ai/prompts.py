@@ -30,7 +30,8 @@ CURRENT = {
     # from results; docs/ai-eval-log.md). agent.v3 (GR-38): compare_periods for period
     # comparisons, and, with visuals on, a line that a visual shows the figures. agent.v4
     # (GR-36): flows and segments may be proposed for approval; a proposal is never "done".
-    "agent": 4,
+    # agent.v5 (C-224): which tool for which question, and no derived numbers, for Kimi K2.5.
+    "agent": 5,
     # summary.v2: a concrete next step from the conversation and the knowledge the latest draft
     # used; polish.v1: the composer's AI Polish (C-063).
     "polish": 1,

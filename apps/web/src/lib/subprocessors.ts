@@ -7,7 +7,8 @@
  * Grounded in the code and infra, not the providers' marketing: AWS (Mumbai, ap-south-1) runs the
  * site, API, Postgres, Valkey and the nightly backups, and Amazon Bedrock runs the AI features
  * (Kimi K2.5 and Titan Text Embeddings, with cross-region inference), media/cloudinary.py, Clerk (web auth),
- * Resend (email), Sentry (optional, off until a DSN is set: C-149), Dodo (merchant of record,
+ * Resend (email), Sentry (optional, off until a DSN is set: C-149), PostHog (EU, product analytics
+ * and error tracking in the app only, C-225), Dodo (merchant of record,
  * billing off: C-149). Locations are each provider's default region, not read from our dashboards;
  * the owner should confirm them (C-144, C-156). Not reviewed by a lawyer.
  */
@@ -60,6 +61,15 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
     location: "United States",
     terms: { label: "Sentry DPA", href: "https://sentry.io/legal/dpa/" },
     note: "Only while error tracking is turned on.",
+  },
+  {
+    name: "PostHog",
+    purpose:
+      "Product analytics and error tracking inside the app (C-225): which pages and buttons are used, errors and failed actions, and session replays with every piece of text and every input hidden",
+    data: "Your account ID, your workspace ID and plan, pages visited, clicks, browser and device type, error reports (with email addresses and tokens removed) and replays of the page layout. No message, comment, name, email address or phone number, and no cookies",
+    location: "European Union (Frankfurt)",
+    terms: { label: "PostHog DPA", href: "https://posthog.com/dpa" },
+    note: "Only in the signed-in app, never on the public website.",
   },
   {
     name: "Umami",
