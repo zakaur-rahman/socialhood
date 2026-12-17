@@ -7,8 +7,8 @@
  * Grounded in the code and infra, not the providers' marketing: AWS (Mumbai, ap-south-1) runs the
  * site, API, Postgres, Valkey and the nightly backups, and Amazon Bedrock runs the AI features
  * (Kimi K2.5 and Titan Text Embeddings, with cross-region inference), media/cloudinary.py, Clerk (web auth),
- * Resend (email), Sentry (optional, off until a DSN is set: C-149), PostHog (EU, product analytics
- * and error tracking in the app only, C-225), Dodo (merchant of record,
+ * Resend (email), Sentry (server errors only, EU region, on since 2026-12-17; off without a DSN:
+ * C-149), PostHog (EU, product analytics and error tracking in the app only, C-225), Dodo (merchant of record,
  * billing off: C-149). Locations are each provider's default region, not read from our dashboards;
  * the owner should confirm them (C-144, C-156). Not reviewed by a lawyer.
  */
@@ -58,7 +58,7 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
     name: "Sentry",
     purpose: "Error tracking",
     data: "Technical error reports, with message text, email addresses, tokens, cookies and request bodies removed before they are sent",
-    location: "United States",
+    location: "European Union (Germany)",
     terms: { label: "Sentry DPA", href: "https://sentry.io/legal/dpa/" },
     note: "Only while error tracking is turned on.",
   },
