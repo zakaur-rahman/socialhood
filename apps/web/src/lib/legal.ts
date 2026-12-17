@@ -87,7 +87,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, { title: string; path: st
   refunds: { title: "Refund and Cancellation Policy", path: "/refunds", lastUpdated: "2026-11-04" },
   shipping: { title: "Shipping and Delivery Policy", path: "/shipping", lastUpdated: "2026-11-02" },
   // C-156: the subprocessor list, the cookie table, the DPA and the accessibility statement.
-  subprocessors: { title: "Subprocessors", path: "/subprocessors", lastUpdated: "2026-12-16" },
+  subprocessors: { title: "Subprocessors", path: "/subprocessors", lastUpdated: "2026-12-18" },
   cookies: { title: "Cookies and Storage", path: "/cookies", lastUpdated: "2026-12-16" },
   dpa: { title: "Data Processing Agreement", path: "/dpa", lastUpdated: "2026-12-15" },
   accessibility: { title: "Accessibility Statement", path: "/accessibility", lastUpdated: "2026-10-29" },
