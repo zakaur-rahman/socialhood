@@ -5,7 +5,7 @@ export const SETUP_STEPS: { title: string; body: string; icon: LucideIcon }[] = 
   {
     title: "Connect your accounts",
     icon: Link2,
-    body: "Connect your Instagram professional account with Instagram's own login, and your WhatsApp Business number through Meta's official setup. Amplychat never asks for your password.",
+    body: "Connect your Instagram professional account with Instagram's own login, your Facebook Page with Facebook's login, and your WhatsApp Business number through Meta's official setup. Amplychat never asks for your password.",
   },
   {
     title: "Add your knowledge",

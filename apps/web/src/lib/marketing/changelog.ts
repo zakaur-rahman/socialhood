@@ -2,7 +2,7 @@
  * "What's new" (/changelog, C-156): what has shipped, newest first, in words a customer reads.
  * Built from the merged pull requests on develop (#13 to #238) and their CONFLICTS entries; only
  * features a customer can use or see, no infrastructure, tests or design-system work. A feature
- * that waits on Meta or a listing says so in `status`.
+ * that waits on a review, a listing or a Meta permission says so in `status`.
  *
  * To add an entry: put it at the top with the date it merged (ISO), a short title, its area and one
  * or two plain sentences. The page groups entries by month.
@@ -86,6 +86,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "A clearer AI menu in the Human Agent window",
     area: "inbox",
     body: "When a conversation is in Meta's Human Agent window, the AI menu explains that only replies you send go out.",
+    status: "Not available yet: Meta hasn't approved the Human Agent tag for us",
     prs: [225],
   },
   {
@@ -107,6 +108,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Human Agent replies are always yours",
     area: "inbox",
     body: "After 24 hours, an AI draft goes into the reply box for you to check and send, as Meta's Human Agent rules require, instead of going out in one click.",
+    status: "Not available yet: Meta hasn't approved the Human Agent tag for us",
     prs: [221],
   },
   {
@@ -262,7 +264,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Facebook Pages",
     area: "inbox",
     body: "Messenger chats, Page comments and Page publishing in the same app.",
-    status: "With Meta's approval",
     prs: [145],
   },
   {
@@ -298,7 +299,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Entry links, QR codes, ads and Live comments",
     area: "automations",
     body: "Links and QR codes that open a chat, and triggers for chats that start from an ad and for comments during an Instagram Live.",
-    status: "With Meta's approval",
     prs: [138, 139],
   },
   {

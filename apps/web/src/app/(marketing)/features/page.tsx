@@ -19,7 +19,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: `AI inbox, automations and scheduling: ${SITE_NAME} features`,
   description:
-    "The AI inbox for Instagram, WhatsApp and website chat, AI replies from your knowledge, comment-to-DM, scheduling and analytics, with each plan's limits.",
+    "The AI inbox for Instagram, Facebook, WhatsApp and website chat, AI replies from your knowledge, comment-to-DM, scheduling and analytics, with plan limits.",
   path: FEATURES_PATH,
 });
 

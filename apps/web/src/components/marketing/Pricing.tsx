@@ -19,6 +19,8 @@ const count = new Intl.NumberFormat("en-US");
 export function Pricing({ pricing }: { pricing: PricingData }) {
   const { free, pro, max, agency } = pricing.credits;
   const agencyOnSale = pricing.plans.some((card) => card.plan === "agency" && card.available);
+  // Same test as PlanGrid's period switch: only mention six-month billing once it can be bought.
+  const sixOnSale = pricing.plans.some((card) => card.sixMonth?.planned === false);
   return (
     <section className="sec" id={SECTION_IDS.pricing} aria-labelledby="pricing-title">
       <div className="wrap">
@@ -33,7 +35,7 @@ export function Pricing({ pricing }: { pricing: PricingData }) {
             </p>
           </div>
           <p className="lede">
-            Contacts are unlimited on every plan. Creator adds Auto replies, WhatsApp, a second Instagram account,{" "}
+            Contacts are unlimited on every plan. Creator adds Auto replies, WhatsApp, more Instagram accounts,{" "}
             <Link href="/automations">more automations</Link> and more AI credits.
             Cancel anytime: a paid plan stays until the end of the period you&apos;ve paid for.
           </p>
@@ -59,7 +61,7 @@ export function Pricing({ pricing }: { pricing: PricingData }) {
               {free !== null && pro !== null && max !== null && agency !== null
                 ? `: ${count.format(free)} on ${PLAN_NAME.free}, ${count.format(pro)} on ${PLAN_NAME.pro}, ${count.format(max)} on ${PLAN_NAME.max} and ${count.format(agency)} on ${PLAN_NAME.agency}${agencyOnSale ? "" : " (coming soon)"}`
                 : ""}.
-              Credits reset every month, including on plans paid every 6 months, and you&apos;re notified at 80% and 100%.
+              Credits reset every month{sixOnSale ? ", including on plans paid every 6 months," : ""} and you&apos;re notified at 80% and 100%.
             </p>
             <p>
               When credits run out, AI features pause until they reset or until you upgrade. The inbox, automations without

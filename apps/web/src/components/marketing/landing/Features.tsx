@@ -32,7 +32,7 @@ export const FEATURES: Feature[] = [
     title: "Scheduling, Reels and Stories",
     href: "/features/publishing",
     icon: CalendarClock,
-    body: "Posts, carousels, Reels and Stories on a calendar, with AI captions and hashtag ideas. Add Instagram collaborators to a post or Reel.",
+    body: "Posts, carousels, Reels and Stories on a calendar for Instagram, and posts and Reels for Facebook Pages, with AI captions and hashtag ideas. Add Instagram collaborators to a post or Reel.",
   },
   {
     title: "Comment intelligence",

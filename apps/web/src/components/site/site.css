@@ -1144,7 +1144,6 @@ body:has(.site) {
     }
     & .guide .g-back svg { transition: transform var(--dur-fast) var(--ease); }
     & .guide .g-h1 { max-width: 24ch; }
-    & .guide .g-lede { max-width: 60ch; }
     & .guide .g-meta {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5);
       margin-top: var(--space-8); padding-block: var(--space-4); border-block: 1px solid var(--s-line);
@@ -1212,11 +1211,10 @@ body:has(.site) {
     & .guide .g-shot img { width: min(100%, 20rem); height: auto; border: 1px solid var(--s-line); border-radius: var(--r-lg); box-shadow: var(--shadow-lift); }
     & .guide .g-shot figcaption { margin-top: var(--space-3); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--s-text-3); }
 
-    /* ---- the body: reading type at 17 to 19 px, 1.7 leading, a 68ch measure; blocks break out to the column */
+    /* ---- the body: reading type at 17 to 19 px, 1.7 leading; text fills the column (owner: no empty strip beside it) */
     & .gprose { font-size: var(--fs-lede); line-height: 1.7; color: var(--s-text); }
     & .gprose > * { margin: 0; }
     & .gprose > * + * { margin-top: var(--space-6); }
-    & .gprose > :is(p, ul, ol:not(.g-steps, .g-check), h2, h3, blockquote, table) { max-width: 68ch; }
     & .gprose > :is(.g-pair, .g-steps, .g-check, .callout) { margin-block: var(--space-8); }
     & .gprose h2 {
       position: relative; margin-top: var(--space-16); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--tr-h3);
@@ -1290,7 +1288,7 @@ body:has(.site) {
     & .guide .g-qa dt { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 600; color: var(--s-text); }
     & .guide .g-qa .ico { width: 32px; height: 32px; }
     & .guide .g-qa .ico svg { width: 18px; height: 18px; }
-    & .guide .g-qa dd { margin: var(--space-2) 0 0; padding-left: calc(32px + var(--space-3)); max-width: 68ch; font-size: var(--fs-body); line-height: 1.65; color: var(--s-text-2); }
+    & .guide .g-qa dd { margin: var(--space-2) 0 0; padding-left: calc(32px + var(--space-3)); font-size: var(--fs-body); line-height: 1.65; color: var(--s-text-2); }
 
     /* ---- after the article: other guides and related pages, on the deeper paper */
     & .guide .g-next { padding-block: var(--space-section-tight); background: var(--s-surface-2); }
@@ -1732,7 +1730,7 @@ body:has(.site) {
     }
     & .legal-sum-h { display: contents; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--s-text); }
     & .legal-sum-h .ico { grid-row: 1 / span 2; background: var(--s-surface-2); }
-    & .legal-sum-b { grid-column: 2; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text); max-width: 60ch; }
+    & .legal-sum-b { grid-column: 2; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text); }
     & .legal-sum-b p { margin: 0; }
     & .legal-sum-b p + p { margin-top: var(--space-4); }
     & .legal-sum-b strong { font-weight: 600; }
@@ -1741,7 +1739,7 @@ body:has(.site) {
     /* ---- the contents (TocNav, C-159 shared): sticky beside the text, its own scroll when it is taller than the screen */
     & .legal-side .toc { position: sticky; top: calc(var(--nav-h) + var(--space-8)); max-height: calc(100dvh - var(--nav-h) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
-    /* ---- the reading column: measure 64ch for text (about 75 characters); tables and callouts take the column's width */
+    /* ---- the reading column: text, tables and callouts all take the column's full width (owner: no empty strip on the right) */
     & .lprose { color: var(--s-text-2); font-size: var(--fs-body); line-height: 1.7; }
     & .lprose > * + * { margin-top: var(--space-16); }
     & .lprose h2 {
@@ -1751,7 +1749,6 @@ body:has(.site) {
     }
     & .lsec-n { flex: none; color: var(--s-text-3); font-variant-numeric: tabular-nums; font-weight: 600; }
     & .lprose h3 { margin: var(--space-10) 0 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; color: var(--s-text); scroll-margin-top: calc(var(--nav-h) + var(--space-8)); }
-    & .lprose :is(p, ul, ol) { max-width: 64ch; }
     & .lprose p { margin: var(--space-4) 0 0; }
     & .lprose :is(h2, h3) + :is(p, ul, ol) { margin-top: var(--space-3); }
     & .lprose ul { margin: var(--space-4) 0 0; padding-left: var(--space-6); list-style: none; display: grid; gap: var(--space-2); }
@@ -1791,8 +1788,6 @@ body:has(.site) {
     & .lfact dt .ico { grid-column: 1; grid-row: 1 / span 2; align-self: start; background: var(--s-surface-2); }
     & .lfact dt span { grid-column: 2; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--s-text-3); }
     & .lfact dd { grid-column: 2; margin: 0; font-size: var(--fs-body); line-height: var(--lh-body-sm); color: var(--s-text); font-weight: 500; overflow-wrap: anywhere; }
-
-    & .lprose .callout { max-width: 72ch; }
 
     @media (width <= 1060px) { /* site-wide: one column; the summary, then the contents, then the text */
       & .legal-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "side" "prose"; }

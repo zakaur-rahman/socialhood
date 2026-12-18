@@ -46,7 +46,7 @@ function shortDate(iso: string): string {
 /**
  * /changelog (C-156): shipped features by month, from lib/marketing/changelog.ts. C-159: a vertical
  * timeline; each month's heading sits on the line, each entry is a card with its date, its area and
- * Meta's approval where it applies. The cards rise in as they scroll into view (site.css).
+ * what it still waits for where that applies. The cards rise in as they scroll into view (site.css).
  */
 export default function ChangelogPage() {
   const months = changelogByMonth();
@@ -57,7 +57,7 @@ export default function ChangelogPage() {
       className="changelog"
       eyebrow="Changelog"
       title="What's new"
-      lede={`What has shipped in ${SITE_NAME}, newest first. A feature that still waits on Meta's approval says so.`}
+      lede={`What has shipped in ${SITE_NAME}, newest first. A feature that still waits on something says so.`}
       footer={
         <p>
           Something you&apos;d like to see? Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.

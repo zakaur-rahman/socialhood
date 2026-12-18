@@ -108,7 +108,7 @@ describe.each(PAGES)("$page.path (C-163)", ({ page, Component, metadata }) => {
     const chips = section.querySelectorAll("[data-status]");
     expect(chips).toHaveLength(depth.notYet.length);
     for (const chip of chips) expect(chip.textContent).toBe(STATUS_LABEL[chip.getAttribute("data-status") as keyof typeof STATUS_LABEL]);
-    expect(depth.notYet.some((item) => item.status === "approval" || item.status === "soon")).toBe(true);
+    expect(depth.notYet.length).toBeGreaterThan(0);
   });
 
   it("is for creators and businesses, and links both audience pages", () => {

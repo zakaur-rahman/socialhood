@@ -100,7 +100,7 @@ export default function SecurityPage() {
                 items={[
                   <>The {SITE_NAME} website and the signed-in app on the same domain.</>,
                   <>The {SITE_NAME} API and the website chat widget it serves.</>,
-                  <>How we handle your workspace&apos;s data and your connected Instagram and WhatsApp accounts.</>,
+                  <>How we handle your workspace&apos;s data and your connected Instagram, Facebook and WhatsApp accounts.</>,
                 ]}
               />
             </section>
