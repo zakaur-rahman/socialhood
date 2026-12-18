@@ -20,7 +20,7 @@ name: E2E nightly
 
 on:
   schedule:
-    - cron: "30 21 * * *" # 03:00 IST
+    - cron: "30 21 * * 0" # Monday 03:00 IST, weekly to save Actions minutes (private repo)
   workflow_dispatch:
     inputs:
       grep:
