@@ -343,7 +343,7 @@ describe("the landing page", () => {
 
   it("is revalidated every five minutes and has its own title, description and canonical URL", () => {
     expect(revalidate).toBe(300);
-    expect(metadata.title).toEqual({ absolute: "Amplychat · AI inbox for Instagram, WhatsApp and web chat" });
+    expect(metadata.title).toEqual({ absolute: "Amplychat · AI inbox for Instagram, WhatsApp and Facebook" });
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph).toMatchObject({ url: "/", siteName: "Amplychat" });
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });

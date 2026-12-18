@@ -480,8 +480,7 @@ function sections(): LegalSection[] {
           <SubprocessorTable />
           <p>
             Browser push services (for example Google, Apple, Mozilla and Microsoft) deliver the notifications you turn on,
-            encrypted so only your device can read them. Service health metrics go to Grafana Cloud and contain no personal
-            data. Once paid plans open, Dodo Payments handles payments as merchant of record, under its own privacy policy.
+            encrypted so only your device can read them. Once paid plans open, Dodo Payments handles payments as merchant of record, under its own privacy policy.
           </p>
           <p>
             <strong>Tools a business connects.</strong> A business can connect its own accounts with other services. We then
