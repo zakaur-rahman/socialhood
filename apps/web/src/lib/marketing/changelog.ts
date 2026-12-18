@@ -86,7 +86,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "A clearer AI menu in the Human Agent window",
     area: "inbox",
     body: "When a conversation is in Meta's Human Agent window, the AI menu explains that only replies you send go out.",
-    status: "Not available yet: Meta hasn't approved the Human Agent tag for us",
+    status: "Not available yet: the Human Agent tag needs Meta's approval first",
     prs: [225],
   },
   {
@@ -108,7 +108,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Human Agent replies are always yours",
     area: "inbox",
     body: "After 24 hours, an AI draft goes into the reply box for you to check and send, as Meta's Human Agent rules require, instead of going out in one click.",
-    status: "Not available yet: Meta hasn't approved the Human Agent tag for us",
+    status: "Not available yet: the Human Agent tag needs Meta's approval first",
     prs: [221],
   },
   {

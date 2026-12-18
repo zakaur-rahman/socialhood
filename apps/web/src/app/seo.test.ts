@@ -285,7 +285,7 @@ describe("one English site, no Hinglish page (C-155)", () => {
 describe("the positioning line (C-157)", () => {
   it("names Instagram, WhatsApp and website chat in the title, description, tagline, share alt, JSON-LD and llms.txt", () => {
     expect(SITE_TAGLINE).toMatch(/Instagram, Facebook, WhatsApp and website chat/);
-    expect(SITE_TITLE_LINE).toMatch(/Instagram, WhatsApp and web chat/);
+    expect(SITE_TITLE_LINE).toMatch(/Instagram, WhatsApp and Facebook/);
     expect(`${SITE_NAME} · ${SITE_TITLE_LINE}`.length).toBeLessThanOrEqual(60);
     expect(SITE_DESCRIPTION).toMatch(/Instagram DMs and comments, Facebook, WhatsApp and your website chat/);
     expect(SITE_DESCRIPTION).toMatch(/comment-to-DM/);

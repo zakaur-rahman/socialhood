@@ -5,7 +5,7 @@ TR-TEST-01 names: **F-01, F-06, F-07, F-08, F-11, F-13 and F-15**. Everything ru
 platform and fakes, so no test reaches Meta, Gemini, Dodo, Resend or a push service. Only Clerk
 is real: its **development** instance, with testing tokens.
 
-It runs every night in CI (`.github/workflows/e2e-nightly.yml`) and on demand from the Actions
+It runs once a week in CI (Sunday night UTC, to save Actions minutes on the private repo) (`.github/workflows/e2e-nightly.yml`) and on demand from the Actions
 tab. T9.4 is done when it is green three nights in a row.
 
 ## Run it locally
@@ -127,7 +127,7 @@ captures them. See `apps/web/scripts/marketing-shots/README.md`.
 
 ## CI
 
-`.github/workflows/e2e-nightly.yml` runs at 21:30 UTC and from "Run workflow" (optionally with a
+`.github/workflows/e2e-nightly.yml` runs on Sundays at 21:30 UTC and from "Run workflow" (optionally with a
 `--grep`). It starts Postgres (pgvector) and Valkey as services, installs uv, pnpm and Chromium,
 and runs the launcher. Retries: 1 in CI, 0 locally. The HTML report is uploaded every run; on a
 failure, the traces, videos, screenshots and stack logs too.

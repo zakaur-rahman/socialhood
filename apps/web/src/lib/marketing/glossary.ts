@@ -965,7 +965,7 @@ export const GLOSSARY: GlossaryTerm[] = [
       {
         status: "no",
         title: "The human agent tag",
-        body: "Meta didn't approve the human agent tag for Amplychat, so replies after the 24-hour window aren't available yet.",
+        body: "Amplychat doesn't offer the human agent tag yet, so a reply after the 24-hour window has to wait until the customer writes again.",
       },
     ],
     related: ["instagram-messaging-api", "human-agent-tag", "business-verification"],

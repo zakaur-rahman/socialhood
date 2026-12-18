@@ -10680,3 +10680,25 @@ errors + failed actions + server errors + email alerts, and no cookies (so still
   `POSTHOG_API_KEY` counts as no key and `report()` can't raise. Known and accepted: posthog-js
   writes and removes a `test` key in localStorage when it starts, and its toolbar (only opened
   from PostHog by us) saves its state there.
+
+## C-226: loose ends after the Meta review (2026-12-18)
+
+The owner asked for the best call on the questions left after PR #311.
+
+- **Grafana Cloud:** never set up. In 24 hours nothing scraped `/metrics` (the only request
+  got 401) and the server runs no agent. So the privacy policy and the subprocessors page no
+  longer name it. Name it again if it is set up (docs/ops/alerts.md section 2).
+- **Site title:** "AI inbox for Instagram, WhatsApp and Facebook" (57 characters with the
+  name). Facebook Pages are approved and are searched more than web chat. Web chat is still
+  in the description and on the page.
+- **Human Agent wording:** the public copy says the tag isn't offered yet and needs Meta's
+  approval first. It no longer says Meta refused it; the request will be sent again.
+- **C-214 is back** (owner: "bring back C-214 now, I will record a new video for Meta Human
+  Agent when needed"): the revert #287 is undone as it was, with no other change. The legal
+  pages already said 15 days for a member's delete. Migration 0067 never left, so rows deleted
+  since then are due at once, as before. Production `IG_HUMAN_AGENT_ENABLED` is back on (the
+  owner needs it for the recording); Meta refuses the tag for now, so a reply after 24 hours
+  fails there with Meta's error.
+- **Not changed:** Facebook isn't added to the
+  landing demo: its timed scenes and tests depend on the Instagram and WhatsApp rows, and its
+  three channel colours are a design choice (C-157). That's a design task.

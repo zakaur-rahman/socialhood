@@ -66,9 +66,6 @@ function sections(): LegalSection[] {
             <strong>Browser push services</strong> (for example Google, Apple, Mozilla and Microsoft) deliver the phone and
             desktop notifications you turn on. Each notification is encrypted so only your device can read it.
           </li>
-          <li>
-            <strong>Grafana Cloud</strong> receives service health metrics. They contain no personal data.
-          </li>
         </ul>
       ),
     },
