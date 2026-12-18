@@ -10693,7 +10693,12 @@ The owner asked for the best call on the questions left after PR #311.
   in the description and on the page.
 - **Human Agent wording:** the public copy says the tag isn't offered yet and needs Meta's
   approval first. It no longer says Meta refused it; the request will be sent again.
-- **Not changed:** C-214 (15-day delete) stays held, because the Human Agent re-request may
-  need a new recording that ends with deleting the account. Facebook isn't added to the
+- **C-214 is back** (owner: "bring back C-214 now, I will record a new video for Meta Human
+  Agent when needed"): the revert #287 is undone as it was, with no other change. The legal
+  pages already said 15 days for a member's delete. Migration 0067 never left, so rows deleted
+  since then are due at once, as before. Production `IG_HUMAN_AGENT_ENABLED` is back on (the
+  owner needs it for the recording); Meta refuses the tag for now, so a reply after 24 hours
+  fails there with Meta's error.
+- **Not changed:** Facebook isn't added to the
   landing demo: its timed scenes and tests depend on the Instagram and WhatsApp rows, and its
   three channel colours are a design choice (C-157). That's a design task.
