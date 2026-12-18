@@ -386,12 +386,11 @@ async def deleting_accounts(
     """(account, workspace, due at) of every account being deleted whose purge is due (C-214: a
     member's delete waits), oldest first. Across workspaces: the caller (the sweeper, in jobs/)
     runs it in the tenant bypass."""
+    # A delete marked while C-214 was held has no due time: it was due when asked.
+    due = func.coalesce(SocialAccount.deletion_due_at, SocialAccount.deletion_requested_at)
     result = await session.execute(
-        select(SocialAccount.id, SocialAccount.workspace_id, SocialAccount.deletion_due_at)
-        .where(
-            SocialAccount.deletion_requested_at.is_not(None),
-            SocialAccount.deletion_due_at <= now,
-        )
-        .order_by(SocialAccount.deletion_due_at, SocialAccount.id)
+        select(SocialAccount.id, SocialAccount.workspace_id, due)
+        .where(SocialAccount.deletion_requested_at.is_not(None), due <= now)
+        .order_by(due, SocialAccount.id)
     )
     return [(row[0], row[1], row[2]) for row in result.all() if row[2] is not None]

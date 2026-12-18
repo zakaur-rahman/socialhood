@@ -891,6 +891,7 @@ async def test_the_sweep_requeues_every_account_due_and_alerts_when_overdue(
     fresh = str(await make_account(engine, wid, platform_account_id="17841400000000009"))
     stuck = str(await make_account(engine, wid, platform_account_id="17841400000000010"))
     waiting = str(await make_account(engine, wid, platform_account_id="17841400000000013"))
+    legacy = str(await make_account(engine, wid, platform_account_id="17841400000000014"))
     now = datetime.now(UTC)
     for account_id, due in (
         (fresh, now - timedelta(minutes=5)),
@@ -905,14 +906,22 @@ async def test_the_sweep_requeues_every_account_due_and_alerts_when_overdue(
             asked=due - timedelta(days=15),
             a=account_id,
         )
+    # Marked while C-214 was held: no due time, so due when asked.
+    await execute(
+        engine,
+        "UPDATE social_accounts SET status = 'disconnected', deletion_requested_at = :asked"
+        " WHERE id = :a",
+        asked=now - timedelta(minutes=1),
+        a=legacy,
+    )
     # Overdue counts from the due time, not from the request 15 days earlier.
     swept = await deletion.sweep(await due_accounts(app), now)
     assert swept.overdue == [uuid.UUID(stuck)]
     assert sorted(j["args"]["account_id"] for j in await jobs("purge_account_data")) == sorted(
-        [fresh, stuck]
+        [fresh, stuck, legacy]
     )
     await sweep_all(app.state.sessionmaker, now)  # a waiting purge isn't queued twice
-    assert len(await jobs("purge_account_data")) == 2
+    assert len(await jobs("purge_account_data")) == 3
 
 
 async def due_accounts(app: FastAPI) -> list[tuple[uuid.UUID, uuid.UUID, datetime]]:

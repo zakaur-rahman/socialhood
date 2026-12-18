@@ -175,7 +175,9 @@ async def begin(
 
 
 def is_due(acct: SocialAccount, now: datetime) -> bool:
-    return acct.deletion_due_at is not None and acct.deletion_due_at <= now
+    # No due time but asked: marked while C-214 was held, so due at once (deleting_accounts too).
+    due = acct.deletion_due_at or acct.deletion_requested_at
+    return due is not None and due <= now
 
 
 async def _settle_post(session: AsyncSession, post_id: uuid.UUID) -> None:
