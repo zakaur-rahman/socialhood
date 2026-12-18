@@ -960,7 +960,7 @@ export const GLOSSARY: GlossaryTerm[] = [
       {
         status: "yes",
         title: "Amplychat's app is approved",
-        body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Live comments, chats from ads and post insights.",
+        body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Live comments, chats from ads and post insights. Each business still connects its own accounts through Meta's own login.",
       },
       {
         status: "no",

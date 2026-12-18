@@ -54,7 +54,7 @@ describe("the pricing section (C-155 layout)", () => {
     expect(screen.getByRole("heading", { name: "How AI credits work" })).toBeInTheDocument();
     expect(screen.getByText(/200 on Free, 1,500 on Creator, 5,000 on Business and 12,000 on Agency \(coming soon\)/)).toBeInTheDocument();
     expect(screen.getByText("Suggesting a reply, or an Auto reply")).toBeInTheDocument();
-    expect(screen.getByText("AI Polish on your own draft reply")).toBeInTheDocument();
+    expect(screen.getByText("AI polish on your own draft reply")).toBeInTheDocument();
     // Nothing six-month is on sale in the fixture, so the credits text doesn't mention it.
     expect(screen.getByText(/Credits reset every month and you're notified at 80% and 100%/)).toBeInTheDocument();
   });

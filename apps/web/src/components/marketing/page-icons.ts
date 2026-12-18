@@ -68,7 +68,7 @@ export const CARD_ICONS: Record<string, LucideIcon> = {
   "Work from Claude, ChatGPT and Codex": Bot, // C-168
   "Flat plans": Layers,
   "No free-form canvas": SplitSquareVertical,
-  "Instagram and WhatsApp first": Smartphone,
+  "Instagram, WhatsApp and Facebook": Smartphone,
   "Triggers we don't have": EyeOff,
   "WhatsApp broadcasts are coming soon": Megaphone,
   // Comment intelligence

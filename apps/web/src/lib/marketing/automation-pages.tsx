@@ -498,7 +498,8 @@ function DmKeywordsBody() {
       <ul>
         <li>
           Meta also has a 7-day window for replies a person types, the <Link href={glossaryPath("human-agent-tag")}>human agent tag</Link>. {N} doesn&apos;t offer it yet,
-          so a conversation older than 24 hours waits for the customer to write again.
+          so a conversation older than 24 hours waits for the customer to write again. Their next message opens a new
+          24-hour window, and your keywords answer it as usual.
         </li>
         <li>Meta allows 100 text messages a second for each account, and {N} paces sends through a queue.</li>
         <li>Meta asks automated chats to say so; your workspace&apos;s disclosure line goes on automated messages.</li>
@@ -652,7 +653,8 @@ function StartersBody() {
       <p>
         Set them on the Conversation starters page under Automations. A starter set to answer with AI leaves the message to the
         inbox AI, which drafts on Suggest or replies by itself on Auto (Creator and Business), and hands it to you when the answer isn&apos;t in your
-        knowledge. Facebook Pages can have conversation starters in Messenger too.
+        knowledge. Facebook Pages can have conversation starters in Messenger too, and a tap on one
+        lands in the same inbox as any other message.
       </p>
 
       <p>

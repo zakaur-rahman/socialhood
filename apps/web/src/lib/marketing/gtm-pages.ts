@@ -1718,7 +1718,9 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
       },
     ],
   },
-  honesty: ["Comment analysis needs your Instagram account connected."],
+  honesty: [
+    "Comment analysis needs your Instagram account or Facebook Page connected. It reads the comments on your Facebook Page posts as well as your Instagram posts and Reels.",
+  ],
   sources: [META_IG_PRIVATE_REPLIES],
   related: [
     { label: "The AI inbox", href: "/features/ai-inbox" },
@@ -1834,7 +1836,7 @@ export const FEATURE_AI_INBOX: GtmPage = {
       },
       // settings.broadcasts_enabled = False (O-11, the consent review).
       { title: "WhatsApp broadcasts", status: "soon", body: "Broadcasts are built and open after our review of consent rules." },
-      // SWITCH_PAGE "Instagram and WhatsApp first"; platforms/.
+      // SWITCH_PAGE "Instagram, WhatsApp and Facebook"; platforms/.
       { title: "Other channels", status: "no", body: "Amplychat has no TikTok, Telegram, SMS or email inbox." },
     ],
     audience: {
@@ -2021,7 +2023,9 @@ export const FEATURE_PUBLISHING: GtmPage = {
       },
     ],
   },
-  honesty: ["Publishing works for Instagram and Facebook Pages."],
+  honesty: [
+    "Publishing works for Instagram and Facebook Pages. Best posting times come from your own posts' likes, comments, shares and saves.",
+  ],
   sources: [],
   related: [
     { label: "Comment intelligence", href: "/features/comment-intelligence" },
