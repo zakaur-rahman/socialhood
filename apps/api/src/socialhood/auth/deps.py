@@ -180,6 +180,26 @@ CanManageIntegrations = Annotated[
 CanManagePublishing = Annotated[
     WorkspaceContext, Depends(require_permission(Permission.PUBLISHING_MANAGE))
 ]
+
+
+def writes_posts(ctx: WorkspaceContext) -> bool:
+    """GR-48: owners and admins write posts; agents only while the workspace's posts need
+    approval (their posts then wait for an owner or admin)."""
+    return has_permission(ctx.role, Permission.PUBLISHING_MANAGE) or (
+        has_permission(ctx.role, Permission.PUBLISHING_DRAFT) and ctx.workspace.posts_need_approval
+    )
+
+
+async def _post_writer(
+    ctx: Annotated[WorkspaceContext, Depends(workspace_ctx)],
+) -> WorkspaceContext:
+    if not writes_posts(ctx):
+        raise ApiError("forbidden")
+    return ctx
+
+
+_post_writer.permission = Permission.PUBLISHING_DRAFT  # type: ignore[attr-defined]
+CanWritePosts = Annotated[WorkspaceContext, Depends(_post_writer)]
 CanDeleteComments = Annotated[
     WorkspaceContext, Depends(require_permission(Permission.COMMENTS_DELETE))
 ]

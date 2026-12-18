@@ -44,6 +44,7 @@ const EMPTY: Record<ScheduledPostView, { title: string; body: string }> = {
   drafts: { title: "No drafts", body: "Posts you start and don't schedule wait here." },
   published: { title: "Nothing published yet", body: "Posts appear here once Instagram publishes them." },
   failed: { title: "No failed posts", body: "If Instagram refuses a post, it shows here with the reason." },
+  pending: { title: "Nothing waiting for approval", body: "Posts that team members send for approval wait here." },
 };
 
 /**

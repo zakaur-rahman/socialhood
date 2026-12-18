@@ -207,6 +207,7 @@ export type SuggestionSource = Schemas["SuggestionSource"];
 export type ConversationSummary = Schemas["ConversationSummary"];
 export type ConversationAi = Schemas["ConversationAi"];
 export type AiSettings = Schemas["AiSettings"];
+export type BrandProfileSuggestion = Schemas["BrandProfileSuggestion"]; // GR-49
 export type AiSettingsUpdate = Schemas["AiSettingsUpdate"];
 export type BrandTone = AiSettings["tone"];
 export type EmojiPolicy = AiSettings["emoji_policy"];

@@ -44,6 +44,7 @@ function setup({
     checklist_dismissed_at: null,
     created_at: "2026-09-01T00:00:00Z",
     member_count: 1,
+    posts_need_approval: false,
   };
   const view = renderWithApi(<AiSettingsPage />, {
     ws: { ...workspace, id: wid, role, plan: billing.plan },

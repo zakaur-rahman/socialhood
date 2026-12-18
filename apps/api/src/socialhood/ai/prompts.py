@@ -37,6 +37,8 @@ CURRENT = {
     "polish": 1,
     # address.v1 (C-218): a customer's reply read into an order's delivery address fields.
     "address": 1,
+    # brand_profile.v1 (GR-49): the AI settings drafted from the website and captions.
+    "brand_profile": 1,
 }
 
 

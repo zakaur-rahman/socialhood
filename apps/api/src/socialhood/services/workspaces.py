@@ -73,6 +73,9 @@ def validate_patch(patch: WorkspacePatch) -> dict[str, Any]:
         values["automation_disclosure"] = patch.automation_disclosure or None
     if "checklist_dismissed" in fields and patch.checklist_dismissed is not None:
         values["checklist_dismissed_at"] = datetime.now(UTC) if patch.checklist_dismissed else None
+    # GR-48. Turning it off leaves posts already waiting as they are, until someone acts on them.
+    if "posts_need_approval" in fields and patch.posts_need_approval is not None:
+        values["posts_need_approval"] = patch.posts_need_approval
 
     if errors:
         raise ApiError("validation_error", errors=errors)

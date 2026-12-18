@@ -940,6 +940,9 @@ async def test_list_tabs_orders_filters_and_pages(shop: Shop, engine: AsyncEngin
         "targets",
         "created_at",
         "updated_at",
+        "review_note",
+        "reviewed_at",
+        "reviewed_by_user_id",
     }
     errors = await shop.fields("GET", "/scheduled-posts?cursor=nonsense")
     assert set(errors) == {"cursor"}

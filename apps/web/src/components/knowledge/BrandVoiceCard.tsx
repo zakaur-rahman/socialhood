@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil } from "lucide-react";
+import { Pencil, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -17,11 +17,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ApiError } from "@/lib/api/errors";
-import { toSettingsUpdate, useUpdateAiSettings } from "@/lib/api/queries";
-import type { AiSettings, BrandTone, EmojiPolicy } from "@/lib/api/types";
+import { toSettingsUpdate, useSuggestBrandProfile, useUpdateAiSettings } from "@/lib/api/queries";
+import type { AiSettings, BrandProfileSuggestion, BrandTone, EmojiPolicy } from "@/lib/api/types";
 import { EMOJI_OPTIONS, TONE_OPTIONS } from "@/lib/ai/format";
 import { aiCopy } from "@/lib/copy";
 import { toastError } from "@/lib/toast-error";
+
+import { BrandProfilePreview } from "./BrandProfilePreview";
 
 const schema = z.object({
   business_name: z.string().trim().max(80, "Use 80 characters or fewer."),
@@ -116,6 +118,8 @@ function BrandVoiceForm({
   onCancel?: () => void;
 }) {
   const update = useUpdateAiSettings(wid);
+  const suggest = useSuggestBrandProfile(wid);
+  const [suggestion, setSuggestion] = useState<BrandProfileSuggestion | null>(null);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: formValues(settings) });
   const { errors, isDirty } = form.formState;
   // The form opens from "Set up" or "Edit": the cursor goes to its first field.
@@ -159,6 +163,30 @@ function BrandVoiceForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-5 space-y-5" aria-label="Brand voice">
+      {suggestion ? (
+        <BrandProfilePreview
+          suggestion={suggestion}
+          current={form.getValues()}
+          onApply={(values) => {
+            for (const [key, value] of Object.entries(values)) {
+              form.setValue(key as keyof Values, value as never, { shouldDirty: true, shouldValidate: true });
+            }
+            setSuggestion(null);
+          }}
+          onDismiss={() => setSuggestion(null)}
+        />
+      ) : (
+        // GR-49: a draft from the crawled website and recent captions, previewed before it fills the form.
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          loading={suggest.isPending}
+          onClick={() => suggest.mutate(undefined, { onSuccess: setSuggestion, onError: (error) => toastError(error) })}
+        >
+          <Sparkles aria-hidden /> Fill in from my website and Instagram
+        </Button>
+      )}
       <Field id="bv-name" invalid={!!errors.business_name}>
         <FieldLabel>Business name</FieldLabel>
         <Input maxLength={80} placeholder={workspaceName} {...form.register("business_name")} />

@@ -114,6 +114,8 @@ describe("/sitemap.xml", () => {
       "https://socialhood.example/developers/mcp",
       "https://socialhood.example/developers/mcp/api-key",
       "https://socialhood.example/mcp",
+      "https://socialhood.example/mcp/claude",
+      "https://socialhood.example/mcp/chatgpt",
       "https://socialhood.example/security",
       "https://socialhood.example/guides",
       "https://socialhood.example/for-creators",

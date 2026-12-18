@@ -68,6 +68,8 @@ export function llmsText(origin: string = siteUrl(), pricing?: Pricing): string 
     "",
     link("Public API", "/developers/api", "authentication, scopes and every operation of the public REST API"),
     link("Use Amplychat from your AI app (MCP)", "/mcp", "what the MCP server does, where it works in Claude, ChatGPT and Codex, example asks, plans and safety"),
+    link("Use Amplychat in Claude", "/mcp/claude", "add Amplychat to Claude as a custom connector or in Claude Code: what to ask, steps and limits"),
+    link("Use Amplychat in ChatGPT", "/mcp/chatgpt", "add Amplychat to ChatGPT with developer mode: what to ask, steps and limits"),
     link(
       "Connect AI apps (MCP)",
       "/developers/mcp",

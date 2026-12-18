@@ -13,8 +13,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import StreamingResponse
 from redis.exceptions import RedisError
 
-from socialhood.auth.deps import AnyMember, Session
-from socialhood.auth.permissions import Permission, has_permission
+from socialhood.auth.deps import AnyMember, Session, writes_posts
 from socialhood.errors import ApiError
 from socialhood.realtime import stream
 from socialhood.realtime.events import stream_key
@@ -43,7 +42,7 @@ async def stream_events(
     # The stream stays open for minutes: give the database connection back now.
     await session.close()
     reader = stream.connect(request.app.state.settings.redis_url, ctx.workspace_id)
-    sees_posts = has_permission(ctx.role, Permission.PUBLISHING_MANAGE)
+    sees_posts = writes_posts(ctx)  # GR-48: agents too, while posts need approval
     return StreamingResponse(
         stream.event_stream(
             reader,

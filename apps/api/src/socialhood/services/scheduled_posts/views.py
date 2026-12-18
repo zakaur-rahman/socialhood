@@ -294,6 +294,9 @@ def _summary(loaded: Loaded, items: dict[uuid.UUID, uuid.UUID]) -> ScheduledPost
             ],
             "created_at": post.created_at,
             "updated_at": post.updated_at,
+            "review_note": post.review_note,
+            "reviewed_at": post.reviewed_at,
+            "reviewed_by_user_id": post.reviewed_by_user_id,
         }
     )
 

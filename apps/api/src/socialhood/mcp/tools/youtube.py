@@ -156,7 +156,13 @@ def curl_hint(upload_url: str, file_name: str | None, content_type: str) -> str:
 
 
 def _env(call: ToolCall) -> posts.Env:
-    return posts.Env(deps=call.deps, now=call.now, timezone=call.timezone.key)
+    # GR-48: the member's role decides, as in the app (the tools are owner/admin today).
+    return posts.Env(
+        deps=call.deps,
+        now=call.now,
+        timezone=call.timezone.key,
+        needs_approval=posts.needs_approval(call.workspace, call.principal.role),
+    )
 
 
 @tool(

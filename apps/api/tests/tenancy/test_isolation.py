@@ -412,6 +412,9 @@ EXAMPLE_BODIES.update(
         ("POST", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/reschedule"): {
             "publish_at": "2030-01-01T09:00:00Z"
         },
+        # GR-48: approving or sending back B's post from A's workspace is 404.
+        ("POST", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve"): {"now": True},
+        ("POST", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back"): {"note": "Taken"},
         ("POST", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/youtube-upload"): {
             "target_id": "{account_id}",
             "file_size": 1024,

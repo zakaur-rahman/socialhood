@@ -643,6 +643,16 @@ No numbering clash: GR-41 is the YouTube publishing e2e spec.
 - **Done when:** each GR's e2e spec passes (`gr42-reply-react`, `gr43-contact-import`,
   `gr44-auto-replies-off`, `gr45-snooze`).
 
+#### GR-48 to GR-50 · Ideas from Ootto · owner 2026-12-18, built 2026-12-18 (C-227)
+Owner picked these three after a look at ootto.ai (an AI video maker; its video features don't fit).
+- **GR-48 · Approve before posting:** a workspace choice, "Post automatically" (default) or
+  "Approve before posting". With approval, posts that agents schedule wait as "Waiting for
+  approval" until an owner or admin approves or sends them back with a note.
+- **GR-49 · Brand profile from the website and Instagram:** the Brand voice card drafts the
+  business description, tone, emoji, do and don't lists and sign-off from crawled pages and
+  recent captions; the owner ticks what to keep. 1 AI credit.
+- **GR-50 · Pages for AI assistants:** `/mcp/claude` and `/mcp/chatgpt`.
+
 ---
 
 ## E. Order, dependencies and lanes

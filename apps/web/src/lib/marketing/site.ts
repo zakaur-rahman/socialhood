@@ -272,6 +272,8 @@ export const PUBLIC_PATHS = [
   "/developers/mcp",
   "/developers/mcp/api-key",
   "/mcp",
+  "/mcp/claude",
+  "/mcp/chatgpt",
   "/security",
   "/guides",
   // C-156 (pages)
@@ -338,6 +340,8 @@ export const PAGE_UPDATED: Partial<Record<(typeof PUBLIC_PATHS)[number], string>
   "/developers/mcp": "2026-11-12",
   "/developers/mcp/api-key": "2026-11-11",
   "/mcp": "2026-11-12",
+  "/mcp/claude": "2026-12-18",
+  "/mcp/chatgpt": "2026-12-18",
   "/security": "2026-10-26",
   "/for-creators": "2026-11-12",
   "/for-businesses": "2026-11-12",

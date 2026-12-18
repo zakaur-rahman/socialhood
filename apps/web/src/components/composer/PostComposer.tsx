@@ -38,7 +38,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError, isNotFound, isPlanLimitError, toApiError } from "@/lib/api/errors";
-import { useSocialAccounts } from "@/lib/api/queries";
+import { useSocialAccounts, useWorkspace } from "@/lib/api/queries";
 import {
   composerKeys,
   useComposerDelete,
@@ -87,6 +87,7 @@ import { toastError } from "@/lib/toast-error";
 import { formatDayTime, toZonedInputs, zonedToDate } from "@/lib/tz";
 import { useNow } from "@/lib/use-browser-state";
 import { cn } from "@/lib/utils";
+import { PERMISSION, useCan } from "@/lib/permissions";
 import { useCurrentWorkspace } from "@/lib/workspace";
 import { readVideoMeta, type Uploader as YouTubeUploader } from "@/lib/youtube/upload";
 
@@ -114,6 +115,7 @@ import { StatusBanner } from "./StatusBanner";
 import { toRequest, usePostDraft, type Draft, type PostSaveStatus } from "./use-post-draft";
 import { useMediaUploads, type Uploader } from "./use-media-uploads";
 import { ComposerTools } from "./ComposerTools";
+import { ApprovalPanel } from "./ApprovalPanel";
 import { sharedFreeTime, WHEN_DATE_ID, WhenSection, type QueuePreview, type WhenMode } from "./WhenSection";
 import { useYouTubeUpload, YOUTUBE_DROPZONE_ID, YouTubeDropzone } from "./YouTubeDropzone";
 import { savedThumbnail, YOUTUBE_SECTION_ID, youtubeFieldId, YouTubeOptions } from "./YouTubeOptions";
@@ -125,6 +127,8 @@ export type ComposerDeps = {
   /** The direct YouTube upload (C-195); tests pass a fake. */
   youtubeUploader?: YouTubeUploader;
 };
+
+const SENT_FOR_APPROVAL = "Sent for approval. An owner or admin will review it.";
 
 export function scheduleHref(slug: string): Route {
   return `/w/${slug}/schedule` as Route;
@@ -229,7 +233,13 @@ function Composer({
 
   // A scheduled post opens locked: nothing changes, and no time check runs, until Edit is pressed.
   const [unlocked, setUnlocked] = useState(false);
-  const locked = server.status === "scheduled" && !unlocked;
+  // A post waiting for approval (GR-48) is edited like a scheduled one: Edit, then Update schedule.
+  const locked = (server.status === "scheduled" || server.status === "pending_approval") && !unlocked;
+  const { can } = useCan();
+  const canApprove = can(PERMISSION.managePublishing);
+  // GR-48: an agent's Schedule, Add to queue and Publish now send the post for approval.
+  const workspaceQuery = useWorkspace(wid);
+  const needsApproval = !canApprove && Boolean(workspaceQuery.data?.posts_need_approval);
   const editable = isEditable(server.status) && !locked;
   const isDraft = server.status === "draft";
   const { draft, update, flush, settle, reset, discard, status: saveStatus, error: saveError, dirty } = usePostDraft(wid, initial, {
@@ -720,7 +730,8 @@ function Composer({
       queuePost.mutate(undefined, {
         onSuccess: (post) => {
           afterAction(post);
-          toast.success(post.publish_at ? `Added to the queue for ${formatDayTime(post.publish_at, timeZone)}.` : "Added to the queue.");
+          if (post.status === "pending_approval") toast.success(SENT_FOR_APPROVAL);
+          else toast.success(post.publish_at ? `Added to the queue for ${formatDayTime(post.publish_at, timeZone)}.` : "Added to the queue.");
         },
         onError: onActionError,
       });
@@ -730,7 +741,7 @@ function Composer({
     schedule.mutate(timeAt.toISOString(), {
       onSuccess: (post) => {
         afterAction(post);
-        toast.success(`Scheduled for ${formatDayTime(post.publish_at ?? timeAt, timeZone)}.`);
+        toast.success(post.status === "pending_approval" ? SENT_FOR_APPROVAL : `Scheduled for ${formatDayTime(post.publish_at ?? timeAt, timeZone)}.`);
       },
       onError: onActionError,
     });
@@ -750,7 +761,7 @@ function Composer({
       }
       const post = await publishNow.mutateAsync();
       reset(post);
-      toast.success("Publishing started.");
+      toast.success(post.status === "pending_approval" ? SENT_FOR_APPROVAL : "Publishing started.");
     } catch (caught) {
       onActionError(caught);
     }
@@ -805,7 +816,7 @@ function Composer({
   else if (youtubeOnly && youtubeUploaded) publishBlock = youtubeCopy.noPublishNow;
   // When both buttons are blocked for the same reason, it is said once, for both of them.
   const publishReason = publishBlock !== scheduleBlock ? publishBlock : null;
-  const scheduleLabel = !isDraft ? "Update schedule" : whenNow === "queue" ? "Add to queue" : "Schedule";
+  const scheduleLabel = !isDraft ? "Update schedule" : needsApproval ? "Send for approval" : whenNow === "queue" ? "Add to queue" : "Schedule";
 
   const publishAtLabel = server.status === "scheduled" && server.publish_at ? server.publish_at : null;
 
@@ -835,9 +846,9 @@ function Composer({
             <DropdownMenuItem onSelect={() => void onDuplicate()} disabled={duplicate.isPending}>
               <Copy aria-hidden /> Duplicate
             </DropdownMenuItem>
-            {server.status === "scheduled" ? (
+            {server.status === "scheduled" || server.status === "pending_approval" ? (
               <DropdownMenuItem onSelect={() => setConfirmUnschedule(true)} disabled={acting}>
-                <Undo2 aria-hidden /> Unschedule
+                <Undo2 aria-hidden /> {server.status === "pending_approval" ? "Move to drafts" : "Unschedule"}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuSeparator />
@@ -863,6 +874,7 @@ function Composer({
         wid={wid}
         youtubeProgress={ytPercent}
       />
+      <ApprovalPanel post={server} wid={wid} canApprove={canApprove} timeZone={timeZone} now={now} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4 lg:max-w-[640px]">
