@@ -10,6 +10,7 @@ import type {
   AiSettings,
   AiSettingsUpdate,
   AnalysisCorrection,
+  BrandProfileSuggestion,
   Conversation,
   MessageAnalysis,
   PolishRequest,
@@ -55,6 +56,14 @@ export function useUpdateAiSettings(wid: string) {
       queryClient.setQueryData(keys.aiSettings(wid), settings);
       void queryClient.invalidateQueries({ queryKey: ["w", wid, "overview"] });
     },
+  });
+}
+
+/** GR-49: the brand voice drafted from the website and captions; nothing is saved. */
+export function useSuggestBrandProfile(wid: string) {
+  const api = useApi();
+  return useMutation<BrandProfileSuggestion, Error, void>({
+    mutationFn: () => unwrap(api.POST("/v1/w/{wid}/ai-settings/suggestion", { params: { path: { wid } } })),
   });
 }
 

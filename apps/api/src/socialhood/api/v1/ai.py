@@ -25,11 +25,20 @@ from socialhood.schemas.ai import (
     AiSettings,
     AiSettingsUpdate,
     AnalysisCorrection,
+    BrandProfileSuggestion,
     PolishRequest,
     PolishResult,
 )
 from socialhood.schemas.inbox import MessageAnalysis, Suggestion
-from socialhood.services import ai_settings, analysis, audit, conversations, polish, summaries
+from socialhood.services import (
+    ai_settings,
+    analysis,
+    audit,
+    brand_profile,
+    conversations,
+    polish,
+    summaries,
+)
 from socialhood.services.suggestions import service as suggestions
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["ai"])
@@ -57,6 +66,22 @@ async def update_ai_settings(
     await audit.record(session, ctx, "settings.updated", "ai_settings")
     await session.commit()
     return ai_settings.out(row)
+
+
+@router.post(
+    "/ai-settings/suggestion",
+    operation_id="suggest_ai_settings",
+    dependencies=[ratelimit.AI],
+)
+async def suggest_ai_settings(
+    request: Request, ctx: CanManageSettings, session: Session
+) -> BrandProfileSuggestion:
+    """GR-49: the brand voice drafted from the crawled website and recent Instagram and Facebook
+    captions; nothing is saved. 409 conflict when there's neither; caption_generation credits
+    (402 when used up, 503 when the model can't answer)."""
+    return await brand_profile.suggest(
+        session, request.app.state.sessionmaker, workspace_id=ctx.workspace_id
+    )
 
 
 @router.patch("/message-analyses/{analysis_id}", operation_id="correct_message_analysis")

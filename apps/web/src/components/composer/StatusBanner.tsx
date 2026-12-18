@@ -258,6 +258,7 @@ export function StatusBanner({
   switch (post.status) {
     case "draft":
     case "scheduled":
+    case "pending_approval": // GR-48: ApprovalPanel says it is waiting
       return <YouTubeBanner post={post} accounts={accounts} timeZone={timeZone} now={now} progress={youtubeProgress} />;
     case "publishing":
       return (

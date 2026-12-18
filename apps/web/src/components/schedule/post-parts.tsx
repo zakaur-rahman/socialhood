@@ -273,7 +273,7 @@ export function PostMenu({
         <DropdownMenuItem asChild>
           <Link href={schedule.composerHref(post)}>
             <Pencil aria-hidden />
-            {status === "failed" || status === "canceled" ? "Edit and retry" : status === "draft" || status === "scheduled" ? "Edit" : "Open"}
+            {status === "failed" || status === "canceled" ? "Edit and retry" : status === "draft" || status === "scheduled" || status === "pending_approval" ? "Edit" : "Open"}
           </Link>
         </DropdownMenuItem>
         {status === "scheduled" ? (
@@ -305,7 +305,7 @@ export function PostMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {status === "scheduled" ? (
+        {status === "scheduled" || status === "pending_approval" ? (
           <DropdownMenuItem onSelect={() => actions.unschedule(post)}>
             <Undo2 aria-hidden /> Move to drafts
           </DropdownMenuItem>

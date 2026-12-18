@@ -35,6 +35,7 @@ from socialhood.models.publishing import (
     MAX_ASSETS,
     MAX_HASHTAGS,
     REEL_AUDIO_NAME_MAX_CHARS,
+    REVIEW_NOTE_MAX_CHARS,
     STORED_CAPTION_MAX_CHARS,
     SUGGESTED_HASHTAGS_MAX,
     USER_TAGS_MAX,
@@ -47,7 +48,14 @@ from socialhood.schemas.common import RequestModel, ResponseModel
 from socialhood.schemas.inbox import ErrorInfo, MediaAssetOut, ScheduledMessage
 
 ScheduledPostStatusName = Literal[
-    "draft", "scheduled", "publishing", "published", "partially_published", "failed", "canceled"
+    "draft",
+    "scheduled",
+    "publishing",
+    "published",
+    "partially_published",
+    "failed",
+    "canceled",
+    "pending_approval",
 ]
 PostFormatName = Literal["image", "carousel", "reel", "story", "text"]
 PostKind = Literal["post", "story", "reel"]
@@ -59,7 +67,8 @@ TargetStatusName = Literal[
 # - drafts: drafts, most recently edited first (also the right rail's Unscheduled drafts)
 # - published: published and partially_published, newest first
 # - failed: failed and canceled, newest first
-ScheduledPostView = Literal["scheduled", "drafts", "published", "failed"]
+# - pending: waiting for approval (GR-48), soonest first
+ScheduledPostView = Literal["scheduled", "drafts", "published", "failed", "pending"]
 BulkActionName = Literal["shift", "unschedule", "delete"]
 CalendarLayer = Literal["posts", "messages", "slots"]
 FirstCommentStatus = Literal["pending", "posted", "failed"]
@@ -309,6 +318,10 @@ class ScheduledPostSummary(ResponseModel):
     targets: list[ScheduledPostTarget]
     created_at: datetime
     updated_at: datetime
+    # GR-48: the last approval or send-back; ``review_note`` is the note sent back with a draft.
+    review_note: str | None = None
+    reviewed_at: datetime | None = None
+    reviewed_by_user_id: uuid.UUID | None = None
 
 
 class LinkedAutomation(ResponseModel):
@@ -419,6 +432,20 @@ class ScheduleRequest(RequestModel):
     ``publish_at``)."""
 
     publish_at: datetime
+
+
+class ApproveRequest(RequestModel):
+    """POST …/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),
+    or ``now`` to publish at once. A kept time that has passed is 409 conflict."""
+
+    publish_at: datetime | None = None
+    now: bool = False
+
+
+class SendBackRequest(RequestModel):
+    """POST …/send-back (GR-48): an optional note the author sees on the draft."""
+
+    note: str | None = Field(default=None, max_length=REVIEW_NOTE_MAX_CHARS)
 
 
 class BulkScheduledPostRequest(RequestModel):

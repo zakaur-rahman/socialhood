@@ -57,6 +57,7 @@ class WorkspaceOut(ResponseModel):
     created_at: datetime
     member_count: int  # Settings → Workspace's summary (C-066)
     features: list[FeatureName]
+    posts_need_approval: bool = False  # GR-48
 
 
 class WorkspacePatch(RequestModel):
@@ -66,6 +67,7 @@ class WorkspacePatch(RequestModel):
     reply_language: str | None = Field(default=None, max_length=35)
     automation_disclosure: str | None = Field(default=None, max_length=60)
     checklist_dismissed: bool | None = None
+    posts_need_approval: bool | None = None  # GR-48
 
 
 ChecklistKey = Literal["connect_account", "add_knowledge", "choose_ai_mode", "create_automation"]

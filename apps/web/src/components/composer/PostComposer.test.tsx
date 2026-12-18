@@ -1143,3 +1143,28 @@ describe("PostComposer loading and access", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/w/maple/schedule"));
   });
 });
+
+describe("post approval (GR-48)", () => {
+  it("an agent's Schedule reads Send for approval while posts need approval", async () => {
+    renderComposer({
+      initial: readyPost({ publish_at: inTwoDays() }),
+      handlers: {
+        "GET /v1/w/:wid": () => json({ ...workspace, posts_need_approval: true }),
+        "GET /v1/w/:wid/permissions": () => json({ role: "agent", permissions: ["inbox.reply", "publishing.draft"] }),
+      },
+    });
+    expect(await screen.findByRole("button", { name: "Send for approval" })).toBeInTheDocument();
+  });
+
+  it("an owner still schedules directly", async () => {
+    renderComposer({
+      initial: readyPost({ publish_at: inTwoDays() }),
+      handlers: {
+        "GET /v1/w/:wid": () => json({ ...workspace, posts_need_approval: true }),
+        "GET /v1/w/:wid/permissions": () => json({ role: "owner", permissions: ["publishing.manage", "publishing.draft"] }),
+      },
+    });
+    expect(await screen.findByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send for approval" })).not.toBeInTheDocument();
+  });
+});

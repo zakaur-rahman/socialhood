@@ -10702,3 +10702,25 @@ The owner asked for the best call on the questions left after PR #311.
 - **Not changed:** Facebook isn't added to the
   landing demo: its timed scenes and tests depend on the Instagram and WhatsApp rows, and its
   three channel colours are a design choice (C-157). That's a design task.
+
+## C-227: approve before posting, a brand profile draft, and AI assistant pages (2026-12-18)
+
+GR-48 to GR-50, picked by the owner from a look at ootto.ai.
+
+- **GR-48, who may write posts:** agents couldn't read or write posts before. With "Approve
+  before posting" they can list, create and edit drafts and waiting posts, and Schedule, Queue or
+  Publish now makes the post wait (`pending_approval`). With "Post automatically" agents stay
+  locked out as before; opening direct posting to every agent by default was the riskier choice.
+  Owners and admins always schedule directly. Approve runs the same checks and monthly count as
+  Schedule; a post whose time has passed needs a new time or Publish now (409). Send back makes it
+  a draft with an optional note (500 characters). Turning approval off leaves waiting posts
+  waiting until someone acts. Owners and admins are told when a post waits (push under "needs
+  you"); the author is told when it is approved or sent back. Migration 0072.
+- **GR-49:** `POST /v1/w/{wid}/ai-settings/suggestion` drafts the Brand voice fields and saves
+  nothing. Inputs: up to 8 crawled website pages (home, then pages with "about", then crawl order;
+  12,000 characters) and the 30 newest Instagram and Facebook captions (8,000 characters), sent
+  as untrusted data. Charged as one caption-generation credit (a new feature key would need a
+  migration). The button is in the Brand voice card on the Knowledge page, where those fields live.
+- **GR-50:** `/mcp/claude` and `/mcp/chatgpt`, built from the same connect guides as `/mcp`
+  (connect-ai.ts), so the server address and steps aren't copied. No claim that files upload from
+  a chat; importing media from a public link is named.

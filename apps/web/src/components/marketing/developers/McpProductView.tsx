@@ -213,6 +213,8 @@ export function McpProductView() {
 
       <RelatedCards
         links={[
+          { label: "Use Amplychat in Claude", href: "/mcp/claude" },
+          { label: "Use Amplychat in ChatGPT", href: "/mcp/chatgpt" },
           { label: "Set up your AI app", href: MCP_SETUP_PATH },
           { label: "Connect with an API key", href: MCP_API_KEY_PATH },
           { label: "Public API", href: "/developers/api" },

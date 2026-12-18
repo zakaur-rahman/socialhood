@@ -18,6 +18,7 @@ import {
 
 import { toDefinition, toRequestBody, triggerPatch } from "@/lib/automations/definition";
 import type {
+  ApproveRequest,
   CaptionRequest,
   CaptionSuggestion,
   HashtagGroup,
@@ -28,6 +29,7 @@ import type {
   PostingSlots,
   ScheduledPost,
   ScheduledPostDraft,
+  SendBackRequest,
 } from "@/lib/publishing/types";
 
 import { INLINE_PLAN_LIMITS, useApi } from "../provider";
@@ -286,6 +288,28 @@ export function useComposerPublishNow(wid: string, id: string) {
 /** Back to draft, keeping the time (FR-PUB-04). */
 export function useComposerUnschedule(wid: string, id: string) {
   return usePostAction(wid, id, "unschedule");
+}
+
+/** GR-48: Approve and Send back return the post; the composer's caches take it like any save. */
+export function useApprovePost(wid: string, id: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation<ScheduledPost, Error, ApproveRequest>({
+    mutationFn: (body) =>
+      unwrap(api.POST("/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve", { params: { path: { wid, scheduled_post_id: id } }, body })),
+    onSuccess: (post) => applyComposerPost(queryClient, wid, post),
+  });
+}
+
+/** GR-48 Send back: a draft again, with an optional note for its author. */
+export function useSendBackPost(wid: string, id: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation<ScheduledPost, Error, SendBackRequest>({
+    mutationFn: (body) =>
+      unwrap(api.POST("/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back", { params: { path: { wid, scheduled_post_id: id } }, body })),
+    onSuccess: (post) => applyComposerPost(queryClient, wid, post),
+  });
 }
 
 /** FR-PUB-14: a new draft with the same accounts, captions, media and first comment. */

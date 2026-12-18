@@ -595,6 +595,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/ai-settings/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Ai Settings
+         * @description GR-49: the brand voice drafted from the crawled website and recent Instagram and Facebook
+         *     captions; nothing is saved. 409 conflict when there's neither; caption_generation credits
+         *     (402 when used up, 503 when the model can't answer).
+         */
+        post: operations["suggest_ai_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/ai/caption": {
         parameters: {
             query?: never;
@@ -4114,6 +4136,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Post
+         * @description GR-48: approve a post waiting for approval. It is scheduled as /schedule does (422 with
+         *     every failing field, 402 quota_exceeded) at its own time, at ``publish_at``, or published
+         *     now with ``now``. Its own time, once less than 1 minute away, is 409 conflict: give a new
+         *     time or ``now``. 409 when the post isn't waiting. The author is notified.
+         */
+        post: operations["approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/collaborators/refresh": {
         parameters: {
             query?: never;
@@ -4241,6 +4286,27 @@ export interface paths {
          *     scheduled post takes the new time the same way.
          */
         post: operations["schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Back Post
+         * @description GR-48: send a waiting post back to its author as a draft (keeping its time) with an
+         *     optional note shown on the draft. 409 when the post isn't waiting. The author is notified.
+         */
+        post: operations["send_back_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6319,6 +6385,20 @@ export interface components {
             summary: string;
         };
         /**
+         * ApproveRequest
+         * @description POST …/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),
+         *     or ``now`` to publish at once. A kept time that has passed is 409 conflict.
+         */
+        ApproveRequest: {
+            /**
+             * Now
+             * @default false
+             */
+            now: boolean;
+            /** Publish At */
+            publish_at?: string | null;
+        };
+        /**
          * AskStep
          * @description A question whose answer is checked and saved: free text to a custom field, an email or a
          *     phone to the contact (or a custom field of that type). An answer that doesn't fit gets
@@ -7196,6 +7276,35 @@ export interface components {
              * @enum {string}
              */
             type: "branch";
+        };
+        /** BrandProfileSources */
+        BrandProfileSources: {
+            /** Post Captions */
+            post_captions: number;
+            /** Website Pages */
+            website_pages: number;
+        };
+        /**
+         * BrandProfileSuggestion
+         * @description POST …/ai-settings/suggestion (GR-49): a drafted brand profile, not saved. A field the
+         *     AI couldn't tell is null (or an empty list).
+         */
+        BrandProfileSuggestion: {
+            /** Business Description */
+            business_description?: string | null;
+            /** Business Name */
+            business_name?: string | null;
+            /** Do List */
+            do_list?: string[];
+            /** Dont List */
+            dont_list?: string[];
+            /** Emoji Policy */
+            emoji_policy?: ("none" | "light" | "lots") | null;
+            /** Sign Off */
+            sign_off?: string | null;
+            sources: components["schemas"]["BrandProfileSources"];
+            /** Tone */
+            tone?: ("friendly" | "professional" | "playful" | "concise") | null;
         };
         /**
          * BreakdownMetric
@@ -12894,6 +13003,12 @@ export interface components {
             published_at?: string | null;
             /** Ready */
             ready: boolean;
+            /** Review Note */
+            review_note?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id?: string | null;
             /**
              * Share To Feed
              * @default true
@@ -12903,7 +13018,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled";
+            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled" | "pending_approval";
             /** Targets */
             targets: components["schemas"]["ScheduledPostTarget"][];
             /** Thumbnail Url */
@@ -13006,11 +13121,17 @@ export interface components {
             publish_at?: string | null;
             /** Published At */
             published_at?: string | null;
+            /** Review Note */
+            review_note?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id?: string | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled";
+            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled" | "pending_approval";
             /** Targets */
             targets: components["schemas"]["ScheduledPostTarget"][];
             /** Thumbnail Url */
@@ -13133,6 +13254,14 @@ export interface components {
             route: string;
             /** Title */
             title: string;
+        };
+        /**
+         * SendBackRequest
+         * @description POST …/send-back (GR-48): an optional note the author sees on the draft.
+         */
+        SendBackRequest: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * SendMessage
@@ -14976,6 +15105,11 @@ export interface components {
              * @enum {string}
              */
             plan: "free" | "pro" | "max" | "agency";
+            /**
+             * Posts Need Approval
+             * @default false
+             */
+            posts_need_approval: boolean;
             /** Reply Language */
             reply_language: string;
             /**
@@ -15001,6 +15135,8 @@ export interface components {
             checklist_dismissed?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Posts Need Approval */
+            posts_need_approval?: boolean | null;
             /** Reply Language */
             reply_language?: string | null;
             /** Slug */
@@ -16605,6 +16741,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiSettings"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggest_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandProfileSuggestion"];
                 };
             };
             /** @description Validation error */
@@ -25372,7 +25548,7 @@ export interface operations {
     list_scheduled_posts: {
         parameters: {
             query?: {
-                view?: "scheduled" | "drafts" | "published" | "failed";
+                view?: "scheduled" | "drafts" | "published" | "failed" | "pending";
                 account_ids?: string[] | null;
                 cursor?: string | null;
                 limit?: number;
@@ -25627,6 +25803,51 @@ export interface operations {
             };
         };
     };
+    approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledPost"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     refresh_post_collaborators: {
         parameters: {
             query?: never;
@@ -25849,6 +26070,51 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledPost"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBackRequest"];
             };
         };
         responses: {

@@ -10,6 +10,8 @@ import { useCurrentWorkspace } from "@/lib/workspace";
  */
 export const PERMISSION = {
   reply: "inbox.reply",
+  /** Owners and admins: schedule posts directly and approve others' (GR-48). */
+  managePublishing: "publishing.manage",
   manageAutomations: "automations.manage",
   manageKnowledge: "knowledge.manage",
   manageSettings: "settings.manage",

@@ -92,6 +92,10 @@ class NotificationType(StrEnum):
     PLAN_DOWNGRADED = "plan_downgraded"  # expired: what the downgrade changed (FR-BIL-07)
     API_KEY_EXPIRING = "api_key_expiring"  # C-167: a key expires within 7 days, in app only
     API_KEY_LEAKED = "api_key_leaked"  # C-167: GitHub found a key in public; we revoked it
+    # GR-48: an agent's post waits for owners and admins; its author hears how it went.
+    POST_AWAITING_APPROVAL = "post_awaiting_approval"
+    POST_APPROVED = "post_approved"
+    POST_SENT_BACK = "post_sent_back"
 
 
 class PushEvent(StrEnum):
@@ -114,6 +118,9 @@ PUSH_EVENT_OF_TYPE: dict[str, PushEvent] = {
     NotificationType.WINDOW_CLOSING: PushEvent.WINDOW_CLOSING,
     NotificationType.ACCOUNT_NEEDS_RECONNECT: PushEvent.ACCOUNT,
     NotificationType.ACCOUNT_DISCONNECTED: PushEvent.ACCOUNT,
+    # GR-48: a post waiting for you, or your post sent back, needs you.
+    NotificationType.POST_AWAITING_APPROVAL: PushEvent.NEEDS_YOU,
+    NotificationType.POST_SENT_BACK: PushEvent.NEEDS_YOU,
 }
 
 # Which notification types are also emailed (FR-NOT-02, F-15). Not optional for the member,

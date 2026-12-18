@@ -32,6 +32,7 @@ function settings(overrides: Partial<Workspace> = {}): Workspace {
     checklist_dismissed_at: null,
     created_at: "2026-09-01T00:00:00Z",
     member_count: 1,
+    posts_need_approval: false,
     ...overrides,
   };
 }
@@ -190,5 +191,20 @@ describe("the save bar (C-066)", () => {
     expect(await within(summary).findByText("Instagram (1), WhatsApp (1)")).toBeInTheDocument();
     expect(within(summary).getByText("3")).toBeInTheDocument();
     expect(within(summary).getByText(/^1 Sep/)).toBeInTheDocument();
+  });
+});
+
+describe("post approval (GR-48)", () => {
+  it("is Post automatically by default and saves Approve before posting", async () => {
+    const user = userEvent.setup();
+    const { patches } = renderPage(settings());
+
+    const auto = await screen.findByRole("radio", { name: "Post automatically" });
+    expect(auto).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Approve before posting" }));
+    expect(screen.getByText("Posts that team members schedule wait until an owner or admin approves them.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(patches).toEqual([{ posts_need_approval: true }]));
   });
 });
