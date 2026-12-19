@@ -39,6 +39,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-18",
+    title: "Approve posts before they go out",
+    area: "publishing",
+    body: "In workspace settings, choose Post automatically or Approve before posting. With approval on, posts from team members who can't publish on their own wait until someone who can approves them or sends them back with a note.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-18",
+    title: "A brand profile drafted from your website",
+    area: "ai",
+    body: "On the Knowledge page, Amplychat can draft your brand voice from your website and recent captions. You pick which parts of the draft to use. It uses AI credits.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-18",
+    title: "Setup guides for Claude and ChatGPT",
+    area: "ai",
+    body: "New pages show, step by step, how to connect Amplychat to Claude or to ChatGPT.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-17",
+    title: "Approved by Meta",
+    area: "app",
+    body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Instagram Live comments, chats from ads and post insights.",
+    prs: [311],
+  },
+  {
     date: "2026-11-27",
     title: "More Instagram accounts on Creator and Business",
     area: "app",
