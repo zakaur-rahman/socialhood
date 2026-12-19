@@ -165,7 +165,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Four plans and six-month billing",
     area: "app",
     body: "Free, Creator at $15, Business at $30 and Agency at $70 a month. Paying every six months saves 10% on Creator, 15% on Business and 25% on Agency.",
-    status: "Paid plans aren't on sale yet",
+    status: "Agency isn't on sale yet",
     prs: [203, 206, 209, 210],
   },
   {
