@@ -10724,3 +10724,29 @@ GR-48 to GR-50, picked by the owner from a look at ootto.ai.
 - **GR-50:** `/mcp/claude` and `/mcp/chatgpt`, built from the same connect guides as `/mcp`
   (connect-ai.ts), so the server address and steps aren't copied. No claim that files upload from
   a chat; importing media from a public link is named.
+
+## C-229: the landing's hero, feature rows and paper (2026-12-20)
+
+The owner asked for a more modern landing page. A full redesign dealt by the design skill was
+built as a throwaway prototype and not taken; these parts were. C-228 is the campaign tags on
+the Clerk user (#317), so this entry skips a number.
+
+- **Hero:** the headline leads the copy column, a step larger on a wide screen. The tagline stays
+  first in the h1's markup (SEO finding 11) and shows under the headline at the lede size. The
+  "New" pill is gone: the MCP link (C-168) is the last fact in the row under the calls to action.
+  The pile-to-inbox scene, the pinned frame and the strip are untouched (C-157).
+- **Hero line:** "AI drafts or sends replies from your own prices and FAQs, and hands the rest to
+  you. Turn comments into DMs and schedule posts from the same place." The old line repeated the
+  tagline's four channels and read "business drafts" as one phrase. The sign-in panel shows it too.
+- **Features:** the seven cards are rows (the feature, what it does, what Free includes), under
+  the same three groups (C-157 organize). The Free values are billing/plans.py's: 1 seat, 10
+  posts a month, 1 sequence of 3 steps, the latest 5 posts, no catalogue. "Included" for
+  notifications, analytics and the weekly report: their services check no plan.
+- **Close:** the heading's two lines slide up out of a mask as it scrolls in, only with scroll
+  timelines and without `prefers-reduced-motion`; elsewhere the heading is as it was.
+- **Paper:** the cream gives way to a neutral off-white of the same lightness (paper #F3F2EE,
+  paper-deep #E9E7E1, rule #DEDBD4, rule-subtle #E8E6E0, control line #827F78). Every measured
+  ratio is equal or a little higher (contrast.test.ts passes). Night, ink and iris are unchanged,
+  and so are the logo, favicon and icon colours.
+- **Not done:** no new colour band (the page already has a night band every two or three
+  sections); the headline still runs to three lines on wide screens and phones.

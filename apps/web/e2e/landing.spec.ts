@@ -241,7 +241,7 @@ test.describe("landing page", () => {
       const geo = await page.evaluate(() => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const nav = document.querySelector("header")!.getBoundingClientRect().bottom;
-        const top = Math.min(box(".hero-tag").top, box(".inbox").top);
+        const top = Math.min(box(".hero-copy").top, box(".inbox").top);
         const content = Math.max(box(".hero-copy").bottom, box(".stage-cap").bottom);
         return { above: top - nav, below: box(".strip-in").top - content, stripBottom: box(".strip").bottom, vh: innerHeight, sideways: document.documentElement.scrollWidth > innerWidth };
       });

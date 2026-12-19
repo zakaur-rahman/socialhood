@@ -22,8 +22,11 @@ import { FEATURES_PATH, SECTION_IDS, SITE_NAME } from "@/lib/marketing/site";
 import { Connections } from "./Channels";
 import { Ico } from "./Ico";
 
-/** `href`: the feature's own page, when it has one (LP-4.10). `icon`: its card's icon (C-157 motion). */
-type Feature = { title: string; body: string; plan?: string; note?: string; href?: string; icon: LucideIcon };
+/**
+ * `href`: the feature's own page, when it has one (LP-4.10). `icon`: its row's icon (C-157 motion).
+ * `free`: what the Free plan includes of it (the API's billing/plans.py), shown beside the feature.
+ */
+type Feature = { title: string; body: string; plan?: string; note?: string; free?: string; href?: string; icon: LucideIcon };
 
 // Every line is in the product guide and built, or says what it waits for (C-122, C-138). The inbox,
 // the AI replies, knowledge gaps and the automations have their own sections above.
@@ -33,12 +36,14 @@ export const FEATURES: Feature[] = [
     href: "/features/publishing",
     icon: CalendarClock,
     body: "Posts, carousels, Reels and Stories on a calendar for Instagram, and posts and Reels for Facebook Pages, with AI captions and hashtag ideas. Add Instagram collaborators to a post or Reel.",
+    free: "10 posts a month",
   },
   {
     title: "Comment intelligence",
     href: "/features/comment-intelligence",
     icon: MessageSquareText,
     body: "Sentiment, topics and a summary for every post. Reply publicly or by DM, and hide spam automatically if you choose.",
+    free: "Latest 5 posts",
   },
   {
     title: `Ask ${SITE_NAME}`,
@@ -50,6 +55,7 @@ export const FEATURES: Feature[] = [
     title: "Analytics and the weekly report",
     icon: ChartLine,
     body: "Messages received, reply rate, first-response time and what customers asked about, plus a summary email every Monday at 9:00 AM your time.",
+    free: "Included",
   },
   {
     title: "Product catalogue, orders and payment links",
@@ -57,16 +63,19 @@ export const FEATURES: Feature[] = [
     body: "Add products by hand or CSV, and the AI answers price and stock. Send a payment link in the chat; the money goes to your own account.",
     plan: "Creator and Business",
     note: "Shopify sync arrives with our Shopify app listing.",
+    free: "Not included",
   },
   {
     title: "Follow-up sequences",
     icon: Timer,
     body: "Timed follow-ups after a lead is captured or a tag is added, stopping when they reply. WhatsApp broadcasts are coming soon, once consent rules are checked.",
+    free: "1 sequence, 3 steps",
   },
   {
     title: "Team roles and assignment",
     icon: UsersRound,
     body: "Owners, admins and agents, with conversations assigned by hand or in turn. The Free plan has 1 seat, so a team starts on Creator.",
+    free: "1 seat",
   },
   {
     // C-165: the MCP server (api.amplychat.com/mcp); the tools, the confirm step and the plan rules
@@ -81,6 +90,7 @@ export const FEATURES: Feature[] = [
     title: "Notifications, on your phone too",
     icon: BellRing,
     body: "In the app, by email and as phone push notifications when a conversation needs you or a lead arrives.",
+    free: "Included",
   },
 ];
 
@@ -91,8 +101,7 @@ const byTitle = (title: string) => FEATURES.find((f) => f.title === title)!;
 
 /**
  * The rest, under three outcomes (C-157 organize; the group titles are the only new words). Each
- * group's cards fill a two-column grid; a group of three ends on its widest card, which spans both
- * columns, so no group leaves a hole.
+ * group's features are rows of one list.
  */
 export const FEATURE_GROUPS: { title: string; icon: LucideIcon; items: Feature[] }[] = [
   {
@@ -117,8 +126,8 @@ export const FEATURE_GROUPS: { title: string; icon: LucideIcon; items: Feature[]
   },
 ];
 
-/** One feature as a card; a feature with its own page is a whole-card link with a small arrow. */
-function FeatureCard({ title, body, plan, note, href, icon }: Feature) {
+/** One feature as a row: what it is, what it does and what Free includes. A feature with its own page is a whole-row link with a small arrow. */
+function FeatureCard({ title, body, plan, note, free, href, icon }: Feature) {
   return (
     <li className={href ? "fcard is-link" : "fcard"}>
       <Ico icon={icon} />
@@ -135,6 +144,11 @@ function FeatureCard({ title, body, plan, note, href, icon }: Feature) {
       </h4>
       <p>{body}</p>
       {note ? <p className="note-line">{note}</p> : null}
+      {free ? (
+        <p className="ffree">
+          <span>Free plan</span> {free}
+        </p>
+      ) : null}
     </li>
   );
 }
@@ -165,7 +179,7 @@ export function Features() {
               <Ico icon={group.icon} />
               {group.title}
             </h3>
-            <ul className={group.items.length % 2 ? "fgrid odd" : "fgrid"}>
+            <ul className="fgrid">
               {group.items.map((feature) => (
                 <FeatureCard key={feature.title} {...feature} />
               ))}
