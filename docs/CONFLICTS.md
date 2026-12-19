@@ -10746,5 +10746,13 @@ main (49f41a55) and production, and for the true findings to be fixed.
   Facebook Pages and Facebook publishing, which it left out.
 - **Not changed, owner's call:** production `IG_HUMAN_AGENT_ENABLED` stays on until the owner's
   recording is done (C-226); there is no tool or discount code to give a design partner a paid
-  plan; no alert names a knowledge gap (the Knowledge page lists them); PostHog runs only in the
-  app, so site visits from campaigns aren't measured.
+  plan; no alert names a knowledge gap (the Knowledge page lists them).
+- **Where a sign-up came from** (asked through the marketing session): the site already counts
+  visits, their UTM tags and Start free clicks in Umami (C-194); nothing linked a campaign to a
+  finished sign-up. Now a Start free click carries the page's `utm_source`, `utm_medium` and
+  `utm_campaign` to the sign-up link (UtmCarry, at click time, nothing stored in the browser), and
+  the sign-up page passes them to Clerk's SignUp as `unsafeMetadata`, which Clerk copies to the new
+  user (email and Google alike); the Clerk dashboard shows them on the user. Values are kept only
+  when they are 1 to 64 of `A-Z a-z 0-9 . _ ~ -`; unsafe metadata is user-writable, so they are a
+  hint, used for nothing else. Limit: the tags live on the landing page's URL, so a visitor who
+  browses to another page first arrives untagged. The privacy page's cookies section says so.
