@@ -9778,7 +9778,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-192 · Website chat redesign (owner, 2026-11-12)
 
 - **Asked:** the owner tested the widget on a page and said it needs a redesign. The bubble showed a
@@ -9933,7 +9934,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-184 · A warmer public site: sand and charcoal (owner, 2026-11-08; local only so far)
 
 - **Ask:** the owner liked a charcoal, sand and electric blue palette and said to use my best

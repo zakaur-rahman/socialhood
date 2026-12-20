@@ -74,7 +74,8 @@ function sections(): LegalSection[] {
           <p>
             Your name, email address and profile photo, through our sign-in provider Clerk (including Google sign-in if you
             use it). Your workspace&apos;s name, time zone, members and their roles, your settings and your notification
-            choices.
+            choices. If you signed up from a link with campaign tags (<code>utm_source</code>, <code>utm_medium</code>,{" "}
+            <code>utm_campaign</code>), those tags, saved with your account so we can see which posts bring sign-ups.
           </p>
           <h3>The accounts you connect</h3>
           <p>
@@ -128,8 +129,8 @@ function sections(): LegalSection[] {
           </p>
           <h3>Billing</h3>
           <p>
-            Your plan and subscription status. Paid plans aren&apos;t on sale yet. When they are, card and other payment
-            details go to Dodo Payments, which runs checkout; we never see or store full card numbers.
+            Your plan and subscription status. Card and other payment details go to Dodo Payments, which runs checkout; we
+            never see or store full card numbers.
           </p>
           <h3>Technical data</h3>
           <p>
@@ -805,7 +806,9 @@ function sections(): LegalSection[] {
           a few view preferences and the website chat&apos;s visitor ID in local storage. We don&apos;t use advertising or
           tracking cookies, so there is no cookie banner. On the public website we count visits with Umami, which sets no
           cookie: it records the page, the referring site, the browser and device type and the country (from the IP
-          address, which isn&apos;t kept), so we can see which pages people read. In the signed-in app, PostHog records how
+          address, which isn&apos;t kept), so we can see which pages people read. If you came from a link with campaign tags (such as{" "}
+          <code>utm_source=linkedin</code>), the sign-up link carries them and we save them with your new account, so we can
+          see which posts bring sign-ups; nothing is stored in your browser for this. In the signed-in app, PostHog records how
           the app is used and what fails (see <a href="#what-we-collect">What we collect</a>); it keeps its state in
           memory only, so it sets no cookie and stores nothing in your browser. Every item, what it&apos;s for and how long
           it lasts is on our <Link href="/cookies">cookies page</Link>.
