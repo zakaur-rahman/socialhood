@@ -15,12 +15,12 @@ import { HERO_AUDIENCE, HERO_LINE, HERO_TITLE } from "./copy";
 export { HERO_LINE, HERO_TITLE };
 
 /** The tagline sits inside the h1 but reads as the line of body text it was. */
-const TAGLINE_RESET: CSSProperties = { fontFamily: "var(--text)", fontWeight: 400, letterSpacing: "normal", textWrap: "pretty" };
+const TAGLINE_RESET: CSSProperties = { fontFamily: "var(--text)", fontWeight: 400, letterSpacing: "normal", textWrap: "balance" };
 
 /** The trust row under the calls to action: both true by construction (the official APIs, Free's terms). */
 export const HERO_FACTS = ["Official Meta APIs", "Free plan, no card needed"];
 
-/** C-168: the hero's one announcement, the MCP server (/mcp). Plain names, no logos. */
+/** C-168: the hero's one announcement, the MCP server (/mcp): the last fact in the row, and its only link. Plain names, no logos. */
 export const HERO_NEW = "Works with Claude, ChatGPT and Codex";
 
 /** A message's place in the scattered pile (HERO_PILE), for site.css: its row, offset and tilt. */
@@ -36,7 +36,7 @@ const drafts = HERO_NOTES.filter((note) => note.tone === "draft").length;
 export const HERO_SCENE_LABEL = `Example: ${HERO_NOTES.length} messages from Instagram DMs and comments, WhatsApp and a website chat land in one inbox, sorted so the ${need} that need a person come first.`;
 
 /**
- * The first screen (C-155, C-157): the headline, who it is for, the two ways in, and the inbox. The
+ * The first screen (C-155, C-157): the headline, what the product is, who it is for, the two ways in, and the inbox. The
  * owner's scene (C-157 motion): the messages start as a scattered pile and organize into the sorted
  * inbox. The server draws the pile itself (site.css, from HERO_PILE), so nothing jumps when the script
  * arrives, and the headline (the page's largest paint) never moves.
@@ -56,15 +56,9 @@ export function Hero() {
         <div className="hero-sticky">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <p className="hero-new">
-                <Link href={MCP_PAGE_PATH} className="hero-new-link">
-                  <span className="hero-new-pill">New</span>
-                  <span>{HERO_NEW}</span>
-                  <ArrowRight className="hero-new-arrow size-4" aria-hidden />
-                </Link>
-              </p>
-              {/* SEO finding 11: the tagline is the h1's first line, so the heading names what the product is.
-                  It keeps the paragraph's look: the h1's display face, weight and tracking are reset here. */}
+              {/* SEO finding 11: the tagline is the h1's first line in the markup, so the heading names what the
+                  product is. site.css shows it under the headline, which leads the column. It keeps the
+                  paragraph's look: the h1's display face, weight and tracking are reset here. */}
               <h1 id="hero-title" className="h1">
                 <span className="hero-tag" style={TAGLINE_RESET}>
                   <span className="chan-dots" aria-hidden>
@@ -74,7 +68,9 @@ export function Hero() {
                   </span>
                   {SITE_TAGLINE}
                 </span>{" "}
-                <span className="phrase">Every DM.</span> <span className="phrase">Every comment.</span> <em>One inbox.</em>
+                <span className="hero-title">
+                  <span className="phrase">Every DM.</span> <span className="phrase">Every comment.</span> <em>One inbox.</em>
+                </span>
               </h1>
               <p className="hero-sub">
                 <b>{HERO_AUDIENCE}</b> {HERO_LINE}
@@ -94,6 +90,12 @@ export function Hero() {
                     {fact}
                   </li>
                 ))}
+                <li>
+                  <Check className="size-4" strokeWidth={2.4} aria-hidden />
+                  <Link href={MCP_PAGE_PATH} className="facts-link">
+                    {HERO_NEW} <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </li>
               </ul>
             </div>
 

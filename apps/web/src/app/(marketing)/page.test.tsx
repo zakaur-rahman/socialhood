@@ -89,10 +89,10 @@ describe("the landing page", () => {
     expect(screen.getByText("For small businesses and creators:")).toBeInTheDocument();
     expect(screen.getByText(/AI inbox and automations for Instagram, Facebook, WhatsApp and website chat/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: HERO_SCENE_LABEL })).toBeInTheDocument();
-    // C-168: one "New" link, to the MCP page.
+    // C-168: one link to the MCP page, the last fact in the row.
     const heroNew = within(container.querySelector("section.hero") as HTMLElement).getByRole("link", { name: new RegExp(HERO_NEW) });
     expect(heroNew).toHaveAttribute("href", "/mcp");
-    expect(heroNew).toHaveTextContent(/^New/);
+    expect(heroNew.closest("ul")).toHaveAccessibleName("At a glance");
 
     // C-168: the AI assistant band: its heading, the example chat as one labelled picture, the four
     // points, and the two ways on.

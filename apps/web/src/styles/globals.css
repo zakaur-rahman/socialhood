@@ -144,15 +144,15 @@
   /* The public site (C-155): the owner's paper and night palette, the same in both app themes (the
      public pages have their own look, independent of the member's choice). site.css and the .site
      block below use them; the app never does. */
-  --color-paper: #F6F1E7;
-  --color-paper-deep: #EDE5D6;
+  --color-paper: #F3F2EE;
+  --color-paper-deep: #E9E7E1;
   --color-sheet: #FFFFFF;
   --color-ink: #1E1D1A;
   --color-ink-secondary: #4A473F;
-  --color-ink-tertiary: #5F5B51;       /* C-184: 6.01 on paper, 5.41 on paper-deep, 5.72 on iris-soft (was #686B74, 4.5 near-misses) */
-  --color-rule: #E2DACB;               /* hairlines only: never a control's edge */
-  --color-rule-subtle: #ECE5D8;
-  --color-site-line-control: #85806F;  /* C-157: the edge that identifies a control on paper (WCAG 1.4.11): 3.51 paper, 3.16 paper-deep, 3.95 sheet */
+  --color-ink-tertiary: #5F5B51;       /* C-184: 6.04 on paper, 5.47 on paper-deep, 5.72 on iris-soft (was #686B74, 4.5 near-misses) */
+  --color-rule: #DEDBD4;               /* hairlines only: never a control's edge */
+  --color-rule-subtle: #E8E6E0;
+  --color-site-line-control: #827F78;  /* C-157: the edge that identifies a control on paper (WCAG 1.4.11): 3.57 paper, 3.23 paper-deep, 4.00 sheet */
   --color-night-line-control: #78746A; /* C-157: the same on night: 3.69 night, 3.30 night-raised */
   --color-night: #1C1B18;
   --color-night-raised: #26251F;
@@ -169,7 +169,7 @@
   --color-site-ok-soft: #E3F1E8;
   --color-site-wait: #985200;
   --color-site-wait-soft: #FBEEDC;
-  --color-site-wait-mark: #B06A00;     /* C-184: 3.80 on paper (was #D08A22, 2.62) */
+  --color-site-wait-mark: #B06A00;     /* C-184: 3.82 on paper (was #D08A22, 2.62) */
   --color-instagram-night: #E0559A;    /* C-157: the Instagram mark on night: 4.34 night-raised, 3.79 night-high */
   --color-web-night: #2AA597;          /* C-157: the website-chat mark on night: 4.42 night-high */
   --color-site-stop: #A43535;
