@@ -365,8 +365,9 @@ API refuses to start.
 
 ### Going live with Dodo
 
-Production runs on Dodo's test mode until launch, so anyone can hold a paid plan paid for with a
-test card. Those plans keep working after the switch unless they are reset, because the live Dodo
+**Done:** production runs on Dodo's live mode and Clerk sign-up is public (checked 2026-12-20,
+C-228). The steps stay here for a new environment. Before launch, production ran on Dodo's test
+mode, so anyone could hold a paid plan paid for with a test card. Those plans keep working after the switch unless they are reset, because the live Dodo
 account has never heard of them. Do this once, right after the switch:
 
 1. In `api.env` set `DODO_ENVIRONMENT=live`, the live `DODO_API_KEY` and `DODO_WEBHOOK_SECRET`, and

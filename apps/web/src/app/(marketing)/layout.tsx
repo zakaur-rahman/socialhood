@@ -6,6 +6,7 @@ import Script from "next/script";
 
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
+import { UtmCarry } from "@/components/marketing/UtmCarry";
 import { ThemePin } from "@/components/theme/ThemePin";
 import { UMAMI_DOMAINS, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } from "@/lib/analytics";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/marketing/site";
@@ -33,12 +34,13 @@ export const viewport: Viewport = { themeColor: colorValue("paper") };
  * looks the same whatever theme the visitor chose for the app; <html> is pinned to the light scheme
  * (the root layout's head script on a first load, ThemePin on a client navigation). This replaces
  * the always-dark site of C-127 to C-129. Pages stay server-rendered and static; only the header's
- * account actions and phone menu, and the landing page's scenes, run in the browser.
+ * account actions and phone menu, the landing page's scenes and UtmCarry run in the browser.
  */
 export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
     <div className={`site ${display.variable} flex min-h-dvh flex-col`}>
       <ThemePin />
+      <UtmCarry />
       <a href="#main" className="btn btn-main skip">
         Skip to content
       </a>

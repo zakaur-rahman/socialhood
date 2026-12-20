@@ -95,8 +95,7 @@ function sections(): LegalSection[] {
               <strong>Free</strong> costs nothing and needs no card. <strong>Creator</strong>, <strong>Business</strong> and <strong>Agency</strong> are
               subscriptions, paid monthly or every six months where our pricing page offers it. Until Agency is offered there, contact us if you are
               interested. What each plan includes and costs is shown on our{" "}
-              <Link href="/pricing">pricing page</Link> and in the app. Paid plans aren&apos;t on sale yet; the trial and billing
-              terms below apply once it is.
+              <Link href="/pricing">pricing page</Link> and in the app. The trial and billing terms below apply to paid plans.
             </li>
             <li>
               <strong>Trial.</strong> Monthly Creator starts with a 7-day free trial, once per workspace. A card is needed to start it.
