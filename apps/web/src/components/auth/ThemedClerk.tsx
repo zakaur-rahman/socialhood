@@ -3,6 +3,7 @@
 import { SignIn, SignUp, UserButton } from "@clerk/nextjs";
 
 import { authCardAppearance, clerkAppearanceFor } from "@/lib/clerk-appearance";
+import type { Utm } from "@/lib/marketing/utm";
 import { useTheme } from "@/lib/use-theme";
 import type { Theme } from "@/styles/tokens";
 
@@ -25,10 +26,18 @@ export function ThemedSignIn() {
   return <SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/app" appearance={{ ...authCardAppearance, theme, variables }} />;
 }
 
-export function ThemedSignUp() {
+/** `unsafeMetadata` (C-228): the cleaned campaign tags; Clerk copies them to the new user. */
+export function ThemedSignUp({ unsafeMetadata }: { unsafeMetadata?: Utm }) {
   const { resolved } = useTheme();
   const { theme, variables } = withBase(resolved);
-  return <SignUp signInUrl="/sign-in" fallbackRedirectUrl="/app" appearance={{ ...authCardAppearance, theme, variables }} />;
+  return (
+    <SignUp
+      signInUrl="/sign-in"
+      fallbackRedirectUrl="/app"
+      unsafeMetadata={unsafeMetadata}
+      appearance={{ ...authCardAppearance, theme, variables }}
+    />
+  );
 }
 
 export function ThemedUserButton() {

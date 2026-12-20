@@ -47,7 +47,8 @@ function planState(card: PlanCard | undefined): string {
 const tone = { live: "var(--ok)", waiting: "var(--wait-mark)", yours: "var(--iris)" } as const;
 
 const CLAIMS = [
-  <>that it is a Meta Business Partner, or certified, endorsed or approved by Meta;</>,
+  // C-228: Meta approved the app's permissions (true, said on the site); that isn't a partnership.
+  <>that it is a Meta Business Partner, or certified or endorsed by Meta (Meta approved its app&apos;s permissions, nothing more);</>,
   <>that it is SOC 2, ISO 27001, HIPAA or otherwise certified;</>,
   <>that it has a given number of users, customers or messages, or that it guarantees any uptime;</>,
   <>that it guarantees an account will never be restricted or banned;</>,
@@ -111,9 +112,9 @@ export default async function AiInfoPage() {
           <p className="fact-lead-h">{SITE_DESCRIPTION}</p>
           <p>
             It is a web app (installable from the browser, no app store app). It reads and answers Instagram DMs and comments,
-            WhatsApp messages and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
+            Facebook Page messages and comments, WhatsApp messages and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
             knowledge, handing anything it can&apos;t answer to a person; runs comment-to-DM and DM keyword automations;
-            schedules Instagram posts, carousels, Reels and Stories; analyses comments; and answers questions about the
+            schedules Instagram and Facebook posts, carousels, Reels and Stories; analyses comments; and answers questions about the
             workspace&apos;s own data (Ask {SITE_NAME}, which never sends or changes anything by itself).
           </p>
         </div>

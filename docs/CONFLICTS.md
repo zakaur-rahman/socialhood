@@ -9778,7 +9778,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-192 · Website chat redesign (owner, 2026-11-12)
 
 - **Asked:** the owner tested the widget on a page and said it needs a redesign. The bubble showed a
@@ -9933,7 +9934,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-184 · A warmer public site: sand and charcoal (owner, 2026-11-08; local only so far)
 
 - **Ask:** the owner liked a charcoal, sand and electric blue palette and said to use my best
@@ -10724,3 +10726,33 @@ GR-48 to GR-50, picked by the owner from a look at ootto.ai.
 - **GR-50:** `/mcp/claude` and `/mcp/chatgpt`, built from the same connect guides as `/mcp`
   (connect-ai.ts), so the server address and steps aren't copied. No claim that files upload from
   a chat; importing media from a public link is named.
+
+## C-228: launch guide check, and the docs and copy it showed were stale (2026-12-20)
+
+The owner asked for the launch marketing guide (reports/, not in the repo) to be checked against
+main (49f41a55) and production, and for the true findings to be fixed.
+
+- **Production state, read 2026-12-20:** Clerk sign-up is public (`sign_up.mode` on
+  clerk.amplychat.com/v1/environment), `DODO_ENVIRONMENT=live`, Creator and Business monthly and
+  six-month products set, Agency not set. The open question in C-193 and docs/ops/deploy-vm.md
+  still said test mode and a waitlist; a marketing agent copied that into its guide. Both now
+  say production is live.
+- **Changelog:** it stopped at 2026-11-27. Added Meta's approval (2026-12-17) and the three
+  C-227 features. Live comments are named as Instagram's: Facebook Live comments are refused
+  ("Live comments on Facebook aren't supported yet.", automations validation).
+- **/ai-info:** its claims list told AI assistants not to say "approved by Meta", while the
+  site says Meta approved the app (Trust, glossary). The list now forbids partner, certified or
+  endorsed, and says the approval covers the app's permissions only. "What it is" now names
+  Facebook Pages and Facebook publishing, which it left out.
+- **Not changed, owner's call:** production `IG_HUMAN_AGENT_ENABLED` stays on until the owner's
+  recording is done (C-226); there is no tool or discount code to give a design partner a paid
+  plan; no alert names a knowledge gap (the Knowledge page lists them).
+- **Where a sign-up came from** (asked through the marketing session): the site already counts
+  visits, their UTM tags and Start free clicks in Umami (C-194); nothing linked a campaign to a
+  finished sign-up. Now a Start free click carries the page's `utm_source`, `utm_medium` and
+  `utm_campaign` to the sign-up link (UtmCarry, at click time, nothing stored in the browser), and
+  the sign-up page passes them to Clerk's SignUp as `unsafeMetadata`, which Clerk copies to the new
+  user (email and Google alike); the Clerk dashboard shows them on the user. Values are kept only
+  when they are 1 to 64 of `A-Z a-z 0-9 . _ ~ -`; unsafe metadata is user-writable, so they are a
+  hint, used for nothing else. Limit: the tags live on the landing page's URL, so a visitor who
+  browses to another page first arrives untagged. The privacy page's cookies section says so.
