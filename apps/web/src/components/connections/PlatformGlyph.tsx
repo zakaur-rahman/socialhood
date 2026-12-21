@@ -26,3 +26,12 @@ export const PLATFORM_LOGO_BG: Record<Platform, string> = {
   web: "bg-web",
   youtube: "bg-youtube-logo",
 };
+
+/** The same logo colours as a ring, for an account's avatar or a post's thumbnail (C-230). Instagram takes its logo's pink. */
+export const PLATFORM_LOGO_RING: Record<Platform, string> = {
+  instagram: "ring-instagram-logo-2",
+  whatsapp: "ring-whatsapp-logo",
+  facebook: "ring-facebook-logo",
+  web: "ring-web",
+  youtube: "ring-youtube-logo",
+};
