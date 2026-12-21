@@ -10752,3 +10752,31 @@ the Clerk user (#317), so this entry skips a number.
   and so are the logo, favicon and icon colours.
 - **Not done:** no new colour band (the page already has a night band every two or three
   sections); the headline still runs to three lines on wide screens and phones.
+
+## C-230: Schedule's account marks and Month scrolling; Ask's posts by platform (2026-12-22)
+
+The owner's report, with six accounts connected (Instagram, Facebook, YouTube).
+
+- **Account rings (replaces part of UX-SCR-04 / D-13):** on Schedule, an account's ring and its
+  posts' thumbnail rings take the platform's logo colour (Instagram's pink, Facebook's blue,
+  YouTube's red) instead of an identity colour. There are three identities, so with six accounts
+  the rings repeated and said nothing. The identity gradient still fills an avatar without a
+  picture. A disconnected or unknown account keeps the neutral ring.
+- **Account tooltip:** the toolbar's account toggles show the platform's mark beside the handle,
+  named for screen readers. Accounts on different platforms often share a name.
+- **Month scrolling:** Month fills the shell's frame like Week (RG-14). The weeks share the
+  height and scroll inside the card when they don't fit; the rail scrolls on its own. Before, a
+  long rail scrolled the whole page and the toolbar with it. The List still scrolls with the page.
+- **Header classes:** `pt-4flex-wrap` (a missing space) is `flex-wrap … pt-4` again.
+- **Ask, posts by platform:** `get_posts` and `get_latest_post` took `platform` but only used it
+  for the "Facebook isn't connected" check, so "my latest insta post" returned the newest post of
+  any platform (a Facebook Reel) and the answer called it Instagram. Both now filter by the
+  platform's accounts (YouTube too), and every post in a result names its account and platform,
+  so the answer never has to guess.
+- **Ask, an account by name:** `find_account` takes the platform the member named and looks only
+  at that platform's accounts; "wobbleroom instagram" no longer lists the YouTube channel and the
+  Facebook Page of the same name. A text that starts with "@" is a handle first. The "which one?"
+  question names each account's platform. The analytics tools pass their `platform` too.
+- **Not done:** the analytics tools still total every account when only a platform is named
+  (their services take one account or all); whether the planner sets `platform` from "insta" was
+  not measured with the real model (the eval suite needs it).

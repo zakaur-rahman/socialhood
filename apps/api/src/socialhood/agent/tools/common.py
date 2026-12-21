@@ -318,14 +318,37 @@ def handle(acct: SocialAccount) -> str:
     return acct.display_name or acct.phone_number or acct.platform.capitalize()
 
 
-async def find_account(ctx: ToolContext, account: str | None) -> SocialAccount | None:
+PLATFORM_NAMES = {"instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube"}
+_PLATFORM_WORDS = {
+    "instagram": "instagram",
+    "insta": "instagram",
+    "ig": "instagram",
+    "facebook": "facebook",
+    "fb": "facebook",
+    "facebook page": "facebook",
+    "youtube": "youtube",
+    "yt": "youtube",
+}
+
+
+def platform_of(value: str | None) -> str | None:
+    """The platform a member named ("insta", "FB", "YouTube"), or None."""
+    return _PLATFORM_WORDS.get((value or "").strip().casefold())
+
+
+async def find_account(
+    ctx: ToolContext, account: str | None, platform: str | None = None
+) -> SocialAccount | None:
     """A connected account of the workspace by id, @handle, name or platform ("instagram" when
     there is one Instagram account); None when ``account`` is empty. Anything else is
-    ``not_found``."""
+    ``not_found``. With ``platform``, only that platform's accounts are looked at: several
+    accounts on different platforms often share a name (owner's report, 2026-12-22). A text that
+    starts with “@” is a handle first, a name second."""
     text = (account or "").strip()
     if not text:
         return None
     accounts = await social_accounts.list_all(ctx.session)
+    on = platform_of(platform)
     try:
         wanted = uuid.UUID(text)
     except ValueError:
@@ -334,17 +357,38 @@ async def find_account(ctx: ToolContext, account: str | None) -> SocialAccount |
         matches = [a for a in accounts if a.id == wanted]
     else:
         name = text.lstrip("@").casefold()
-        matches = [
-            a
-            for a in accounts
-            if name in ((a.username or "").casefold(), (a.display_name or "").casefold())
-        ] or [a for a in accounts if a.platform == name]
+        pool = [a for a in accounts if a.platform == on] if on else accounts
+        by_handle = [a for a in pool if (a.username or "").casefold() == name]
+        by_name = [a for a in pool if (a.display_name or "").casefold() == name]
+        matches = (
+            (by_handle if text.startswith("@") else [])
+            or list({a.id: a for a in by_handle + by_name}.values())
+            or [a for a in pool if a.platform == platform_of(name)]
+        )
     if len(matches) == 1:
         return matches[0]
+    where = f"{PLATFORM_NAMES[on]} account" if on else "account"
     if matches:
-        names = ", ".join(handle(a) for a in matches)
-        raise ApiError("conflict", f"Several accounts match “{text}”: {names}. Which one?")
-    raise ApiError("not_found", f"No connected account matches “{text}”.")
+        names = ", ".join(f"{handle(a)} ({platform_name(a)})" for a in matches)
+        raise ApiError("conflict", f"Several {where}s match “{text}”: {names}. Which one?")
+    raise ApiError("not_found", f"No connected {where} matches “{text}”.")
+
+
+def platform_name(acct: SocialAccount) -> str:
+    return PLATFORM_NAMES.get(acct.platform, acct.platform.capitalize())
+
+
+async def account_scope(
+    ctx: ToolContext, acct: SocialAccount | None, platform: str | None
+) -> list[uuid.UUID] | None:
+    """The accounts a question is about: the one account; else every account on the platform the
+    member named (none connected: an empty list, so nothing is found); else None, for all."""
+    if acct is not None:
+        return [acct.id]
+    on = platform_of(platform)
+    if on is None:
+        return None
+    return [a.id for a in await social_accounts.list_all(ctx.session) if a.platform == on]
 
 
 def facebook_asked(*values: str | None) -> bool:
