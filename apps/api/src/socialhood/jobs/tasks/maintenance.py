@@ -32,6 +32,7 @@ log = get_logger(__name__)
 RECEIVED_GRACE = timedelta(seconds=60)
 FAILURE_RATE_ALERT = 0.01  # TR-WH-08: 1% over 5 minutes
 SILENCE_ALERT_MINUTES = 60
+SILENCE_KEPT_S = 7 * 86_400  # as long as wh:instagram:last lives (webhook_intake.py)
 FAILED_WORK_ALERT = 20  # TR-OPS-04: per hour
 STORAGE_ALERT_TOP = 90.0  # the second, louder level after CLOUDINARY_ALERT_PERCENT
 STORAGE_ALERT_KEPT_S = 40 * 86_400  # one alert per level per month
@@ -79,7 +80,7 @@ async def webhook_health(
     redis: Redis, sessionmaker: async_sessionmaker[AsyncSession], now_minute: int | None = None
 ) -> list[str]:
     """TR-WH-08: alert on >1% failed deliveries over 5 minutes, or an hour of silence while
-    Instagram accounts are connected. Returns the alerts raised."""
+    Instagram accounts are connected (once per quiet stretch). Returns the alerts raised."""
     minute = now_minute if now_minute is not None else int(time.time() // 60)
     alerts: list[str] = []
     ok = fail = 0
@@ -100,7 +101,14 @@ async def webhook_health(
                 )
             )
     last = await redis.get("wh:instagram:last")
-    if connected and last is not None and minute - int(last) >= SILENCE_ALERT_MINUTES:
+    # One alert per quiet stretch (keyed by the last webhook's minute), not one every 5 minutes:
+    # with little traffic, hours without a comment or DM are normal and filled the error quota.
+    if (
+        connected
+        and last is not None
+        and minute - int(last) >= SILENCE_ALERT_MINUTES
+        and await redis.set(f"wh:instagram:silence:{int(last)}", 1, nx=True, ex=SILENCE_KEPT_S)
+    ):
         alerts.append(f"no instagram webhook for {minute - int(last)} minutes")
     for alert in alerts:
         log.error("alert", kind="webhook_health", detail=alert)
