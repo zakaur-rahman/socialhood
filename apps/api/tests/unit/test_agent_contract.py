@@ -77,7 +77,7 @@ PA_ROUTES = {
     "cancel_agent_run": ("post", "/v1/w/{wid}/agent/runs/{run_id}/cancel", None),
     "list_agent_threads": ("get", "/v1/w/{wid}/agent/threads", None),
     "get_agent_policy": ("get", "/v1/w/{wid}/agent/policy", None),
-    "update_agent_policy": ("put", "/v1/w/{wid}/agent/policy", "R2"),
+    "update_agent_policy": ("put", "/v1/w/{wid}/agent/policy", None),  # built in C-231
     "list_agent_approvals": ("get", "/v1/w/{wid}/agent/approvals", None),
     "approve_agent_approval": (
         "post",

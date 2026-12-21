@@ -16,16 +16,19 @@ tenancy suite covers it then.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
 from socialhood.agent import orchestrator
+from socialhood.agent.actions import Runtime
 from socialhood.api import ratelimit
-from socialhood.api.v1.ai import pending
 from socialhood.auth.deps import Admin, AnyMember, CanAsk, CanManageSettings, Session
 from socialhood.billing.entitlements import credits_gate
+from socialhood.observability.logging import get_logger
+from socialhood.platforms.deps import deps_from
 from socialhood.realtime.events import commit_and_publish
 from socialhood.schemas.agent import (
     AgentApproval,
@@ -43,6 +46,7 @@ from socialhood.schemas.agent import (
 )
 from socialhood.services import agent_actions, agent_runs
 
+log = get_logger(__name__)
 router = APIRouter(prefix="/v1/w/{wid}", tags=["agent"])
 
 
@@ -152,12 +156,18 @@ async def get_agent_policy(ctx: Admin, session: Session) -> AgentPolicy:
     return out
 
 
-@router.put("/agent/policy", operation_id="update_agent_policy", openapi_extra=pending("R2"))
+@router.put("/agent/policy", operation_id="update_agent_policy")
 async def update_agent_policy(
     body: AgentPolicyUpdate, ctx: CanManageSettings, session: Session
 ) -> AgentPolicy:
-    """R2: replace the policy (owners and admins). 409 for ``autonomous`` until R3."""
-    raise NotImplementedError("R2")
+    """Replace the policy (owners and admins). ``read_only``: Ask only reads and prepares.
+    ``copilot``: Ask can also make the changes an AI app can make over MCP (posts, automations,
+    knowledge, media), and each one waits for a member's approval (C-231). 409 for the modes
+    that run changes by themselves (``supervised``, ``autonomous``): they aren't built."""
+    row = await agent_runs.update_policy(session, body, user_id=ctx.user.id)
+    out = await agent_runs.policy_out(session, row)
+    await session.commit()
+    return out
 
 
 # ---------------------------------------------------------------- approvals (FR-AGT-09, GR-36)
@@ -185,7 +195,7 @@ async def list_agent_approvals(
 
 @router.post("/agent/approvals/{approval_id}/approve", operation_id="approve_agent_approval")
 async def approve_agent_approval(
-    approval_id: uuid.UUID, body: ApprovalApprove, ctx: CanAsk, session: Session
+    approval_id: uuid.UUID, body: ApprovalApprove, ctx: CanAsk, session: Session, request: Request
 ) -> AgentApproval:
     """Run the write as proposed, or with edited ``args``, through the normal service (what the
     screen would do by hand). 403 forbidden when the caller's role couldn't do it by hand; 404
@@ -196,9 +206,29 @@ async def approve_agent_approval(
     await agent_actions.visible_approval(session, ctx, approval_id)
     await agent_actions.expire_due(session, now)
     await session.commit()  # an expiry is kept even when this approval turns out to be one
-    row = await agent_actions.approve(session, ctx, approval_id, body.args, now=now)
+    state = request.app.state
+    after_commit: list[Callable[[], Awaitable[None]]] = []
+    row = await agent_actions.approve(
+        session,
+        ctx,
+        approval_id,
+        body.args,
+        now=now,
+        # C-231: what a change through an MCP tool needs, and leaves to do after the commit.
+        runtime=Runtime(
+            sessionmaker=state.sessionmaker,
+            redis=state.redis,
+            deps=deps_from(state.http, state.settings),
+        ),
+        after_commit=after_commit,
+    )
     [out] = await agent_actions.approvals_out(session, ctx.role, [row])
-    await session.commit()
+    await commit_and_publish(session, state.redis)
+    for step in after_commit:  # a post handed to the publisher, the audit lines
+        try:
+            await step()
+        except Exception:
+            log.exception("agent_approval_after_commit_failed", approval_id=str(approval_id))
     return out
 
 

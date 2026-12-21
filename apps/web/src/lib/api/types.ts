@@ -354,8 +354,10 @@ export type CommentReplyAction = Schemas["CommentReplyAction"];
 export type AutomationDraftAction = Schemas["AutomationDraftAction"];
 export type FlowProposalAction = Schemas["FlowProposalAction"];
 export type SegmentProposalAction = Schemas["SegmentProposalAction"];
+/** C-231: an MCP change from Ask; with `approval_id` it waits for approval, without it a draft was saved. */
+export type ChangeAction = Schemas["ChangeAction"];
 /** GR-36: a write the agent proposed. Nothing is saved until a member approves it. */
-export type ProposalCard = FlowProposalAction | SegmentProposalAction;
+export type ProposalCard = FlowProposalAction | SegmentProposalAction | ChangeAction;
 /** A prepared action (FR-AGT-03): it opens an existing screen pre-filled. */
 export type PreparedCard = Exclude<ActionCard, ProposalCard>;
 export type PreparedKind = PreparedCard["kind"];

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { PLATFORM_LOGO_BG, PlatformGlyph } from "@/components/connections/PlatformGlyph";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import {
@@ -52,6 +53,7 @@ import { accountLabel } from "@/lib/automations/accounts";
 import { isPlanLimitError } from "@/lib/api/errors";
 import { minWidth } from "@/lib/breakpoints";
 import { emptyStates } from "@/lib/copy";
+import { PLATFORM_LABEL } from "@/lib/inbox/format";
 import { toastError } from "@/lib/toast-error";
 import {
   CALENDAR_VIEWS,
@@ -410,8 +412,10 @@ function ScheduleScreen({ fixedNow }: { fixedNow?: Date }) {
   } else {
     main = <WeekView days={range.days} posts={posts} messages={messages} slots={slots} />;
   }
-  // The week grid scrolls inside the frame, so the page is the shell's full-height frame (RG-14).
-  const fillsHeight = view === "week" && !phone;
+  // The week and month grids scroll inside the frame, and the rail beside them scrolls on its own,
+  // so the page is the shell's full-height frame (RG-14; Month too since C-230: a long rail used to
+  // scroll the whole page, toolbar included). The list scrolls with the page.
+  const fillsHeight = view !== "list" && !phone;
 
   return (
     <ScheduleProvider value={context}>
@@ -420,7 +424,7 @@ function ScheduleScreen({ fixedNow }: { fixedNow?: Date }) {
           className={cn("w-full p-4 pt-0 md:p-6 md:pt-0", fillsHeight && "flex min-h-0 flex-1 flex-col")}
           data-shell-fill={fillsHeight ? "" : undefined}
         >
-          <header className={cn(STICKY_PAGE_HEADER, "mb-4 flex pt-4flex-wrap items-start justify-between gap-3")}>
+          <header className={cn(STICKY_PAGE_HEADER, "mb-4 flex flex-wrap items-start justify-between gap-3 pt-4")}>
             <div>
               <h1 ref={heading} tabIndex={-1} className={cn(PAGE_TITLE, "outline-none")}>
                 Schedule
@@ -488,7 +492,17 @@ function ScheduleScreen({ fixedNow }: { fixedNow?: Date }) {
                           <AccountAvatar account={account} accountId={account.id} />
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent>{accountLabel(account)}</TooltipContent>
+                      {/* The platform's mark beside the name (owner, 2026-12-22): two accounts can share a handle. */}
+                      <TooltipContent>
+                        <span
+                          role="img"
+                          aria-label={PLATFORM_LABEL[account.platform]}
+                          className={cn("grid size-4 shrink-0 place-items-center rounded-sm text-on-brand", PLATFORM_LOGO_BG[account.platform])}
+                        >
+                          <PlatformGlyph platform={account.platform} className="size-2.5" />
+                        </span>
+                        {accountLabel(account)}
+                      </TooltipContent>
                     </Tooltip>
                   );
                 })}

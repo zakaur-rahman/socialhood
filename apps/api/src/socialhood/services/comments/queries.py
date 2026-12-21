@@ -282,12 +282,14 @@ async def find_posts(
     end: datetime | None = None,
     media_types: Sequence[str] | None = None,
     account_id: uuid.UUID | None = None,
+    account_ids: Sequence[uuid.UUID] | None = None,
     q: str | None = None,
     limit: int,
 ) -> FoundPosts:
     """Posts published in [start, end), of these media types (stories only when asked for),
-    on one account, whose caption contains ``q``; newest first, and how many match (Ask Social
-    Hood's get_posts, get_latest_post and search_posts, TA.4)."""
+    on one account or on any of ``account_ids`` (an empty list: none), whose caption contains
+    ``q``; newest first, and how many match (Ask Social Hood's get_posts, get_latest_post and
+    search_posts, TA.4)."""
     where: list[ColumnElement[bool]] = []
     if media_types:
         where.append(MediaItem.media_type.in_(list(media_types)))
@@ -299,6 +301,8 @@ async def find_posts(
         where.append(MediaItem.posted_at < end)
     if account_id is not None:
         where.append(MediaItem.social_account_id == account_id)
+    if account_ids is not None:
+        where.append(MediaItem.social_account_id.in_(list(account_ids)))
     if q and q.strip():
         where.append(MediaItem.caption.ilike(f"%{escape_like(q.strip())}%", escape="\\"))
     total = await session.scalar(select(func.count()).select_from(MediaItem).where(*where))

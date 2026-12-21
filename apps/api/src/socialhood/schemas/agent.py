@@ -193,14 +193,28 @@ class SegmentProposalAction(_ProposalCardBase):
     match_count: int  # contacts that match the filter when it was proposed
 
 
-# FR-AGT-03: a prepared action the member completes in the existing screen (the first three), or
-# a proposed write that waits for the member's approval (GR-36, the last two).
+class ChangeAction(_ActionCardBase):
+    """C-231: a change made with one of the MCP tools (agent/mcp_bridge.py). With ``approval_id``
+    it waits for a member's approval, like a proposal, and nothing has changed. Without one it
+    was saved at once (a draft post) and ``route`` opens it."""
+
+    kind: Literal["change"]
+    tool: str  # e.g. create_post
+    title: str = Field(max_length=120)  # what will happen, or what was saved
+    lines: list[str] = Field(max_length=20)  # the details, one line each (accounts, time, text)
+    approval_id: uuid.UUID | None = None
+
+
+# FR-AGT-03: a prepared action the member completes in the existing screen (the first three), a
+# proposed write that waits for the member's approval (GR-36, the next two), or a change through
+# an MCP tool (C-231).
 ActionCard = Annotated[
     ScheduleMessageAction
     | CommentReplyAction
     | AutomationDraftAction
     | FlowProposalAction
-    | SegmentProposalAction,
+    | SegmentProposalAction
+    | ChangeAction,
     Field(discriminator="kind"),
 ]
 
@@ -687,7 +701,7 @@ class AgentPolicyUpdate(RequestModel):
 
 ApprovalListStatus = Literal["pending", "approved", "rejected", "expired", "superseded", "all"]
 ApprovalEventName = Literal["proposed", "approved", "rejected", "expired", "executed", "failed"]
-ApprovalResourceKind = Literal["automation", "segment"]
+ApprovalResourceKind = Literal["automation", "segment", "post", "knowledge", "media"]
 
 
 class ApprovalOutcome(ResponseModel):

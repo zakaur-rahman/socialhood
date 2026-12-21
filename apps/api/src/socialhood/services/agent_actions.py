@@ -31,6 +31,7 @@ that isn't visible is 404, and ``can_decide`` tells the web whether to enable Ap
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -39,7 +40,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from socialhood.agent import actions
-from socialhood.agent.actions import ActionEnv, ActionSpec, Outcome, Summary
+from socialhood.agent.actions import ActionEnv, ActionSpec, Outcome, Runtime, Summary
 from socialhood.agent.planner import current_tools
 from socialhood.agent.registry import ToolContext
 from socialhood.auth.deps import ROLE_RANK, WorkspaceContext
@@ -114,11 +115,26 @@ def _env_of(ctx: ToolContext) -> ActionEnv:
     )
 
 
+def _preview(summary: Summary) -> dict[str, Any]:
+    return {
+        "lines": summary.lines,
+        "match_count": summary.match_count,
+        "step_count": summary.step_count,
+    }
+
+
 async def propose(
-    ctx: ToolContext, spec: ActionSpec[Any], args: BaseModel, *, now: datetime | None = None
+    ctx: ToolContext,
+    spec: ActionSpec[Any],
+    args: BaseModel,
+    *,
+    now: datetime | None = None,
+    summary: Summary | None = None,
 ) -> tuple[AgentApproval, Summary]:
     """File ``args`` as a pending approval for the step that is running (module docstring).
-    Writes nothing to the workspace. Returns the approval and what it says in plain words."""
+    Writes nothing to the workspace. Returns the approval and what it says in plain words.
+    With ``summary`` the caller has already checked the arguments and has the words (C-231: a
+    bridged tool's preview is both), so neither is done again."""
     reason = actions.UNAVAILABLE.get(spec.tool)
     if reason is not None:
         raise ApiError("conflict", reason)
@@ -130,8 +146,9 @@ async def propose(
         )
     env = _env_of(ctx)
     valid = spec.args_model.model_validate(args.model_dump(mode="json"))
-    await spec.check(env, valid)
-    summary = await spec.summarize(env, valid)
+    if summary is None:
+        await spec.check(env, valid)
+        summary = await spec.summarize(env, valid)
     session = ctx.session
     found = await repo.approval_for_key(session, ctx.step_key)
     if found is not None:  # the step ran before: its approval stands
@@ -192,15 +209,7 @@ def _spec_of(row: AgentApproval) -> ActionSpec[Any]:
 
 def _payload(spec: ActionSpec[Any], args: BaseModel, summary: Summary) -> dict[str, Any]:
     """What an approval stores: the exact call, and what it said when it was shown (``preview``)."""
-    return {
-        "tool": spec.tool,
-        "args": args.model_dump(mode="json"),
-        "preview": {
-            "lines": summary.lines,
-            "match_count": summary.match_count,
-            "step_count": summary.step_count,
-        },
-    }
+    return {"tool": spec.tool, "args": args.model_dump(mode="json"), "preview": _preview(summary)}
 
 
 def _outcome_json(outcome: Outcome) -> dict[str, Any]:
@@ -208,7 +217,7 @@ def _outcome_json(outcome: Outcome) -> dict[str, Any]:
         "ok": True,
         "summary": outcome.summary,
         "resource_kind": outcome.resource_kind,
-        "resource_id": str(outcome.resource_id),
+        "resource_id": str(outcome.resource_id) if outcome.resource_id else None,
         "route": outcome.route,
         "error_code": None,
     }
@@ -234,11 +243,14 @@ async def approve(
     edited: dict[str, Any] | None = None,
     *,
     now: datetime | None = None,
+    runtime: Runtime | None = None,
+    after_commit: list[Callable[[], Awaitable[None]]] | None = None,
 ) -> AgentApproval:
     """Run the write as proposed, or with ``edited`` arguments (module docstring). 403 for a role
     that can't do it by hand, 409 when it isn't pending, 422 for edited arguments that don't
     fit. The caller commits, then returns the approval; ``outcome.ok`` false means the service
-    refused it and the approval is still pending."""
+    refused it and the approval is still pending. A bridged change (C-231) needs ``runtime``
+    and leaves in ``after_commit`` the work the caller runs once it has committed."""
     now = now or datetime.now(UTC)
     row = await visible_approval(session, ctx, approval_id, for_update=True)
     spec = _spec_of(row)
@@ -255,7 +267,12 @@ async def approve(
         raise ApiError("validation_error", "Those changes don't fit this proposal.") from error
 
     env = ActionEnv(
-        session=session, workspace_id=ctx.workspace_id, user_id=ctx.user.id, role=ctx.role, now=now
+        session=session,
+        workspace_id=ctx.workspace_id,
+        user_id=ctx.user.id,
+        role=ctx.role,
+        now=now,
+        runtime=runtime,
     )
     run_id = row.run_id
     try:
@@ -299,10 +316,12 @@ async def approve(
         AgentApprovalEventKind.EXECUTED,
         actor_user_id=ctx.user.id,
         resource_kind=outcome.resource_kind,
-        resource_id=str(outcome.resource_id),
+        resource_id=str(outcome.resource_id) if outcome.resource_id else None,
         summary=outcome.summary,
     )
     await session.flush()
+    if after_commit is not None:
+        after_commit.extend(env.after_commit)
     return row
 
 

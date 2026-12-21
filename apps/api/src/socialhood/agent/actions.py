@@ -31,8 +31,9 @@ from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from redis.asyncio import Redis
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from socialhood.agent.tools.automations import TRIGGER_WORDS
 from socialhood.billing.plans import current_plan
@@ -40,6 +41,7 @@ from socialhood.errors import ApiError, FieldError
 from socialhood.models.automations import AutomationStatus
 from socialhood.models.contacts import Tag
 from socialhood.models.identity import Role
+from socialhood.platforms.deps import PlatformDeps
 from socialhood.repositories import social_accounts, workspaces
 from socialhood.schemas.assignment import AssignmentOverview
 from socialhood.schemas.automations import AutomationCreate, AutomationDefinition, TriggerName
@@ -64,6 +66,15 @@ UNAVAILABLE: dict[str, str] = {
 }
 
 
+@dataclass(frozen=True)
+class Runtime:
+    """What a bridged MCP tool needs besides the session (C-231): the app's resources."""
+
+    sessionmaker: async_sessionmaker[AsyncSession]
+    redis: Redis
+    deps: PlatformDeps
+
+
 @dataclass(kw_only=True)
 class ActionEnv:
     """Who the write is for and where: the approver's session, in the workspace's scope."""
@@ -73,6 +84,12 @@ class ActionEnv:
     user_id: uuid.UUID | None
     role: Role
     now: datetime
+    # C-231, a bridged change only: the app's resources, and what its ``execute`` leaves for
+    # the caller: the work to do once the approval has committed, and the tool's last result
+    # (``summarize`` reads it).
+    runtime: Runtime | None = None
+    after_commit: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
+    result: Any = None
 
 
 @dataclass(frozen=True)
@@ -88,8 +105,9 @@ class Summary:
 @dataclass(frozen=True)
 class Outcome:
     summary: str
-    resource_kind: Literal["automation", "segment"]
-    resource_id: uuid.UUID
+    # None: a change with nothing to open (C-231, a paused import).
+    resource_kind: Literal["automation", "segment", "post", "knowledge", "media"] | None
+    resource_id: uuid.UUID | None
     route: str
 
 
@@ -122,7 +140,7 @@ type Execute[A: BaseModel] = Callable[[ActionEnv, A], Awaitable[Outcome]]
 @dataclass(frozen=True, kw_only=True)
 class ActionSpec[A: BaseModel]:
     tool: str  # the proposal tool's name; payload["tool"]
-    key: Literal["flow", "segment"]
+    key: Literal["flow", "segment", "change"]
     noun: str  # for messages: "automation", "segment"
     min_role: Role
     args_model: type[A]
@@ -392,4 +410,10 @@ ACTIONS: dict[str, ActionSpec[Any]] = {spec.tool: spec for spec in (FLOW, SEGMEN
 
 
 def action_for(tool: str) -> ActionSpec[Any] | None:
-    return ACTIONS.get(tool)
+    """The action a proposal tool files: a flow, a segment, or a change through a bridged MCP
+    tool (C-231, agent/mcp_bridge.py)."""
+    if tool in ACTIONS:
+        return ACTIONS[tool]
+    from socialhood.agent import mcp_bridge  # it imports this module
+
+    return mcp_bridge.action(tool) if tool in mcp_bridge.CHANGE_NAMES else None

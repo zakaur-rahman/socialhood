@@ -134,6 +134,20 @@ export function useAgentPolicy(wid: string, enabled = true) {
 }
 
 /**
+ * C-231: owners and admins choose read only or read and write (`copilot`). The body is the whole
+ * policy: the switches and limits as read, with the new mode. Other modes are refused (409).
+ */
+export function useUpdateAgentPolicy(wid: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation<AgentPolicy, Error, Pick<AgentPolicy, "mode" | "permissions" | "limits">>({
+    mutationFn: ({ mode, permissions, limits }) =>
+      unwrap(api.PUT("/v1/w/{wid}/agent/policy", { params: { path: { wid } }, body: { mode, permissions, limits } })),
+    onSuccess: (policy) => queryClient.setQueryData(keys.agentPolicy(wid), policy),
+  });
+}
+
+/**
  * GR-36: the writes the agent proposed, soonest to expire first. Owners and admins get the
  * workspace's, members their own runs'. `status` defaults to the ones still waiting; a run's own
  * cards ask for every status of that run.
@@ -242,6 +256,8 @@ function refreshAfterDecision(queryClient: ReturnType<typeof useQueryClient>, wi
   if (approval.outcome?.ok) {
     void queryClient.invalidateQueries({ queryKey: keys.automationLists(wid) });
     void queryClient.invalidateQueries({ queryKey: keys.contactSegments(wid) });
+    void queryClient.invalidateQueries({ queryKey: keys.scheduledPostLists(wid) });
+    void queryClient.invalidateQueries({ queryKey: keys.knowledgeSources(wid) });
   }
 }
 
