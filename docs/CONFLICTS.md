@@ -10727,32 +10727,28 @@ GR-48 to GR-50, picked by the owner from a look at ootto.ai.
   (connect-ai.ts), so the server address and steps aren't copied. No claim that files upload from
   a chat; importing media from a public link is named.
 
-## C-228: launch guide check, and the docs and copy it showed were stale (2026-12-20)
+## C-229: the landing's hero, feature rows and paper (2026-12-20)
 
-The owner asked for the launch marketing guide (reports/, not in the repo) to be checked against
-main (49f41a55) and production, and for the true findings to be fixed.
+The owner asked for a more modern landing page. A full redesign dealt by the design skill was
+built as a throwaway prototype and not taken; these parts were. C-228 is the campaign tags on
+the Clerk user (#317), so this entry skips a number.
 
-- **Production state, read 2026-12-20:** Clerk sign-up is public (`sign_up.mode` on
-  clerk.amplychat.com/v1/environment), `DODO_ENVIRONMENT=live`, Creator and Business monthly and
-  six-month products set, Agency not set. The open question in C-193 and docs/ops/deploy-vm.md
-  still said test mode and a waitlist; a marketing agent copied that into its guide. Both now
-  say production is live.
-- **Changelog:** it stopped at 2026-11-27. Added Meta's approval (2026-12-17) and the three
-  C-227 features. Live comments are named as Instagram's: Facebook Live comments are refused
-  ("Live comments on Facebook aren't supported yet.", automations validation).
-- **/ai-info:** its claims list told AI assistants not to say "approved by Meta", while the
-  site says Meta approved the app (Trust, glossary). The list now forbids partner, certified or
-  endorsed, and says the approval covers the app's permissions only. "What it is" now names
-  Facebook Pages and Facebook publishing, which it left out.
-- **Not changed, owner's call:** production `IG_HUMAN_AGENT_ENABLED` stays on until the owner's
-  recording is done (C-226); there is no tool or discount code to give a design partner a paid
-  plan; no alert names a knowledge gap (the Knowledge page lists them).
-- **Where a sign-up came from** (asked through the marketing session): the site already counts
-  visits, their UTM tags and Start free clicks in Umami (C-194); nothing linked a campaign to a
-  finished sign-up. Now a Start free click carries the page's `utm_source`, `utm_medium` and
-  `utm_campaign` to the sign-up link (UtmCarry, at click time, nothing stored in the browser), and
-  the sign-up page passes them to Clerk's SignUp as `unsafeMetadata`, which Clerk copies to the new
-  user (email and Google alike); the Clerk dashboard shows them on the user. Values are kept only
-  when they are 1 to 64 of `A-Z a-z 0-9 . _ ~ -`; unsafe metadata is user-writable, so they are a
-  hint, used for nothing else. Limit: the tags live on the landing page's URL, so a visitor who
-  browses to another page first arrives untagged. The privacy page's cookies section says so.
+- **Hero:** the headline leads the copy column, a step larger on a wide screen. The tagline stays
+  first in the h1's markup (SEO finding 11) and shows under the headline at the lede size. The
+  "New" pill is gone: the MCP link (C-168) is the last fact in the row under the calls to action.
+  The pile-to-inbox scene, the pinned frame and the strip are untouched (C-157).
+- **Hero line:** "AI drafts or sends replies from your own prices and FAQs, and hands the rest to
+  you. Turn comments into DMs and schedule posts from the same place." The old line repeated the
+  tagline's four channels and read "business drafts" as one phrase. The sign-in panel shows it too.
+- **Features:** the seven cards are rows (the feature, what it does, what Free includes), under
+  the same three groups (C-157 organize). The Free values are billing/plans.py's: 1 seat, 10
+  posts a month, 1 sequence of 3 steps, the latest 5 posts, no catalogue. "Included" for
+  notifications, analytics and the weekly report: their services check no plan.
+- **Close:** the heading's two lines slide up out of a mask as it scrolls in, only with scroll
+  timelines and without `prefers-reduced-motion`; elsewhere the heading is as it was.
+- **Paper:** the cream gives way to a neutral off-white of the same lightness (paper #F3F2EE,
+  paper-deep #E9E7E1, rule #DEDBD4, rule-subtle #E8E6E0, control line #827F78). Every measured
+  ratio is equal or a little higher (contrast.test.ts passes). Night, ink and iris are unchanged,
+  and so are the logo, favicon and icon colours.
+- **Not done:** no new colour band (the page already has a night band every two or three
+  sections); the headline still runs to three lines on wide screens and phones.
