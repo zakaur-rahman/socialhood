@@ -7,10 +7,12 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from socialhood.agent import mcp_bridge
 from socialhood.agent.registry import CURRENT_RELEASE, DraftResult, Release, registry
 from socialhood.agent.tools import load_tools
 from socialhood.agent.tools.analytics import snapshot_age
 from socialhood.errors import ApiError
+from socialhood.mcp.tools import load_tools as load_mcp_tools
 from socialhood.models.agent import RiskTier
 from socialhood.models.identity import Role
 
@@ -77,11 +79,31 @@ ADMIN = {
 }
 
 
+# C-231: the MCP tools Ask also has (agent/mcp_bridge.py), each with the MCP tool's own role.
+BRIDGED_READ = {b.name for b in mcp_bridge.READS}
+BRIDGED_CHANGE = set(mcp_bridge.CHANGE_NAMES)
+BRIDGED = BRIDGED_READ | BRIDGED_CHANGE
+
+
 def test_every_r1_tool_is_registered_with_its_tier_and_role() -> None:
     tools = load_tools()
     assert tools is registry
-    assert {spec.name for spec in tools} == READ | DRAFT | UNAVAILABLE
+    assert {spec.name for spec in tools} == READ | DRAFT | UNAVAILABLE | BRIDGED
+    assert not BRIDGED & (READ | DRAFT | UNAVAILABLE)
     for spec in tools:
+        assert spec.changes == (spec.name in BRIDGED_CHANGE), spec.name
+        if spec.name in BRIDGED:
+            mcp_tool = load_mcp_tools().get(spec.name)
+            assert mcp_tool is not None
+            assert spec.release == Release.R1
+            assert spec.min_role == mcp_tool.min_role, spec.name
+            assert spec.tier == (RiskTier.DRAFT if spec.changes else RiskTier.READ)
+            # The planner never sees what the bridge sends for it.
+            assert not set(spec.input_model.model_fields) & mcp_bridge.HIDDEN, spec.name
+            assert spec.input_model.model_config.get("extra") == "forbid", spec.name
+            assert spec.label[0].isupper()
+            assert len(spec.description) <= 500
+            continue
         if spec.name in UNAVAILABLE:
             assert spec.release == Release.R2
             assert spec.tier == RiskTier.DRAFT
@@ -101,8 +123,14 @@ def test_members_see_every_tool_but_the_owner_and_admin_ones() -> None:
     load_tools()
     agent = {s.name for s in registry.available(release=CURRENT_RELEASE, role=Role.AGENT)}
     admin = {s.name for s in registry.available(release=CURRENT_RELEASE, role=Role.ADMIN)}
-    assert agent == (READ | DRAFT) - ADMIN
-    assert admin == READ | DRAFT
+    assert agent - BRIDGED == (READ | DRAFT) - ADMIN
+    assert admin == READ | DRAFT | BRIDGED
+    # C-231: of the bridged tools a team member gets only the reads MCP gives every member.
+    assert agent & BRIDGED == {"list_accounts"}
+    read_only = {
+        s.name for s in registry.available(release=CURRENT_RELEASE, role=Role.OWNER, changes=False)
+    }
+    assert read_only == (READ | DRAFT | BRIDGED) - BRIDGED_CHANGE
 
 
 def test_inputs_are_strict_and_lists_are_capped() -> None:

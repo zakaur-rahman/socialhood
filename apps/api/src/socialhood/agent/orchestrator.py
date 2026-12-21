@@ -340,6 +340,7 @@ async def _answer(state: RunState, platform: PlatformDeps, steps: list[AgentStep
             now=clock,
             principal=Principal(user_id=user_id, role=Role(role)),
             run_id=state.run_id,
+            redis=state.redis,
         )
         return await planner.answer(
             state,

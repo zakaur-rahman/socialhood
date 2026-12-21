@@ -1221,6 +1221,7 @@
               "discriminator": {
                 "mapping": {
                   "automation_draft": "#/components/schemas/AutomationDraftAction",
+                  "change": "#/components/schemas/ChangeAction",
                   "flow_proposal": "#/components/schemas/FlowProposalAction",
                   "reply_to_comment": "#/components/schemas/CommentReplyAction",
                   "schedule_message": "#/components/schemas/ScheduleMessageAction",
@@ -1243,6 +1244,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/SegmentProposalAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeAction"
                 }
               ]
             },
@@ -1476,6 +1480,7 @@
               "discriminator": {
                 "mapping": {
                   "automation_draft": "#/components/schemas/AutomationDraftAction",
+                  "change": "#/components/schemas/ChangeAction",
                   "flow_proposal": "#/components/schemas/FlowProposalAction",
                   "reply_to_comment": "#/components/schemas/CommentReplyAction",
                   "schedule_message": "#/components/schemas/ScheduleMessageAction",
@@ -1498,6 +1503,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/SegmentProposalAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeAction"
                 }
               ]
             },
@@ -3339,7 +3347,10 @@
               {
                 "enum": [
                   "automation",
-                  "segment"
+                  "segment",
+                  "post",
+                  "knowledge",
+                  "media"
                 ],
                 "type": "string"
               },
@@ -7465,6 +7476,74 @@
           "default_currency"
         ],
         "title": "CatalogueLimits",
+        "type": "object"
+      },
+      "ChangeAction": {
+        "description": "C-231: a change made with one of the MCP tools (agent/mcp_bridge.py). With ``approval_id``\nit waits for a member's approval, like a proposal, and nothing has changed. Without one it\nwas saved at once (a draft post) and ``route`` opens it.",
+        "properties": {
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "kind": {
+            "const": "change",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Lines",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "route",
+          "kind",
+          "tool",
+          "title",
+          "lines"
+        ],
+        "title": "ChangeAction",
         "type": "object"
       },
       "Checklist": {
@@ -30045,7 +30124,7 @@
         ]
       },
       "put": {
-        "description": "R2: replace the policy (owners and admins). 409 for ``autonomous`` until R3.",
+        "description": "Replace the policy (owners and admins). ``read_only``: Ask only reads and prepares.\n``copilot``: Ask can also make the changes an AI app can make over MCP (posts, automations,\nknowledge, media), and each one waits for a member's approval (C-231). 409 for the modes\nthat run changes by themselves (``supervised``, ``autonomous``): they aren't built.",
         "operationId": "update_agent_policy",
         "parameters": [
           {
@@ -30104,8 +30183,7 @@
         "summary": "Update Agent Policy",
         "tags": [
           "agent"
-        ],
-        "x-pending": "R2"
+        ]
       }
     },
     "/v1/w/{wid}/agent/runs": {
