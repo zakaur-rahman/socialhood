@@ -481,7 +481,7 @@ async def top_posts(ctx: ToolContext, args: TopPostsInput) -> TopPostsResult:
             caveats=[FACEBOOK_NOT_CONNECTED],
         )
     age, rule = snapshot_age(args.at_age)
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     span = period(ctx, args.range, default="the last 30 days")
     assert span is not None
     covered = days(ctx, span)
@@ -608,7 +608,7 @@ class SentimentResult(ToolResult):
 async def _comment_scope(
     ctx: ToolContext, args: ScopeInput
 ) -> tuple[str, Days | None, SocialAccount | None, list[str]]:
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     if args.post_id is not None:
         item = await load_post(ctx.session, args.post_id)
         return f"comments on the {post_label(item, ctx)}", None, acct, []
@@ -1002,7 +1002,7 @@ async def compare_periods(ctx: ToolContext, args: ComparePeriodsInput) -> Compar
             metrics=[],
             caveats=[FACEBOOK_NOT_CONNECTED],
         )
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     view = analytics_view(ctx)
     wanted = tuple(args.metrics) if args.metrics else DEFAULT_COMPARE
     # On the 1st, "this month" has no complete day yet (figures arrive the next morning), so the
@@ -1174,7 +1174,7 @@ async def metric_trend(ctx: ToolContext, args: MetricTrendInput) -> MetricTrendR
             points=[],
             caveats=[FACEBOOK_NOT_CONNECTED],
         )
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     view = analytics_view(ctx)
     asked = days(ctx, _resolved(period(ctx, args.range, default="the last 30 days")))
     closed = account_metrics.closed_span(view, asked.since, asked.until)

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentApproval } from "@/lib/api/types";
 import { json, problem, renderWithApi, type Call } from "@/test/api";
-import { approval, flowProposalCard, segmentProposalCard } from "@/test/agent";
+import { approval, changeApproval, changeCard, flowProposalCard, segmentProposalCard } from "@/test/agent";
 
 import { ActionCardView } from "./ActionCardView";
 
@@ -179,5 +179,62 @@ describe("A proposed segment", () => {
   it("one person is not 'people'", () => {
     show(segmentProposalCard({ match_count: 1 }), approval({ id: "ap2" }));
     expect(screen.getByTestId("proposal-count")).toHaveTextContent("1 person matches");
+  });
+});
+
+describe("A change through an MCP tool (C-231)", () => {
+  it("waiting: the title, the lines, Approve and Reject, and no Edit", async () => {
+    show(changeCard(), changeApproval());
+    const card = screen.getByRole("region", { name: "Proposed change" });
+    expect(within(card).getByRole("heading", { name: "Schedule a post on @maple.bakery" })).toBeInTheDocument();
+    expect(within(card).getByRole("list", { name: "What will happen" })).toHaveTextContent("Goes out Wed 30 Sep");
+    expect(within(card).getByText("Nothing changes until you approve it.")).toBeInTheDocument();
+    expect(await within(card).findByRole("button", { name: /Approve/ })).toBeEnabled();
+    expect(within(card).getByRole("button", { name: /Reject/ })).toBeEnabled();
+    expect(within(card).queryByRole("button", { name: /Edit/ })).toBeNull();
+  });
+
+  it("approved, it opens the post it made", async () => {
+    const pending = changeApproval();
+    show(changeCard(), pending, {
+      approved: {
+        ...pending,
+        status: "approved",
+        can_decide: false,
+        outcome: {
+          ok: true,
+          summary: "Scheduled the post for Wed 30 Sep, 10:00 AM.",
+          resource_kind: "post",
+          resource_id: "sp1",
+          route: "schedule/sp1",
+          error_code: null,
+        },
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /Approve/ }));
+    expect(await screen.findByTestId("approval-result")).toHaveTextContent("Scheduled the post");
+    await userEvent.click(screen.getByRole("button", { name: "Open the post" }));
+    expect(nav.push).toHaveBeenCalledWith("/w/maple/schedule/sp1");
+  });
+
+  it("saved at once (a draft): shows it done, with its link and no controls", () => {
+    const { handlers } = server(changeApproval());
+    const { calls } = renderWithApi(
+      <ActionCardView
+        card={changeCard({ approval_id: null, title: "Saved a draft post", route: "schedule/sp2" })}
+        wid="w1"
+        runId="r1"
+        slug="maple"
+        timeZone="Asia/Kolkata"
+        now={now}
+      />,
+      { handlers },
+    );
+    const card = screen.getByRole("region", { name: "Change" });
+    expect(within(card).getByRole("list", { name: "What changed" })).toHaveTextContent("Fresh croissants");
+    expect(within(card).getByText("Done")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Open" })).toHaveAttribute("href", "/w/maple/schedule/sp2");
+    expect(within(card).queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(calls.filter((call) => call.path.endsWith("/agent/approvals"))).toHaveLength(0);
   });
 });

@@ -223,12 +223,19 @@ async def execute(
                 result = await spec.handler(ctx, args)
             if not isinstance(result, spec.result_model) or not isinstance(result, ToolResult):
                 raise TypeError(f"{spec.name} returned {type(result).__name__}")
-            await (
-                ctx.session.commit()
-            )  # ends the read transaction; a proposal's approval row is saved
+            # Ends the read transaction; a proposal's approval row is saved, and so is what a
+            # bridged change did at once (C-231), with its realtime events.
+            await commit_and_publish(ctx.session, state.redis)
+            hooks, ctx.after_commit = ctx.after_commit, []
+            for hook in hooks:  # a post handed to the publisher, the audit lines
+                try:
+                    await hook()
+                except Exception:
+                    log.exception("agent_after_commit_failed", tool=spec.name)
             break
         except Exception as error:
             await ctx.session.rollback()
+            ctx.after_commit.clear()
             if attempt < TOOL_ATTEMPTS and _transient(error):
                 attempt += 1
                 continue

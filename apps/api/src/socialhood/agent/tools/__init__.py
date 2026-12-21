@@ -14,6 +14,8 @@ Rules for every tool:
   nothing either (FR-AGT-02, FR-AGT-03). The proposal tools (proposals.py, GR-36) are drafts too:
   they file a pending approval through the action gateway and save nothing until a member
   approves it. Direct write tools are R2 and go through agent/gateway.py.
+- The MCP tools Ask can also use (C-231) are registered by agent/mcp_bridge.py, not here: Ask
+  runs the MCP handlers themselves, and a change waits for a member's approval.
 - The principal's role bounds each tool (``min_role``): automations, knowledge and publishing
   tools are for owners and admins, as in the UI.
 """
@@ -45,4 +47,8 @@ def load_tools() -> ToolRegistry:
     """Import every tool module (each registers its tools once) and return the registry."""
     for module in TOOL_MODULES:
         import_module(module)
+    if "create_post" not in registry:  # once: the MCP tools Ask can also use (C-231)
+        from socialhood.agent import mcp_bridge
+
+        mcp_bridge.register(registry)
     return registry

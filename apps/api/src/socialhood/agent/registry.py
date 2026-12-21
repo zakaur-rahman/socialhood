@@ -17,13 +17,14 @@ import inspect
 import re
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from socialhood.auth.deps import ROLE_RANK
@@ -84,6 +85,10 @@ class ToolContext:
     # files its approval against it; both are None outside an executed step.
     step_id: uuid.UUID | None = None
     step_key: str | None = None  # the step's idempotency key, "{run_id}:{ordinal}"
+    # C-231, for the bridged MCP tools (agent/mcp_bridge.py): Valkey (their limits), and work
+    # for after the step's commit (handing a post to the publisher), which the executor runs.
+    redis: Redis | None = None
+    after_commit: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------- what a tool returns
@@ -137,6 +142,9 @@ class ToolSpec[I: BaseModel, R: ToolResult]:
     min_role: Role = Role.AGENT
     # R2: what the account must support (TR-PL-11), checked by the gateway.
     platform_capability: Capability | None = None
+    # C-231: a bridged MCP tool that changes the workspace. Offered only where the workspace
+    # lets Ask make changes (``available(changes=…)``); its handler checks that again.
+    changes: bool = False
     handler: ToolHandler[I, R]
 
 
@@ -193,15 +201,17 @@ class ToolRegistry:
         return self._tools.get(name)
 
     def available(
-        self, *, release: Release = CURRENT_RELEASE, role: Role | None = None
+        self, *, release: Release = CURRENT_RELEASE, role: Role | None = None, changes: bool = True
     ) -> list[ToolSpec[Any, Any]]:
-        """Tools shipped by ``release`` (and, with ``role``, that the role may use), by name."""
+        """Tools shipped by ``release`` (and, with ``role``, that the role may use), by name;
+        without ``changes``, none of the tools that change the workspace (C-231)."""
         shipped = RELEASE_ORDER[: RELEASE_ORDER.index(release) + 1]
         return [
             spec
             for _, spec in sorted(self._tools.items())
             if spec.release in shipped
             and (role is None or ROLE_RANK[role] >= ROLE_RANK[spec.min_role])
+            and (changes or not spec.changes)
         ]
 
     def __contains__(self, name: object) -> bool:

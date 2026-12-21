@@ -7,7 +7,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { SettingsCard } from "@/components/settings/SettingsCard";
 import { SettingsFrame, SettingsPageHeader } from "@/components/settings/SettingsPageHeader";
@@ -21,10 +22,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { creditsText, MODE_LABEL } from "@/lib/agent/format";
 import { askHref } from "@/lib/agent/routes";
-import { useAgentPolicy, useAgentRun, useAgentRunHistory, useBilling, usageMeter } from "@/lib/api/queries";
-import type { AgentPermissions, AgentRun, AgentRunStatus } from "@/lib/api/types";
+import {
+  useAgentPolicy,
+  useAgentRun,
+  useAgentRunHistory,
+  useBilling,
+  usageMeter,
+  useUpdateAgentPolicy,
+} from "@/lib/api/queries";
+import type { AgentPermissions, AgentPolicy, AgentRun, AgentRunStatus } from "@/lib/api/types";
 import { shortDate } from "@/lib/copy";
 import { relativeTime } from "@/lib/time";
+import { toastError } from "@/lib/toast-error";
 import { formatDayTime } from "@/lib/tz";
 import { useNow } from "@/lib/use-browser-state";
 import { useCurrentWorkspace } from "@/lib/workspace";
@@ -45,6 +54,9 @@ const CAPABILITIES: Record<keyof AgentPermissions, string> = {
 
 /** D-08: what the assistant may do, in one sentence (the six permission tiles it replaces). */
 export function capabilitySentence(mode: string, permissions: AgentPermissions): string {
+  if (mode === "copilot") {
+    return "Ask Amplychat reads your workspace to answer. It can also schedule, publish and cancel posts, create automations and switch them on or off, add knowledge and import media. Every change waits for a member's approval first.";
+  }
   const on = (Object.keys(CAPABILITIES) as (keyof AgentPermissions)[]).filter((key) => permissions[key]);
   if (mode === "read_only" || on.length === 0) {
     return "Ask Amplychat reads your posts, comments, conversations, automations and knowledge to answer. It can prepare a message, reply or automation for someone to finish, but it doesn't send, schedule or change anything itself.";
@@ -67,8 +79,8 @@ export const RUN_FILTERS: readonly { value: string; label: string; statuses: rea
 ];
 
 /**
- * Settings → Agent (agent-architecture.html §12, C-066): what Ask Amplychat may do (read only
- * in this release, every write capability off and locked) and the run history, where owners and
+ * Settings → Agent (agent-architecture.html §12, C-066): what Ask Amplychat may do (C-231: read
+ * only, or read and write with every change approved first) and the run history, where owners and
  * admins search, filter and open any run's trace (FR-AGT-07).
  */
 export function AgentSettingsPage() {
@@ -129,13 +141,15 @@ function CreditsStat() {
 function PolicyCard() {
   const workspace = useCurrentWorkspace();
   const policy = useAgentPolicy(workspace.id);
+  const update = useUpdateAgentPolicy(workspace.id);
+  const hintId = useId();
   const mode = policy.data?.mode;
   return (
     <SettingsCard
       id="agent-mode"
       icon={<ShieldCheck />}
       title="Capabilities and permissions"
-      description="What Ask Amplychat can do on its own."
+      description="What Ask Amplychat may do in this workspace."
       aside={
         mode ? (
           <Badge tone="success" size="md">
@@ -158,7 +172,33 @@ function PolicyCard() {
       ) : policy.isError ? (
         <ErrorState error={policy.error} onRetry={() => void policy.refetch()} />
       ) : (
-        <p className="text-sm">{capabilitySentence(policy.data.mode, policy.data.permissions)}</p>
+        <div className="space-y-3">
+          {/* Only owners and admins reach this page (AgentSettingsPage), and only they may change the mode. */}
+          <ToggleGroup
+            size="xl"
+            value={update.isPending ? update.variables.mode : policy.data.mode}
+            onValueChange={(next) => {
+              if (next === policy.data.mode || update.isPending) return;
+              const { permissions, limits } = policy.data;
+              update.mutate(
+                { mode: next as AgentPolicy["mode"], permissions, limits },
+                {
+                  onSuccess: (saved) => toast.success(`Ask Amplychat: ${MODE_LABEL[saved.mode].toLowerCase()}`),
+                  onError: (error) => toastError(error),
+                },
+              );
+            }}
+            aria-label="What Ask Amplychat may do"
+            aria-describedby={hintId}
+            className="w-full sm:w-auto"
+          >
+            <ToggleGroupItem value="read_only">{MODE_LABEL.read_only}</ToggleGroupItem>
+            <ToggleGroupItem value="copilot">{MODE_LABEL.copilot}</ToggleGroupItem>
+          </ToggleGroup>
+          <p id={hintId} className="text-sm">
+            {capabilitySentence(policy.data.mode, policy.data.permissions)}
+          </p>
+        </div>
       )}
     </SettingsCard>
   );

@@ -338,7 +338,10 @@ export interface paths {
         get: operations["get_agent_policy"];
         /**
          * Update Agent Policy
-         * @description R2: replace the policy (owners and admins). 409 for ``autonomous`` until R3.
+         * @description Replace the policy (owners and admins). ``read_only``: Ask only reads and prepares.
+         *     ``copilot``: Ask can also make the changes an AI app can make over MCP (posts, automations,
+         *     knowledge, media), and each one waits for a member's approval (C-231). 409 for the modes
+         *     that run changes by themselves (``supervised``, ``autonomous``): they aren't built.
          */
         put: operations["update_agent_policy"];
         post?: never;
@@ -5693,7 +5696,7 @@ export interface components {
          */
         AgentRun: {
             /** Action Cards */
-            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"])[];
+            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"] | components["schemas"]["ChangeAction"])[];
             /** Answer */
             answer?: string | null;
             /** Answer Refs */
@@ -5762,7 +5765,7 @@ export interface components {
          */
         AgentRunDetail: {
             /** Action Cards */
-            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"])[];
+            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"] | components["schemas"]["ChangeAction"])[];
             /** Answer */
             answer?: string | null;
             /** Answer Refs */
@@ -6378,7 +6381,7 @@ export interface components {
             /** Resource Id */
             resource_id?: string | null;
             /** Resource Kind */
-            resource_kind?: ("automation" | "segment") | null;
+            resource_kind?: ("automation" | "segment" | "post" | "knowledge" | "media") | null;
             /** Route */
             route?: string | null;
             /** Summary */
@@ -7804,6 +7807,33 @@ export interface components {
             import_row_cap: number;
             /** Product Cap */
             product_cap: number;
+        };
+        /**
+         * ChangeAction
+         * @description C-231: a change made with one of the MCP tools (agent/mcp_bridge.py). With ``approval_id``
+         *     it waits for a member's approval, like a proposal, and nothing has changed. Without one it
+         *     was saved at once (a draft post) and ``route`` opens it.
+         */
+        ChangeAction: {
+            /** Approval Id */
+            approval_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change";
+            /** Label */
+            label: string;
+            /** Lines */
+            lines: string[];
+            /** Note */
+            note?: string | null;
+            /** Route */
+            route: string;
+            /** Title */
+            title: string;
+            /** Tool */
+            tool: string;
         };
         /** Checklist */
         Checklist: {

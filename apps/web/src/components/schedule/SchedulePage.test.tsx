@@ -535,6 +535,10 @@ describe("Schedule page: filters and layers (FR-PUB-08)", () => {
     await card("p-linen");
     expect(screen.getByRole("link", { name: /^Lookbook/ })).toBeInTheDocument();
 
+    // The account's tooltip names its platform beside the handle (C-230).
+    await user.hover(screen.getByRole("button", { name: "@maple.cakes", pressed: true }));
+    expect((await screen.findAllByRole("img", { name: "Instagram" })).length).toBeGreaterThan(0);
+
     await user.click(screen.getByRole("button", { name: "@maple.cakes", pressed: true }));
     expect(screen.queryByRole("link", { name: /^Lookbook/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "@maple.cakes", pressed: false })).toBeInTheDocument();

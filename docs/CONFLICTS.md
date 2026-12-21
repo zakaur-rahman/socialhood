@@ -10752,3 +10752,74 @@ the Clerk user (#317), so this entry skips a number.
   and so are the logo, favicon and icon colours.
 - **Not done:** no new colour band (the page already has a night band every two or three
   sections); the headline still runs to three lines on wide screens and phones.
+
+## C-230: Schedule's account marks and Month scrolling; Ask's posts by platform (2026-12-22)
+
+The owner's report, with six accounts connected (Instagram, Facebook, YouTube).
+
+- **Account rings (replaces part of UX-SCR-04 / D-13):** on Schedule, an account's ring and its
+  posts' thumbnail rings take the platform's logo colour (Instagram's pink, Facebook's blue,
+  YouTube's red) instead of an identity colour. There are three identities, so with six accounts
+  the rings repeated and said nothing. The identity gradient still fills an avatar without a
+  picture. A disconnected or unknown account keeps the neutral ring.
+- **Account tooltip:** the toolbar's account toggles show the platform's mark beside the handle,
+  named for screen readers. Accounts on different platforms often share a name.
+- **Month scrolling:** Month fills the shell's frame like Week (RG-14). The weeks share the
+  height and scroll inside the card when they don't fit; the rail scrolls on its own. Before, a
+  long rail scrolled the whole page and the toolbar with it. The List still scrolls with the page.
+- **Header classes:** `pt-4flex-wrap` (a missing space) is `flex-wrap … pt-4` again.
+- **Ask, posts by platform:** `get_posts` and `get_latest_post` took `platform` but only used it
+  for the "Facebook isn't connected" check, so "my latest insta post" returned the newest post of
+  any platform (a Facebook Reel) and the answer called it Instagram. Both now filter by the
+  platform's accounts (YouTube too), and every post in a result names its account and platform,
+  so the answer never has to guess.
+- **Ask, an account by name:** `find_account` takes the platform the member named and looks only
+  at that platform's accounts; "wobbleroom instagram" no longer lists the YouTube channel and the
+  Facebook Page of the same name. A text that starts with "@" is a handle first. The "which one?"
+  question names each account's platform. The analytics tools pass their `platform` too.
+- **Not done:** the analytics tools still total every account when only a platform is named
+  (their services take one account or all); whether the planner sets `platform` from "insta" was
+  not measured with the real model (the eval suite needs it).
+
+## C-231: Ask Amplychat can make changes, through the MCP tools (2026-12-22)
+
+The owner: "Ask Amplychat can do all what Claude can do with MCP", and the workspace chooses
+read or write. This replaces FR-AGT-02's "no R1 tool changes anything" and the plan to write
+Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/ask-actions/01-design.md.
+
+- **One write path.** Ask doesn't get a second copy of any action. agent/mcp_bridge.py registers
+  each bridged MCP tool as an Ask tool whose handler runs the MCP handler in-process for the
+  member who asked. Bridged: the reads Ask had no twin for (list_accounts, list_media,
+  get_scheduled_post, get_best_times, get_media_upload) and the changes (create_post,
+  update_post, cancel_post, create_automation, update_automation, activate_automation,
+  pause_automation, add_knowledge, import_media_from_url, prepare_youtube_upload,
+  get_youtube_upload_status). Not bridged: ask_amplychat and get_ask_answer (Ask itself),
+  start_media_upload and finish_media_upload (an AI app's file upload; Ask has no attachments),
+  draft_reply (Ask has prepare_comment_reply).
+- **The switch.** `PUT /agent/policy` works for owners and admins. `read_only` is as before.
+  `copilot` is shown as "Read and write". `supervised` and `autonomous` are refused (409): no
+  mode runs a change by itself. New and existing workspaces stay read only until someone
+  switches. The plan caps it like AI connections (mcp.calls.plan_cap).
+- **Every change waits for Approve.** MCP's preview is Ask's approval card: the tool is called
+  without `confirmed`, the preview is stored as a pending approval (24 hours, like flows and
+  segments), and approving calls the tool again for a fresh preview and then with
+  `confirmed: true` and that preview's token. The member's click is the agreement MCP asks an AI
+  app to collect.
+- **What is done at once:** only what MCP does at once, saving or editing a draft post. The
+  owner asked for the same behaviour as MCP; a draft publishes nothing.
+- **Tier.** The bridged change tools are registered as draft-tier with `changes=True` rather than
+  as R2 write tiers: gateway.py's decision table isn't wired into the executor, and moving
+  CURRENT_RELEASE to R2 would also offer propose_broadcast. `changes` keeps them out of the
+  model's tool list in a read-only workspace, and the handler checks the mode again.
+- **Gates in code:** the mode (tool list, handler, and again when approving, so switching back
+  to read only stops pending changes), the MCP tool's `min_role` when proposing and when
+  approving, the MCP handlers' own plan limits and daily post cap. MCP's scopes, per-connection
+  rate limits and daily call cap don't apply: the member is signed in, and Ask has its own
+  credits and run caps.
+- **Audit and notifications** are MCP's own, naming Ask: "Asha via Ask Amplychat" in the audit
+  log, "Ask Amplychat scheduled a reel for …" to owners and admins.
+- **Prompt agent.v6:** the rule about changes is a placeholder filled by the mode. Read only is
+  agent.v5's wording unchanged.
+- **Not done:** sending replies to customers (MCP can't either); file upload in Ask; the
+  `permissions` switches and `limits` of the policy are stored but nothing reads them; whether
+  Kimi K2.5 uses the change tools well was not measured (the eval suite needs the real model).

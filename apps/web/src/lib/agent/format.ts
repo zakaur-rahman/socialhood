@@ -55,7 +55,7 @@ export const STEP_STATUS_LABEL: Record<AgentStepStatus, string> = {
 
 export const MODE_LABEL: Record<AgentMode, string> = {
   read_only: "Read only",
-  copilot: "Copilot",
+  copilot: "Read and write",
   supervised: "Supervised",
   autonomous: "Autonomous",
 };

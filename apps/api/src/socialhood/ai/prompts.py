@@ -31,7 +31,9 @@ CURRENT = {
     # comparisons, and, with visuals on, a line that a visual shows the figures. agent.v4
     # (GR-36): flows and segments may be proposed for approval; a proposal is never "done".
     # agent.v5 (C-224): which tool for which question, and no derived numbers, for Kimi K2.5.
-    "agent": 5,
+    # agent.v6 (C-231): the rule about changes is a placeholder, filled by the workspace's mode
+    # (read only: as v5; read and write: the change tools and their approval cards).
+    "agent": 6,
     # summary.v2: a concrete next step from the conversation and the knowledge the latest draft
     # used; polish.v1: the composer's AI Polish (C-063).
     "polish": 1,

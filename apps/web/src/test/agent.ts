@@ -14,6 +14,7 @@ import type {
   AgentStepProgress,
   AgentThread,
   AutomationDraftAction,
+  ChangeAction,
   CommentReplyAction,
   FlowProposalAction,
   MetricComparisonVisual,
@@ -197,6 +198,37 @@ export function segmentProposalCard(overrides: Partial<SegmentProposalAction> = 
     match_count: 12,
     ...overrides,
   };
+}
+
+/** C-231: a change through an MCP tool, waiting for approval (no approval_id: saved at once). */
+export function changeCard(overrides: Partial<ChangeAction> = {}): ChangeAction {
+  return {
+    kind: "change",
+    label: "Open",
+    route: "schedule",
+    note: null,
+    tool: "create_post",
+    approval_id: "ap3",
+    title: "Schedule a post on @maple.bakery",
+    lines: ["Instagram feed post on @maple.bakery", "Goes out Wed 30 Sep, 10:00 AM", "Caption: “Fresh croissants”"],
+    ...overrides,
+  };
+}
+
+/** The approval behind a change card: an MCP tool's arguments, no counts. */
+export function changeApproval(overrides: Partial<AgentApproval> = {}): AgentApproval {
+  return approval({
+    id: "ap3",
+    tool: "create_post",
+    label: "Scheduling a post for your approval",
+    tier: "low",
+    summary: "Schedule a post on @maple.bakery",
+    payload: { tool: "create_post", args: { arguments: { caption: "Fresh croissants" } } },
+    lines: changeCard().lines,
+    match_count: null,
+    step_count: null,
+    ...overrides,
+  });
 }
 
 /** The approval behind a proposal card: waiting, and the caller may decide it. */

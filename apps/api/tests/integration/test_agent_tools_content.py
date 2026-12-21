@@ -24,6 +24,7 @@ from socialhood.settings import Settings
 from tests.support.agent_tools import Shop, make_shop, tool_platform
 from tests.support.analytics import make_comment_analysis
 from tests.support.automations import make_comment
+from tests.support.inbox import make_account
 from tests.support.post_metrics import make_instagram_account, make_post, make_windows
 
 
@@ -298,7 +299,10 @@ async def test_get_posts_latest_post_and_search(shop: Shop, feed: Feed) -> None:
     latest = await shop.call("get_latest_post", {"account": "@maple.bakery"})
     assert latest.post is not None
     assert latest.post.id == feed.reel
-    assert latest.summary == f"Your latest post is the {feed.reel_label}, published 26 hours ago"
+    assert latest.summary == (
+        f"Your latest Instagram post is the {feed.reel_label}, published 26 hours ago"
+    )
+    assert (latest.post.account, latest.post.platform) == ("@maple.bakery", "Instagram")
     assert latest.refs[0].id == feed.reel
     feed_posts = await shop.call("get_latest_post", {"format": "feed"})
     assert feed_posts.post is not None
@@ -316,7 +320,55 @@ async def test_get_posts_latest_post_and_search(shop: Shop, feed: Feed) -> None:
 async def test_no_posts_yet_is_said_not_guessed(shop: Shop) -> None:
     latest = await shop.call("get_latest_post", {})
     assert latest.post is None
-    assert latest.caveats == ["No posts have synced from Instagram yet."]
+    assert latest.caveats == ["No posts have synced from your accounts yet."]
+
+
+async def test_posts_by_platform_and_a_name_two_platforms_share(shop: Shop, feed: Feed) -> None:
+    """Owner's report (2026-12-22): “my latest insta post” answered with a Facebook Reel, and a
+    name that accounts on several platforms share listed them all."""
+    page = await make_account(shop.engine, shop.wid, platform="facebook", username="maple.page")
+    await shop.execute("UPDATE social_accounts SET display_name = 'Maple Bakery'")
+    on_page = await make_post(
+        shop.engine,
+        workspace_id=shop.wid,
+        account_id=page,
+        posted_at=datetime.now(UTC) - timedelta(minutes=5),
+        media_type="reel",
+        caption="On the Page",
+    )
+
+    newest = await shop.call("get_latest_post", {})
+    assert newest.post is not None
+    assert (newest.post.id, newest.post.platform) == (on_page, "Facebook")
+    assert newest.summary.startswith("Your latest Facebook post is the Reel of ")
+    insta = await shop.call("get_latest_post", {"platform": "instagram"})
+    assert insta.post is not None
+    assert (insta.post.id, insta.post.account) == (feed.reel, "@maple.bakery")
+    assert (await shop.call("get_posts", {"platform": "instagram"})).total == 3
+    only_page = await shop.call("get_posts", {"platform": "facebook"})
+    assert ([p.id for p in only_page.items], only_page.summary) == (
+        [on_page],
+        "Found 1 post on Facebook",
+    )
+    none = await shop.call("get_latest_post", {"platform": "youtube"})
+    assert (none.post, none.summary) == (None, "No YouTube posts found")
+
+    both = await refused(shop, "get_latest_post", {"account": "Maple Bakery"})
+    assert (both.code, both.detail) == (
+        "conflict",
+        "Several accounts match “Maple Bakery”: @maple.bakery (Instagram), "
+        "@maple.page (Facebook). Which one?",
+    )
+    named = await shop.call("get_latest_post", {"account": "Maple Bakery", "platform": "instagram"})
+    assert named.post is not None
+    assert named.post.id == feed.reel
+    wrong = await refused(
+        shop, "get_latest_post", {"account": "@maple.page", "platform": "instagram"}
+    )
+    assert (wrong.code, wrong.detail) == (
+        "not_found",
+        "No connected Instagram account matches “@maple.page”.",
+    )
 
 
 # ---------------------------------------------------------------- analytics

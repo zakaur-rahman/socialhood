@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAgentHandoff, useAgentHandoff } from "@/lib/agent/handoff";
 import { resetInboxStore, useInboxStore } from "@/lib/inbox/store";
 import { renderWithApi } from "@/test/api";
-import { draftCard, replyCard, scheduleCard } from "@/test/agent";
+import { changeCard, draftCard, replyCard, scheduleCard } from "@/test/agent";
 
 import { ActionCardView } from "./ActionCardView";
 
@@ -87,5 +87,34 @@ describe("Action cards (FR-AGT-03): one light row with Open", () => {
   it("is a 40 px target on phones", () => {
     const { section } = show(replyCard());
     expect(within(section).getByRole("button", { name: /^Open/ })).toHaveClass("h-8", "pointer-coarse:min-h-10");
+  });
+});
+
+describe("A change saved at once (C-231)", () => {
+  it("shows what changed as done, with a link to it that closes the panel", async () => {
+    const onOpen = vi.fn();
+    renderWithApi(
+      <ActionCardView
+        card={changeCard({ approval_id: null, title: "Saved a draft post", route: "schedule/sp2" })}
+        slug="maple"
+        timeZone="Asia/Kolkata"
+        now={now}
+        onOpen={onOpen}
+      />,
+    );
+    const section = screen.getByRole("region", { name: "Change" });
+    expect(within(section).getByRole("heading", { name: "Saved a draft post" })).toBeInTheDocument();
+    expect(within(section).getByText("Done")).toBeInTheDocument();
+    const link = within(section).getByRole("link", { name: "Open" });
+    expect(link).toHaveAttribute("href", "/w/maple/schedule/sp2");
+    await userEvent.click(link);
+    expect(onOpen).toHaveBeenCalled();
+  });
+
+  it("an unsafe route gives no link", () => {
+    renderWithApi(
+      <ActionCardView card={changeCard({ approval_id: null, route: "https://evil.example" })} slug="maple" timeZone="Asia/Kolkata" now={now} />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
