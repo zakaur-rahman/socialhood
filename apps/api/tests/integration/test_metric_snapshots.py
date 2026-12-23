@@ -1,8 +1,8 @@
 """T6.5 (FR-ANL-01): the snapshot jobs' work, against a respx Graph shaped like Meta's documented
 responses and against the sandbox, with the clock moved by time-machine.
 
-Done when: each window is captured once per post (1 h and 6 h with the live counts only, insights
-from 24 h, the 72 h run marking the earlier ones final), and one account row is written per day in
+Done when: each window is captured once per post (the live counts and the insights, the 72 h run
+marking the earlier ones final), and one account row is written per day in
 the workspace time zone. Both are idempotent and safe to re-run.
 """
 
@@ -201,9 +201,11 @@ async def test_each_window_is_captured_once_through_a_posts_life(
 
     stored = {s["window"]: s for s in await snapshots(engine, post)}
     assert list(stored) == ["1h", "6h", "12h", "24h", "72h", "7d", "30d"]
-    # 1 h and 6 h: live counts only. From 12 h: insights too, likes from the live counts.
-    assert stored["1h"]["metrics"] == {"likes": 11, "comments": 1}
-    assert stored["6h"]["metrics"] == {"likes": 16, "comments": 1}
+    # Insights at every window (C-234), with likes and comments from the live counts.
+    assert (
+        stored["1h"]["metrics"] | {"likes": 11, "comments": 1, "views": 2400}
+        == (stored["1h"]["metrics"])
+    )
     assert stored["24h"]["metrics"] == {
         "likes": 34,
         "comments": 3,
@@ -218,7 +220,7 @@ async def test_each_window_is_captured_once_through_a_posts_life(
     # The 72 h run marked the earlier ones final; rows from 72 h on are final when written.
     assert all(s["insights_final"] for s in stored.values())
     assert stored["24h"]["captured_at"] == T0 + timedelta(hours=24, minutes=15)
-    assert graph.calls.count(f"insights:{media}") == 5  # 12 h, 24 h, 72 h, 7 d, 30 d
+    assert graph.calls.count(f"insights:{media}") == 7
     assert graph.calls.count(f"counts:{media}") == 7
     [item] = await rows(engine, "SELECT like_count, comments_count FROM media_items")
     assert item == {"like_count": 10 + 30 * 24 + 2, "comments_count": (10 + 30 * 24 + 2) // 10}
@@ -410,16 +412,16 @@ async def test_a_sandbox_post_grows_between_windows(
         with time_machine.travel(T0 + after, tick=False):
             assert await run_posts(engine, deps, acct) == [(post, after_window(after))]
     stored = {s["window"]: s["metrics"] for s in await snapshots(engine, post)}
-    assert set(stored["1h"]) == {"likes", "comments"}
+    assert stored["1h"]["views"] <= stored["24h"]["views"]  # insights at every window (C-234)
     assert stored["72h"]["reach"] >= stored["24h"]["reach"] > 0
     assert "profile_visits" not in stored["72h"]  # Reels have none
 
 
-async def test_a_sandbox_page_post_gets_views_reach_clicks_and_shares_from_24h(
+async def test_a_sandbox_page_post_gets_views_reach_clicks_and_shares(
     engine: AsyncEngine, deps: PlatformDeps, clean_db: None
 ) -> None:
     """C-131: a Facebook Page post is measured like an Instagram one: live counts (reactions as
-    likes, comments) at 1 h, and its insights from 24 h."""
+    likes, comments) and its insights."""
     wid = await make_workspace(engine)
     acct = Acct(wid, await make_account(engine, wid, platform="facebook"))
     post = await make_post(
@@ -434,7 +436,7 @@ async def test_a_sandbox_page_post_gets_views_reach_clicks_and_shares_from_24h(
         with time_machine.travel(T0 + after, tick=False):
             assert await run_posts(engine, deps, acct) == [(post, after_window(after))]
     stored = {s["window"]: s["metrics"] for s in await snapshots(engine, post)}
-    assert set(stored["1h"]) == {"likes", "comments"}
+    assert stored["1h"]["views"] <= stored["24h"]["views"]  # insights at every window (C-234)
     assert {"reach", "views", "clicks", "shares", "likes", "comments"} <= set(stored["24h"])
     assert {"saves", "follows", "profile_visits"}.isdisjoint(stored["24h"])  # Instagram's only
 

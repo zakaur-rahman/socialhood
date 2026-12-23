@@ -71,6 +71,7 @@ export const EXTRA_LABEL: Record<ExtraMetricName, string> = {
   avg_view_seconds: "Average view duration",
   avg_view_percent: "Average percent viewed",
   follows: "Follows",
+  skip_rate: "Skip rate",
 };
 
 /** What a Story shows, in order (Meta gives no likes, comments or saves for a Story). */
@@ -85,14 +86,15 @@ export const STORY_FIGURES: (MetricName | ExtraMetricName)[] = [
   "exits",
 ];
 
-/** Figures only YouTube gives (watch time, retention, subscribers); the API sends them when it has them. */
-export const WATCH_FIGURES = ["watch_minutes", "avg_view_seconds", "avg_view_percent", "follows"] as const;
+/** Watch figures (YouTube videos, Instagram Reels) and follows; the API sends them when it has them. */
+export const WATCH_FIGURES = ["watch_minutes", "avg_view_seconds", "avg_view_percent", "skip_rate", "follows"] as const;
 export type WatchFigureName = (typeof WATCH_FIGURES)[number];
 
 export const WATCH_LABEL: Record<WatchFigureName, string> = {
   watch_minutes: "Watch time",
   avg_view_seconds: "Average view duration",
   avg_view_percent: "Average percent viewed",
+  skip_rate: "Skip rate",
   follows: "Follows",
 };
 
@@ -158,7 +160,7 @@ export function formatFigure(figure: Figure): string {
   if (figure.value == null) return "—";
   if (figure.key === "watch_minutes") return formatWatchTime(figure.value);
   if (figure.key === "avg_view_seconds") return formatDuration(figure.value);
-  if (figure.key === "avg_view_percent") return `${Math.round(figure.value)}%`;
+  if (figure.key === "avg_view_percent" || figure.key === "skip_rate") return `${Math.round(figure.value)}%`;
   return figure.key === "engagement_rate" ? formatMetric("engagement_rate", figure.value) : formatMetric("reach", figure.value);
 }
 

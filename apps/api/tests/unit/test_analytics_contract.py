@@ -9,7 +9,6 @@ from typing import get_args
 
 from socialhood.models.ai import Intent
 from socialhood.models.analytics import (
-    LIVE_COUNT_WINDOWS,
     WINDOW_AGES,
     AccountMetric,
     PostMetric,
@@ -38,7 +37,6 @@ def test_windows_and_ages_agree() -> None:
     assert set(WINDOW_AGES) == set(SnapshotWindow) - {SnapshotWindow.CONNECT}
     ages = list(WINDOW_AGES.values())
     assert ages == sorted(ages)
-    assert sorted(LIVE_COUNT_WINDOWS) == ["1h", "6h"]
     assert set(get_args(AgeName)) == {w.value for w in WINDOW_AGES} | {"lifetime"}
 
 

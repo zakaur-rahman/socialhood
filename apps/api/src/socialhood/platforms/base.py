@@ -16,6 +16,7 @@ from typing import Literal, Protocol
 
 from socialhood.models.connections import SocialAccount
 from socialhood.platforms.capabilities import Capability
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.events import InboundComment, InboundMediaRef, InboundMessage
 
 
@@ -156,7 +157,7 @@ class CommentPage:
 
 @dataclass(frozen=True, kw_only=True)
 class MediaCounts:
-    """A post's live counts (the 1 h and 6 h snapshots, FR-ANL-01; refreshing like_count and
+    """A post's live counts (every snapshot, FR-ANL-01; refreshing like_count and
     comments_count on media_items). None: the platform did not say."""
 
     like_count: int | None = None
@@ -190,10 +191,12 @@ class MediaInsights:
     exits: int | None = None
     # Facebook Page posts only: clicks on the post.
     clicks: int | None = None
-    # YouTube Analytics only (the scope may not be granted).
+    # YouTube Analytics (the scope may not be granted); the first two also for Instagram Reels.
     watch_minutes: int | None = None
     avg_view_seconds: int | None = None
     avg_view_percent: int | None = None
+    # Instagram Reels only: % of views that left in the first 3 seconds.
+    skip_rate: int | None = None
 
     def metrics(self) -> dict[str, int]:
         """The known values, as stored in a snapshot's ``metrics``."""
@@ -398,6 +401,19 @@ class PlatformAdapter(Protocol):
     ) -> MediaInsights:
         """A post's insights now (needs Capability.POST_INSIGHTS). ``media_type`` is the stored
         MediaType: Instagram's valid metrics differ between Reels, feed posts and carousels."""
+        ...
+
+    async def get_media_details(
+        self,
+        acct: SocialAccount,
+        media_ref: str,
+        *,
+        media_type: str,
+        posted_at: datetime,
+        permalink: str | None = None,
+    ) -> MediaDetails:
+        """What the platform gives about one post beyond its totals (C-234; needs
+        Capability.POST_INSIGHTS)."""
         ...
 
     async def get_account_insights(

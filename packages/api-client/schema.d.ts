@@ -711,6 +711,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/analytics/posts/{post_id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post Insights
+         * @description Everything the platform gives about one post: the figures now, views over time and rates
+         *     against earlier posts, how long people watched, where views came from and who watched. The
+         *     platform's own parts are read at most once an hour per post.
+         */
+        get: operations["get_post_insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/analytics/posts/{post_id}/live": {
         parameters: {
             query?: never;
@@ -7367,6 +7389,13 @@ export interface components {
             /** Value */
             value?: number | null;
         };
+        /** BreakdownRow */
+        BreakdownRow: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
         /** Broadcast */
         Broadcast: {
             /** Account Label */
@@ -9334,6 +9363,8 @@ export interface components {
             follows?: number | null;
             /** Replies */
             replies?: number | null;
+            /** Skip Rate */
+            skip_rate?: number | null;
             /** Swipes Forward */
             swipes_forward?: number | null;
             /** Taps Back */
@@ -9925,6 +9956,80 @@ export interface components {
             needs_you: number;
             /** Unread */
             unread: number;
+        };
+        /**
+         * InsightBreakdown
+         * @description One figure split by a dimension, largest first (ages in order). ``of`` says whose figures
+         *     they are: the post's, or the whole account's (Instagram gives no viewers per post).
+         */
+        InsightBreakdown: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "sources" | "search_terms" | "external_sites" | "playback" | "devices" | "systems" | "followers" | "ads" | "distribution" | "ages" | "genders" | "countries" | "regions" | "cities" | "reactions" | "clicks" | "shared_to" | "profile_actions";
+            /**
+             * Of
+             * @enum {string}
+             */
+            of: "post" | "followers" | "reached" | "engaged";
+            /** Rows */
+            rows: components["schemas"]["BreakdownRow"][];
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "percent" | "count";
+        };
+        /** InsightDay */
+        InsightDay: {
+            /** Comments */
+            comments?: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Follows */
+            follows?: number | null;
+            /** Likes */
+            likes?: number | null;
+            /** Shares */
+            shares?: number | null;
+            /** Views */
+            views?: number | null;
+            /** Watch Minutes */
+            watch_minutes?: number | null;
+        };
+        /**
+         * InsightTotals
+         * @description Totals only some platforms give, as they are now. None: not given for this post.
+         */
+        InsightTotals: {
+            /** Avg View Seconds */
+            avg_view_seconds?: number | null;
+            /** Dislikes */
+            dislikes?: number | null;
+            /** Engaged Views */
+            engaged_views?: number | null;
+            /** Facebook Views */
+            facebook_views?: number | null;
+            /** First Plays */
+            first_plays?: number | null;
+            /** Follows */
+            follows?: number | null;
+            /** Organic Views */
+            organic_views?: number | null;
+            /** Paid Views */
+            paid_views?: number | null;
+            /** Playlist Adds */
+            playlist_adds?: number | null;
+            /** Replays */
+            replays?: number | null;
+            /** Unfollows */
+            unfollows?: number | null;
+            /** Watch Minutes */
+            watch_minutes?: number | null;
         };
         /**
          * InstagramConnectComplete
@@ -11776,6 +11881,43 @@ export interface components {
             /** Topics */
             topics: components["schemas"]["PostTopic"][];
         };
+        /**
+         * PostInsights
+         * @description GET …/analytics/posts/{post_id}/insights (C-234): everything the platform gives about one
+         *     post. A part it doesn't give is empty, never estimated.
+         *
+         *     ``status`` is about the parts read from the platform when the page opens (totals, days,
+         *     retention, breakdowns): ``permission`` (access not granted), ``too_early`` (YouTube gives them
+         *     about two days after publishing) or ``unavailable`` (it can't be read now).
+         */
+        PostInsights: {
+            /** Breakdowns */
+            breakdowns: components["schemas"]["InsightBreakdown"][];
+            /** Days */
+            days: components["schemas"]["InsightDay"][];
+            performance: components["schemas"]["PostPerformance"];
+            /** Rates */
+            rates: components["schemas"]["RateComparison"][];
+            /**
+             * Rates Age
+             * @enum {string}
+             */
+            rates_age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            /** Retention */
+            retention: number[];
+            /** Retention Rank */
+            retention_rank?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "permission" | "too_early" | "unavailable";
+            totals: components["schemas"]["InsightTotals"];
+            /** Typical Posts */
+            typical_posts: number;
+            /** Views Over Time */
+            views_over_time: components["schemas"]["ViewsPoint"][];
+        };
         /** PostList */
         PostList: {
             /** Items */
@@ -12430,6 +12572,22 @@ export interface components {
             source: string;
             /** Verified */
             verified: boolean;
+        };
+        /**
+         * RateComparison
+         * @description A rate in % (likes, comments, shares and saves are per view) against the median of the
+         *     earlier posts at the same age.
+         */
+        RateComparison: {
+            /**
+             * Rate
+             * @enum {string}
+             */
+            rate: "like_rate" | "comment_rate" | "share_rate" | "save_rate" | "skip_rate" | "avg_view_percent";
+            /** Typical */
+            typical?: number | null;
+            /** Value */
+            value: number;
         };
         /** RazorpayConnect */
         RazorpayConnect: {
@@ -14676,6 +14834,21 @@ export interface components {
             stock?: number | null;
             /** Title */
             title: string;
+        };
+        /**
+         * ViewsPoint
+         * @description Total views by an age. ``typical`` is the median of the account's earlier posts of the
+         *     format at that age (from MIN_COMPARABLE_POSTS of them).
+         */
+        ViewsPoint: {
+            /** Age */
+            age: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | "now";
+            /** Hours */
+            hours: number;
+            /** Typical */
+            typical?: number | null;
+            /** Views */
+            views?: number | null;
         };
         /**
          * VisualPeriod
@@ -17014,6 +17187,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PostComparison"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_post_insights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostInsights"];
                 };
             };
             /** @description Validation error */

@@ -438,7 +438,7 @@ async def test_post_performance_at_an_age(shop: Shop, history: History) -> None:
     ]
     early = await shop.call("post_performance", {"post_id": str(history.reel), "at_age": "1h"})
     assert early.metrics.reach is None
-    assert early.caveats[-1].startswith("At 1 and 6 hours only likes and comments")
+    assert early.caveats[-1].startswith("Only likes and comments were recorded")
     lifetime = await shop.call(
         "post_performance", {"post_id": str(history.reel), "at_age": "lifetime"}
     )

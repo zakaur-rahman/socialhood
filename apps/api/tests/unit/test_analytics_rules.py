@@ -62,7 +62,6 @@ def test_windows_and_their_graces_never_overlap() -> None:
 def test_final_and_provisional_windows() -> None:
     assert set(ages.PROVISIONAL_WINDOWS) == {"1h", "6h", "12h", "24h"}
     assert set(ages.FINAL_WINDOWS) == {"72h", "7d", "30d"}
-    assert set(ages.INSIGHT_WINDOWS) == {"12h", "24h", "72h", "7d", "30d"}
 
 
 # ---------------------------------------------------------------- ages shown

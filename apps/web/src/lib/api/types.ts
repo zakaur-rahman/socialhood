@@ -259,6 +259,11 @@ export type PostSort = NonNullable<NonNullable<operations["list_posts"]["paramet
 export type PostPerformance = Schemas["PostPerformance"];
 export type PostComparison = Schemas["PostComparison"];
 export type PostMetrics = Schemas["PostMetrics"];
+/** Everything the platform gives about one post (C-234). */
+export type PostInsights = Schemas["PostInsights"];
+export type InsightBreakdown = Schemas["InsightBreakdown"];
+export type InsightTotals = Schemas["InsightTotals"];
+export type RateComparison = Schemas["RateComparison"];
 /** Story replies and taps, Page post clicks: the figures only some posts have (C-131). */
 export type ExtraMetrics = Schemas["ExtraMetrics"];
 export type MetricComparison = Schemas["MetricComparison"];

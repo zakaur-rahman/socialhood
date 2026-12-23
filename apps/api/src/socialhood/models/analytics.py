@@ -62,12 +62,10 @@ WINDOW_AGES: dict[SnapshotWindow, dt.timedelta] = {
     SnapshotWindow.D30: dt.timedelta(days=30),
 }
 
-# Instagram's insights lag up to 48 h, so the 1 h and 6 h snapshots hold only the live counts
-# (likes, comments); insights start at 12 h, and the 72 h run re-reads the earlier values and marks
-# both final (FR-ANL-01).
-LIVE_COUNT_WINDOWS = frozenset({SnapshotWindow.H1, SnapshotWindow.H6})
-# A Story lives 24 hours, so its readings are taken at 1 h, 6 h and 23 h and every one of them
-# reads the Story's insights (they are available while it is up). Other posts never get 23 h.
+# Every window reads the insights (C-234; 1 h and 6 h held only likes and comments before).
+# Instagram's can lag up to 48 h: the 72 h run marks the earlier readings final (FR-ANL-01).
+# A Story lives 24 hours, so its readings are taken at 1 h, 6 h and 23 h. Other posts never get
+# 23 h.
 STORY_WINDOWS = (SnapshotWindow.H1, SnapshotWindow.H6, SnapshotWindow.H23)
 
 
@@ -91,10 +89,12 @@ class PostMetric(StrEnum):
     EXITS = "exits"
     # Facebook Page posts: link and other clicks on the post.
     CLICKS = "clicks"
-    # YouTube Analytics (watch time).
+    # Watch time: YouTube Analytics and Instagram Reels (which have no percent viewed).
     WATCH_MINUTES = "watch_minutes"
     AVG_VIEW_SECONDS = "avg_view_seconds"
     AVG_VIEW_PERCENT = "avg_view_percent"
+    # Instagram Reels: % of views that left in the first 3 seconds (C-234).
+    SKIP_RATE = "skip_rate"
 
 
 class AccountMetric(StrEnum):
@@ -159,7 +159,7 @@ class PostMetricSnapshot(IdMixin, TimestampMixin, TenantScoped, Base):
     )
     window: Mapped[str] = mapped_column(Text)
     captured_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
-    # PostMetric name -> integer. 1 h and 6 h hold live counts (likes, comments) only.
+    # PostMetric name -> integer. 1 h and 6 h rows from before C-234 hold only likes and comments.
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     # False until the 72 h run re-reads lagging insight values.
     insights_final: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))

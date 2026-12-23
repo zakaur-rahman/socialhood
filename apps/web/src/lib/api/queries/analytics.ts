@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "../provider";
-import type { AgeName, PostComparison, PostPerformance } from "../types";
+import type { AgeName, PostComparison, PostInsights, PostPerformance } from "../types";
 import { keys } from "./keys";
 import { unwrap } from "./unwrap";
 
@@ -27,6 +27,16 @@ export function usePostPerformance(wid: string, postId: string, age: AgeName | "
               params: { path: { wid, post_id: postId }, query: { age: age ?? undefined } },
             }),
           ),
+  });
+}
+
+/** C-234: the post's Insights tab. The API keeps the platform's part for an hour. */
+export function usePostInsights(wid: string, postId: string) {
+  const api = useApi();
+  return useQuery<PostInsights>({
+    queryKey: keys.postInsights(wid, postId),
+    queryFn: () =>
+      unwrap(api.GET("/v1/w/{wid}/analytics/posts/{post_id}/insights", { params: { path: { wid, post_id: postId } } })),
   });
 }
 

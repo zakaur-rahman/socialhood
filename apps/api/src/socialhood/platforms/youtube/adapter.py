@@ -56,9 +56,10 @@ from socialhood.platforms.base import (
 )
 from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.events import InboundMediaRef
-from socialhood.platforms.youtube.analytics import analytics_for
+from socialhood.platforms.youtube.analytics import analytics_for, pacific_day
 from socialhood.platforms.youtube.comments import comments_for, top_level_id
 from socialhood.platforms.youtube.oauth import ANALYTICS_SCOPE, SCOPE, youtube_for
 from socialhood.platforms.youtube.publishing import Video, is_sandbox_channel, videos_for
@@ -281,8 +282,8 @@ class YouTubeAdapter:
             report = await analytics_for(is_sandbox_channel(acct), self.deps).video(
                 await self.access_token(acct),
                 media_ref,
-                since=video.published_at.date(),
-                until=now.date(),
+                since=pacific_day(video.published_at),
+                until=pacific_day(now),
             )
         except PlatformError as error:
             log.warning("youtube_analytics_failed", error_code=error.code, scope="video")
@@ -293,6 +294,28 @@ class YouTubeAdapter:
             avg_view_seconds=report.avg_view_seconds,
             avg_view_percent=report.avg_view_percent,
             follows=report.subscribers_gained,
+        )
+
+    async def get_media_details(
+        self,
+        acct: SocialAccount,
+        media_ref: str,
+        *,
+        media_type: str,
+        posted_at: datetime,
+        permalink: str | None = None,
+    ) -> MediaDetails:
+        """YouTube Analytics' reports on the video, when granted and past the lag."""
+        if not self._analytics_granted(acct):
+            return MediaDetails(missing="permission")
+        now = datetime.now(UTC)
+        if now - posted_at < ANALYTICS_LAG:
+            return MediaDetails(missing="too_early")
+        return await analytics_for(is_sandbox_channel(acct), self.deps).details(
+            await self.access_token(acct),
+            media_ref,
+            since=pacific_day(posted_at),
+            until=pacific_day(now),
         )
 
     async def get_account_insights(

@@ -74,7 +74,7 @@ from socialhood.agent.tools.common import (
 from socialhood.agent.tools.common import visual as _visual
 from socialhood.errors import ApiError, FieldError
 from socialhood.models.ai import Sentiment
-from socialhood.models.analytics import LIVE_COUNT_WINDOWS, WINDOW_AGES, SnapshotWindow
+from socialhood.models.analytics import WINDOW_AGES, SnapshotWindow
 from socialhood.models.connections import Platform, SocialAccount
 from socialhood.platforms.capabilities import Capability
 from socialhood.repositories import social_accounts
@@ -204,10 +204,15 @@ def _age_caveats(ctx: ToolContext, perf: PostPerformance, rule: str | None) -> l
             )
     if perf.captured_at is None:
         caveats.append(f"No figures have been recorded for this post at {AGE_WORDS[perf.age]} yet.")
-    elif perf.age in {w.value for w in LIVE_COUNT_WINDOWS} and perf.media_type != "story":
+    elif (
+        perf.age in ("1h", "6h")
+        and perf.media_type != "story"
+        and perf.metrics.reach is None
+        and perf.metrics.views is None
+    ):
         caveats.append(
-            "At 1 and 6 hours only likes and comments are recorded; reach and the other insights "
-            "start at 24 hours."
+            "Only likes and comments were recorded for this post at 1 and 6 hours; reach and the "
+            "other insights start at 12 hours."
         )
     elif (
         perf.insights_granted

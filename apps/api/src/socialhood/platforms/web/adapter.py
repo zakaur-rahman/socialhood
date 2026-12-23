@@ -35,6 +35,7 @@ from socialhood.platforms.base import (
 )
 from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.events import InboundMediaRef
 
@@ -140,6 +141,17 @@ class WebAdapter:
     async def get_media_insights(
         self, acct: SocialAccount, media_ref: str, *, media_type: str
     ) -> MediaInsights:
+        raise _unavailable(NO_POSTS)
+
+    async def get_media_details(
+        self,
+        acct: SocialAccount,
+        media_ref: str,
+        *,
+        media_type: str,
+        posted_at: datetime,
+        permalink: str | None = None,
+    ) -> MediaDetails:
         raise _unavailable(NO_POSTS)
 
     async def get_account_insights(
