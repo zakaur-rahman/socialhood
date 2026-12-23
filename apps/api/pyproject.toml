@@ -23,7 +23,7 @@ dependencies = [
     "python-multipart>=0.0.20",
     "pgvector>=0.5.0",
     "trafilatura>=2.2.0",
-    "pypdf>=6.21.4",
+    "pypdf>=7.4.2",
     "python-docx>=1.2.0",
     "pydantic-ai-slim[bedrock]>=2.53.0",
     "standardwebhooks>=1.1",
@@ -44,6 +44,7 @@ dev = [
     "time-machine>=2.16",
     "respx>=0.22",
     "pytest-xdist>=3.6",
+    "tzdata>=2026.4",  # the older zone names (Asia/Calcutta), which a CI machine lacks and the image has
 ]
 
 [build-system]
