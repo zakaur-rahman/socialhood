@@ -165,6 +165,18 @@ async def test_a_reply_under_a_comment_keeps_its_parent(world: World) -> None:
     assert row["parent_platform_comment_id"] == "c_top"
 
 
+async def test_a_reply_made_on_facebook_marks_the_comment_it_answers(world: World) -> None:
+    """C-233: the Page's own reply is not stored as a comment, but the comment shows it."""
+    ref = await page_ref(world)
+    maker = sessions(world.engine)
+    await deliver_page(maker, world.redis, page_comment(ref, "c_top", "Do you deliver?"))
+    own = page_comment(ref, "c_own", "Yes, daily", sender=ref, name="Maple", parent_id="c_top")
+    assert await deliver_page(maker, world.redis, own) == [WebhookStatus.IGNORED]
+    [row] = await world.rows("SELECT * FROM comments")
+    assert (row["our_reply_platform_id"], row["our_reply_text"]) == ("c_own", "Yes, daily")
+    assert row["our_replied_at"] is not None
+
+
 async def test_the_pages_own_comments_and_other_feed_items_are_ignored(world: World) -> None:
     ref = await page_ref(world)
     maker = sessions(world.engine)

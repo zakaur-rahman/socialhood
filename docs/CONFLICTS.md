@@ -10823,3 +10823,102 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not done:** sending replies to customers (MCP can't either); file upload in Ask; the
   `permissions` switches and `limits` of the policy are stored but nothing reads them; whether
   Kimi K2.5 uses the change tools well was not measured (the eval suite needs the real model).
+
+## C-233: Needs reply, replies made in the apps, and live figures (owner, 2026-12-24)
+
+- **Why:** on a YouTube Short, "loved it", "😂😂" and "." waited under Needs reply, comments the
+  owner had answered on YouTube still waited, and the Performance card opened on the figures at
+  24 h instead of today's. The owner asked for all three to be fixed on every platform.
+- **Decided:**
+  - **Needs reply (changes D-11):** a comment needs a reply when it is a question, a buying
+    signal, a complaint, a refund or collaboration request, or negative, or when it says something
+    (30 letters or more outside mentions, and not only general words). General praise, emoji and
+    punctuation don't count. A comment the AI hasn't read counts unless it is only words from the
+    lists in `services/comments/trivial.py`. The badge, the post's count, the filter and the sort
+    still share the one rule.
+  - **Replies made in the app:** the account's own reply is still not stored as a comment, but the
+    comment it answers now shows it and is marked as replied (`services/comments/own_replies.py`).
+    The person answered is the one the reply names, else the author of the comment it is under.
+    Instagram and Facebook send these by webhook, and the 6-hourly backfill catches missed ones;
+    YouTube's come with the 15-minute poll, which once an hour reads on through the last 7 days.
+  - **Live figures:** the card opens on "Now": `GET …/analytics/posts/{id}/live` reads the platform
+    (kept for a minute), refreshes the post's like and comment counts, and falls back to the latest
+    stored figures with the time they were read. The ages are a filter; "Lifetime" is gone from
+    it, since "Now" replaces it. The comparison with earlier posts stays at an equal age.
+  - **12 h:** a new snapshot window with insights (migration 0073). Posts already past 12 h have no
+    reading there, and the card says so.
+- **Left as they are:** at 1 h and 6 h only likes and comments are recorded, so the other figures
+  show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
+  thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.
+
+## C-234: The Insights tab on a post (owner, 2026-12-24)
+
+- **Why:** the owner sent Instagram's own insights pages and asked for the same, with everything
+  the platforms give, on every platform.
+- **Decided:**
+  - **Where:** a post's page has two tabs, Comments and Insights (`?tab=insights`). Insights has
+    Overview, Engagement and Audience, laid out the same for every platform.
+  - **Read when opened:** `GET …/analytics/posts/{id}/insights` asks the platform and keeps the
+    answer for an hour (a minute when part of it is missing). Only the figures at each age are
+    stored, so there is no migration.
+  - **A part the platform doesn't give is left out**, never shown as 0 or estimated, and the page
+    says why when it is too early, access is missing or the platform didn't answer.
+  - **Views are read at 1 h and 6 h too** (they were likes and comments only), so views over time
+    starts early. Posts already past those ages have no views there.
+  - **"Your typical post"** is the median of the account's earlier posts of the same kind at the
+    same age, with at least 3 of them. Rates are compared at the latest age reached.
+- **What each platform gives:**
+  - **YouTube:** views, likes, comments and shares by day, watch time, retention, traffic sources,
+    searches, sites, devices, systems, subscribers and others, age, gender, country, city, and
+    where it was shared. Its days are Pacific time and about two days behind.
+  - **Facebook:** followers and others, ads and organic views, reactions, clicks, and for videos
+    and Reels watch time, retention and who watched.
+  - **Instagram:** totals, watch time, skip rate, Facebook views and profile actions. It gives age,
+    gender, country and city for the whole account only, and the tab says so.
+- **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
+  impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
+- **Unverified until real accounts are read:** see docs/verification.md row 54.
+
+## C-232: pages for the searches we had no page for (2026-12-24)
+
+The owner's keyword report asked for five new pages. Four of them would compete with a page we
+have (`/automations`, `/instagram/comment-to-dm`, `/features/ai-inbox`, and no `/instagram` hub,
+because `/automations` already answers "Instagram DM automation"). Built instead:
+
+- **`/whatsapp`** ("WhatsApp automation", "WhatsApp chatbot for small business"): what can be
+  automated on WhatsApp, as one more page of `automation-pages.tsx`. `/whatsapp/auto-reply` stays
+  the page about replies. It says plainly what isn't there: broadcasts (O-11), keyword automations
+  and button menus on WhatsApp, and coexistence. WhatsApp's own policy (read 2026-12-24) is the
+  source for "people must be able to reach a person".
+- **`/compare/respond-io`**: every cell from respond.io's own pages, read 2026-12-24. Its MCP row
+  has that date too, so `mcpHonesty` takes the date.
+- **`/features/ai-inbox`**: the title and h1 name AI and Facebook.
+- **`/glossary/quick-replies`**: an optional `examples` block on a glossary term, with messages and
+  buttons to copy. In Search Console (to 2026-12-20) "quick reply instagram examples" was at 23.8,
+  the nearest to page one of the searches with more than a few impressions.
+- **Fixed on the way:** the side panel of the WhatsApp pages said the Free plan includes them; it
+  now says Creator and Business (`plan-table.json` `whatsapp`).
+- **Not done:** `/compare/manychat-alternatives` doesn't list respond.io; coexistence itself (the
+  search with the most impressions) isn't supported, so its glossary page still says so.
+
+## C-235: The weekly report: time zone names and speed (owner, 2026-12-24)
+
+- **Why:** the report failed in production for a workspace on "Asia/Calcutta" (Sentry), and the
+  owner asked for it to be faster. Browsers still report older zone names; Python knows them and
+  production's Postgres image doesn't, so the queries that passed the zone's name into SQL failed:
+  the report's account breakdown and the automation run counts. A local Postgres knows the name,
+  so it only failed in production.
+- **Decided:** no zone name goes into SQL. Python works out each week's or day's midnight and
+  Postgres sorts rows into them (`local_day_index`, `width_bucket`). Existing workspaces keep the
+  name they have; nothing is rewritten.
+- **Speed:** the median first response looked up each customer turn's reply in all the messages,
+  so its cost grew with the square of the inbox. Window functions now read each conversation once,
+  with the same definition. Measured locally with 4 accounts and 10,000 messages: the report took
+  4.7 s and now takes 0.8 s. Home and the weekly email use the same function.
+- **Page:** pointing at or focusing the week arrows reads that week ahead of the click, and a week
+  already read is kept for 5 minutes.
+- **Fixed on the page:** more unfollows showed as good news; the accounts table made the page
+  scroll sideways on a phone; small counts repeated an axis label ("1, 1, 0"); and week labels
+  were unevenly spaced and collided on a phone. The last two are in the shared line chart.
+- **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
+  weeks into one query each is the next step if it is slow with real data.

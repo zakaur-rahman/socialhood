@@ -39,8 +39,8 @@ PRAISE_WORDS = _words(
 # Words that only join the others: never enough on their own ("this is it" goes to the AI).
 FILLER_WORDS = _words(
     """it up going on the a an so very too much this is was of video videos content work job
-    post reel short shorts channel really just always you your u ur my all time mind god allah
-    bahut bohot bht hai he h and"""
+    post reel short shorts story stories channel really just always you your u ur my all time mind
+    god allah bahut bohot bht hai he h and"""
 )
 WORDS = GREETING_WORDS | PRAISE_WORDS | FILLER_WORDS
 

@@ -298,6 +298,11 @@ async def test_the_backfill_reads_instagram_page_by_page(cw: Comments) -> None:
     ]
     assert rows[1]["parent_platform_comment_id"] == "17900000000000001"
     assert rows[2]["hidden"] is True
+    # The account's reply, made on Instagram, answers the comment it is under (C-233).
+    assert [(r["our_reply_platform_id"], r["our_reply_text"]) for r in rows] == [
+        ("17900000000000002", "₹180 a loaf!"),
+        *[(None, None)] * 3,
+    ]
     assert (await cw.stats(post))["total"] == 4
 
 

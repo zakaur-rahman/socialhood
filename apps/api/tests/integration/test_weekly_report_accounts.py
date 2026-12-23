@@ -10,15 +10,17 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import event
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy import event, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from socialhood.db.tenancy import workspace_scope
+from socialhood.models.automations import Automation
 from socialhood.models.identity import Workspace
 from socialhood.platforms.capabilities import Capability
 from socialhood.schemas.reports import WeeklyReport
 from socialhood.services import reports
 from socialhood.services.analytics.common import View
+from socialhood.services.automations.stats import automation_stats, list_stats
 from tests.integration.test_weekly_digest import NINE_IST, Seed, ist
 from tests.integration.test_weekly_report import (
     KOLKATA,
@@ -28,7 +30,8 @@ from tests.integration.test_weekly_report import (
     seed_account_week,
 )
 from tests.support.api import Clerk
-from tests.support.automation_api import workspace
+from tests.support.automation_api import make_run, workspace
+from tests.support.automations import make_automation
 from tests.support.inbox import make_account
 from tests.support.notify_team import Team, make_team
 
@@ -234,3 +237,64 @@ async def test_the_breakdown_runs_the_same_number_of_queries_for_any_number_of_a
 
     assert with_four == with_one
     assert with_four <= BREAKDOWN_QUERY_BUDGET
+
+
+async def test_no_zone_name_reaches_postgres(team: Team) -> None:
+    """Browsers still report older names (Asia/Calcutta) that production's Postgres doesn't know:
+    the week and day boundaries are worked out in Python and sent as times."""
+    insta, _ = await two_accounts(team)
+    # Sunday 23:59 and Monday 00:00 local are different weeks.
+    late = await insta.conversation("Late")
+    before = await insta.message(late, ist(20, 23, 59))
+    after = await insta.message(late, ist(21, 0, 0))
+    automation = await make_automation(
+        team.engine, workspace_id=team.wid, account_id=insta.account_id
+    )
+    await make_run(
+        team.engine,
+        workspace_id=str(team.wid),
+        automation_id=automation,
+        created_at=ist(27, 23, 59),
+        trigger_message_id=before,
+    )
+    await make_run(
+        team.engine,
+        workspace_id=str(team.wid),
+        automation_id=automation,
+        created_at=ist(28, 0, 0),
+        trigger_message_id=after,
+    )
+    async with AsyncSession(team.engine) as session:
+        await session.execute(
+            text("UPDATE workspaces SET timezone = 'Asia/Calcutta' WHERE id = :id"),
+            {"id": team.wid},
+        )
+        await session.commit()
+    sent: list[str] = []
+
+    def record(_conn: Any, _cursor: Any, statement: str, parameters: Any, *_rest: Any) -> None:
+        # A time is sent as an instant, whatever zone its Python object carries.
+        sent.extend([statement, *(p for p in parameters if isinstance(p, str))])
+
+    event.listen(team.engine.sync_engine, "before_cursor_execute", record)
+    try:
+        report = await report_for(team, breakdown=True)
+        with workspace_scope(team.wid):
+            async with team.maker() as session:
+                row = await session.get(Automation, automation)
+                assert row is not None
+                figures = await automation_stats(
+                    session, row, days=7, timezone="Asia/Calcutta", now=NINE_IST
+                )
+                listed = await list_stats(session, [row], timezone="Asia/Calcutta", now=NINE_IST)
+    finally:
+        event.remove(team.engine.sync_engine, "before_cursor_execute", record)
+
+    assert not [line for line in sent if "Calcutta" in line]
+    assert report.timezone == "Asia/Calcutta"
+    assert report.breakdown is not None
+    mine = next(r for r in report.breakdown if r.account.id == insta.account_id)
+    messages = next(m for m in mine.metrics if m.key == "messages_received")
+    assert (messages.previous, messages.value) == (2, 3)
+    assert [d.runs for d in figures.daily][-2:] == [1, 1]
+    assert listed[row.id].daily_7d[-2:] == [1, 1]

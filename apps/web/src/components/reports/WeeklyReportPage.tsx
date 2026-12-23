@@ -16,7 +16,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { INTENT_LABEL } from "@/lib/ai/format";
-import { useWeeklyReport } from "@/lib/api/queries";
+import { usePrefetchWeeklyReport, useWeeklyReport } from "@/lib/api/queries";
 import type { Platform, ReportAccountMetric, ReportMetric, WeeklyReport } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import {
@@ -56,6 +56,7 @@ export function WeeklyReportPage() {
   const week = parseWeekParam(params?.get("week"));
   const account = parseAccountParam(params?.get("account"));
   const report = useWeeklyReport(workspace.id, week, account);
+  const prefetch = usePrefetchWeeklyReport(workspace.id, account);
   const data = report.data;
 
   const go = (view: { week?: string | null; account?: string | null }) =>
@@ -68,7 +69,7 @@ export function WeeklyReportPage() {
         data ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {(data.accounts ?? []).length > 1 || account ? <AccountPicker accounts={data.accounts ?? []} value={account} onPick={(next) => go({ account: next })} /> : null}
-            <WeekPicker report={data} onPick={(monday) => go({ week: monday })} switching={report.isPlaceholderData} />
+            <WeekPicker report={data} onPick={(monday) => go({ week: monday })} onAim={prefetch} switching={report.isPlaceholderData} />
           </div>
         ) : null
       }
@@ -100,7 +101,18 @@ export function WeeklyReportPage() {
   );
 }
 
-function WeekPicker({ report, onPick, switching }: { report: WeeklyReport; onPick: (monday: string) => void; switching: boolean }) {
+function WeekPicker({
+  report,
+  onPick,
+  onAim,
+  switching,
+}: {
+  report: WeeklyReport;
+  onPick: (monday: string) => void;
+  /** An arrow is pointed at or focused: its week can be read before the click. */
+  onAim: (monday: string) => void;
+  switching: boolean;
+}) {
   const index = report.weeks.indexOf(report.week_start);
   const newer = index > 0 ? report.weeks[index - 1] : null;
   const older = index >= 0 && index < report.weeks.length - 1 ? report.weeks[index + 1] : null;
@@ -114,6 +126,8 @@ function WeekPicker({ report, onPick, switching }: { report: WeeklyReport; onPic
         aria-label="Earlier week"
         disabled={!older}
         onClick={() => older && onPick(older)}
+        onPointerEnter={() => older && onAim(older)}
+        onFocus={() => older && onAim(older)}
       >
         <ChevronLeft aria-hidden />
       </Button>
@@ -135,6 +149,8 @@ function WeekPicker({ report, onPick, switching }: { report: WeeklyReport; onPic
         aria-label="Later week"
         disabled={!newer}
         onClick={() => newer && onPick(newer)}
+        onPointerEnter={() => newer && onAim(newer)}
+        onFocus={() => newer && onAim(newer)}
       >
         <ChevronRight aria-hidden />
       </Button>
@@ -246,7 +262,7 @@ function InsightItem({ item, color }: { item: ReportAccountMetric; color: number
       <MetricTile
         label={item.label}
         value={formatMetric("count", value)}
-        trend={reportTrend({ direction: figure.direction, change_pct: figure.change_pct, value, previous: figure.previous?.value, unit: "count" })}
+        trend={reportTrend({ direction: figure.direction, change_pct: figure.change_pct, value, previous: figure.previous?.value, unit: "count", lower_is_better: figure.metric === "unfollows" })}
         hint={insightLine({
           unit: "count",
           previous: figure.previous?.value,

@@ -25,16 +25,14 @@ IG_PRIVATE_REPLY bucket's rate, the same figure as services/automations/queue.ac
 from __future__ import annotations
 
 import math
-import re
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import ColumnElement, Date, cast, func, literal_column, select
+from sqlalchemy import ColumnElement, func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -51,12 +49,12 @@ from socialhood.schemas.automations import (
     SkippedCounts,
     SurgeOrderName,
 )
+from socialhood.services.analytics.common import local_day_index, zone
 from socialhood.services.automations.answers import ANSWER_WINDOW
 
 LIST_DAYS = 7
 SENT_STATUSES = ("sent", "delivered", "read")
 FAILED_RESULTS = (RunResult.FAILED, RunResult.PARTIAL)
-_ZONE_KEY = re.compile(r"[A-Za-z0-9_+\-]+(?:/[A-Za-z0-9_+\-]+)*")
 
 
 def eta_minutes(waiting: int) -> int | None:
@@ -75,23 +73,17 @@ class Period:
 
 
 def period(timezone: str, days: int, now: datetime) -> Period:
-    try:
-        zone = ZoneInfo(timezone) if _ZONE_KEY.fullmatch(timezone) else None
-    except (ZoneInfoNotFoundError, ValueError):
-        zone = None
-    if zone is None:
-        zone, timezone = ZoneInfo("UTC"), "UTC"
-    today = now.astimezone(zone).date()
+    tz = zone(timezone)
+    today = now.astimezone(tz).date()
     first = today - timedelta(days=days - 1)
-    since = datetime.combine(first, time.min, tzinfo=zone).astimezone(UTC)
-    return Period([first + timedelta(days=i) for i in range(days)], since, timezone)
+    since = datetime.combine(first, time.min, tzinfo=tz).astimezone(UTC)
+    return Period([first + timedelta(days=i) for i in range(days)], since, tz.key)
 
 
-def _local_day(p: Period) -> ColumnElement[date]:
-    """The run's calendar day in the workspace's timezone. The zone is written into the SQL (a
-    checked IANA key) so the grouped and selected expressions are identical."""
-    zone: ColumnElement[str] = literal_column(f"'{p.timezone}'")
-    return cast(func.timezone(zone, AutomationRun.created_at), Date)
+def _local_day(p: Period) -> ColumnElement[int]:
+    """Which of the period's days the run was on, from 1. Grouped by its label, so the selected
+    and grouped expressions are the same one."""
+    return local_day_index(AutomationRun.created_at, p.days, p.timezone).label("day")
 
 
 # ---------------------------------------------------------------- the private-reply queue
@@ -154,10 +146,10 @@ async def list_stats(
         rows = await session.execute(
             select(AutomationRun.automation_id, day, func.count())
             .where(AutomationRun.automation_id.in_(ids), AutomationRun.created_at >= p.since)
-            .group_by(AutomationRun.automation_id, day)
+            .group_by(AutomationRun.automation_id, literal_column("day"))
         )
         for automation_id, on, count in rows.all():
-            daily[automation_id][on] = int(count)
+            daily[automation_id][p.days[on - 1]] = int(count)
         latest = await session.execute(
             select(AutomationRun.automation_id, func.max(AutomationRun.created_at))
             .where(AutomationRun.automation_id.in_(ids))
@@ -209,9 +201,9 @@ async def automation_stats(
     per_day = await session.execute(
         select(day, func.count(), func.count().filter(run.result.in_(FAILED_RESULTS)))
         .where(*in_period)
-        .group_by(day)
+        .group_by(literal_column("day"))
     )
-    by_day = {on: (int(n), int(f)) for on, n, f in per_day.all()}
+    by_day = {p.days[on - 1]: (int(n), int(f)) for on, n, f in per_day.all()}
     queued = await session.scalar(
         select(func.count())
         .select_from(run)

@@ -6286,6 +6286,24 @@
         "title": "BreakdownMetric",
         "type": "object"
       },
+      "BreakdownRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "BreakdownRow",
+        "type": "object"
+      },
       "Broadcast": {
         "properties": {
           "account_label": {
@@ -11834,6 +11852,17 @@
             ],
             "title": "Replies"
           },
+          "skip_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Rate"
+          },
           "swipes_forward": {
             "anyOf": [
               {
@@ -13398,6 +13427,287 @@
           "mine"
         ],
         "title": "InboxCounts",
+        "type": "object"
+      },
+      "InsightBreakdown": {
+        "description": "One figure split by a dimension, largest first (ages in order). ``of`` says whose figures\nthey are: the post's, or the whole account's (Instagram gives no viewers per post).",
+        "properties": {
+          "name": {
+            "enum": [
+              "sources",
+              "search_terms",
+              "external_sites",
+              "playback",
+              "devices",
+              "systems",
+              "followers",
+              "ads",
+              "distribution",
+              "ages",
+              "genders",
+              "countries",
+              "regions",
+              "cities",
+              "reactions",
+              "clicks",
+              "shared_to",
+              "profile_actions"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "of": {
+            "enum": [
+              "post",
+              "followers",
+              "reached",
+              "engaged"
+            ],
+            "title": "Of",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "unit": {
+            "enum": [
+              "percent",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "of",
+          "unit",
+          "rows"
+        ],
+        "title": "InsightBreakdown",
+        "type": "object"
+      },
+      "InsightDay": {
+        "properties": {
+          "comments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows"
+          },
+          "likes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likes"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "watch_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Minutes"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "InsightDay",
+        "type": "object"
+      },
+      "InsightTotals": {
+        "description": "Totals only some platforms give, as they are now. None: not given for this post.",
+        "properties": {
+          "avg_view_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg View Seconds"
+          },
+          "dislikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dislikes"
+          },
+          "engaged_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engaged Views"
+          },
+          "facebook_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook Views"
+          },
+          "first_plays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Plays"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows"
+          },
+          "organic_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organic Views"
+          },
+          "paid_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Views"
+          },
+          "playlist_adds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playlist Adds"
+          },
+          "replays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replays"
+          },
+          "unfollows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unfollows"
+          },
+          "watch_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Minutes"
+          }
+        },
+        "title": "InsightTotals",
         "type": "object"
       },
       "InstagramConnectComplete": {
@@ -18252,6 +18562,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -18444,6 +18755,106 @@
         "title": "PostDetail",
         "type": "object"
       },
+      "PostInsights": {
+        "description": "GET \u2026/analytics/posts/{post_id}/insights (C-234): everything the platform gives about one\npost. A part it doesn't give is empty, never estimated.\n\n``status`` is about the parts read from the platform when the page opens (totals, days,\nretention, breakdowns): ``permission`` (access not granted), ``too_early`` (YouTube gives them\nabout two days after publishing) or ``unavailable`` (it can't be read now).",
+        "properties": {
+          "breakdowns": {
+            "items": {
+              "$ref": "#/components/schemas/InsightBreakdown"
+            },
+            "title": "Breakdowns",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/InsightDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/PostPerformance"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateComparison"
+            },
+            "title": "Rates",
+            "type": "array"
+          },
+          "rates_age": {
+            "enum": [
+              "1h",
+              "6h",
+              "12h",
+              "23h",
+              "24h",
+              "72h",
+              "7d",
+              "30d",
+              "lifetime"
+            ],
+            "title": "Rates Age",
+            "type": "string"
+          },
+          "retention": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Retention",
+            "type": "array"
+          },
+          "retention_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Rank"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "permission",
+              "too_early",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/InsightTotals"
+          },
+          "typical_posts": {
+            "title": "Typical Posts",
+            "type": "integer"
+          },
+          "views_over_time": {
+            "items": {
+              "$ref": "#/components/schemas/ViewsPoint"
+            },
+            "title": "Views Over Time",
+            "type": "array"
+          }
+        },
+        "required": [
+          "performance",
+          "views_over_time",
+          "typical_posts",
+          "rates_age",
+          "rates",
+          "status",
+          "totals",
+          "days",
+          "retention",
+          "breakdowns"
+        ],
+        "title": "PostInsights",
+        "type": "object"
+      },
       "PostList": {
         "properties": {
           "items": {
@@ -18562,6 +18973,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -18625,6 +19037,7 @@
                 "enum": [
                   "1h",
                   "6h",
+                  "12h",
                   "23h",
                   "24h",
                   "72h",
@@ -20395,6 +20808,44 @@
           "rates"
         ],
         "title": "RateCardOut",
+        "type": "object"
+      },
+      "RateComparison": {
+        "description": "A rate in % (likes, comments, shares and saves are per view) against the median of the\nearlier posts at the same age.",
+        "properties": {
+          "rate": {
+            "enum": [
+              "like_rate",
+              "comment_rate",
+              "share_rate",
+              "save_rate",
+              "skip_rate",
+              "avg_view_percent"
+            ],
+            "title": "Rate",
+            "type": "string"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rate",
+          "value"
+        ],
+        "title": "RateComparison",
         "type": "object"
       },
       "RazorpayConnect": {
@@ -26059,6 +26510,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -26116,6 +26568,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -26828,6 +27281,66 @@
           "position"
         ],
         "title": "VariantOut",
+        "type": "object"
+      },
+      "ViewsPoint": {
+        "description": "Total views by an age. ``typical`` is the median of the account's earlier posts of the\nformat at that age (from MIN_COMPARABLE_POSTS of them).",
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "enum": [
+                  "1h",
+                  "6h",
+                  "12h",
+                  "23h",
+                  "24h",
+                  "72h",
+                  "7d",
+                  "30d",
+                  "lifetime"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "now",
+                "type": "string"
+              }
+            ],
+            "title": "Age"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          }
+        },
+        "required": [
+          "age",
+          "hours"
+        ],
+        "title": "ViewsPoint",
         "type": "object"
       },
       "VisualPeriod": {
@@ -31567,6 +32080,7 @@
                   "enum": [
                     "1h",
                     "6h",
+                    "12h",
                     "23h",
                     "24h",
                     "72h",
@@ -31632,6 +32146,134 @@
         ]
       }
     },
+    "/v1/w/{wid}/analytics/posts/{post_id}/insights": {
+      "get": {
+        "description": "Everything the platform gives about one post: the figures now, views over time and rates\nagainst earlier posts, how long people watched, where views came from and who watched. The\nplatform's own parts are read at most once an hour per post.",
+        "operationId": "get_post_insights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInsights"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Get Post Insights",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/w/{wid}/analytics/posts/{post_id}/live": {
+      "get": {
+        "description": "The post's figures right now, read from the platform (at most once a minute per post). When\nit can't be read, the latest stored figures; ``captured_at`` says when they were read.",
+        "operationId": "get_post_live_performance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPerformance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Get Post Live Performance",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/v1/w/{wid}/analytics/posts/{post_id}/performance": {
       "get": {
         "description": "Reach, views, likes, comments, shares, saves and engagement rate at ``age`` (FR-ANL-02).\nWithout ``age``: the latest window the post has reached.",
@@ -31667,6 +32309,7 @@
                   "enum": [
                     "1h",
                     "6h",
+                    "12h",
                     "23h",
                     "24h",
                     "72h",
@@ -31933,6 +32576,7 @@
               "enum": [
                 "1h",
                 "6h",
+                "12h",
                 "23h",
                 "24h",
                 "72h",

@@ -98,7 +98,7 @@ function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
         state.comments = state.comments.filter((c) => c.id !== p.id);
         return noContent();
       },
-      "GET /v1/w/:wid/analytics/posts/:id/performance": () => json(performance()),
+      "GET /v1/w/:wid/analytics/posts/:id/live": () => json(performance({ age: "lifetime" })),
       "GET /v1/w/:wid/analytics/posts/:id/compare": () => json(comparison()),
     },
   });
@@ -223,7 +223,7 @@ describe("Post detail: the post, summary and topics (FR-CMT-04, UX-SCR-05)", () 
         "GET /v1/w/:wid/posts/:id": () => json(postDetail({ stats: { ...postDetail().stats, analysed: 2 } })),
         "GET /v1/w/:wid/social-accounts": () => json({ items: [account({ ai_analysis_enabled: false })] }),
         "GET /v1/w/:wid/posts/:id/comments": () => json({ items: [], next_cursor: null }),
-        "GET /v1/w/:wid/analytics/posts/:id/performance": () => json(performance()),
+        "GET /v1/w/:wid/analytics/posts/:id/live": () => json(performance({ age: "lifetime" })),
         "GET /v1/w/:wid/analytics/posts/:id/compare": () => json(comparison()),
       },
     });
@@ -240,7 +240,7 @@ describe("Post detail: the post, summary and topics (FR-CMT-04, UX-SCR-05)", () 
   it("shows the post's performance beside the comments (FR-ANL-02)", async () => {
     setup();
     const card = await screen.findByRole("region", { name: "Performance" });
-    expect(await within(card).findByTestId("figures-age")).toHaveTextContent("Figures at 24 h after posting");
+    expect(await within(card).findByTestId("figures-age")).toHaveTextContent("Latest figures");
     expect(await within(card).findByTestId("baseline")).toHaveTextContent("Compared with 8 earlier feed posts");
   });
 });
@@ -529,7 +529,7 @@ describe("Comment actions (FR-CMT-04)", () => {
         "GET /v1/w/:wid/social-accounts": () => json({ items: [account()] }),
         "GET /v1/w/:wid/posts/:id/comments": () => json({ items: [kabir], next_cursor: null }),
         "POST /v1/w/:wid/comments/:id/hide": () => problem(409, "account_needs_reconnect"),
-        "GET /v1/w/:wid/analytics/posts/:id/performance": () => json(performance()),
+        "GET /v1/w/:wid/analytics/posts/:id/live": () => json(performance({ age: "lifetime" })),
         "GET /v1/w/:wid/analytics/posts/:id/compare": () => json(comparison()),
       },
     });

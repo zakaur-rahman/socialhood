@@ -5,12 +5,13 @@ workspace's calendar days as date ranges, and loading a post or account of the c
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import select
+from sqlalchemy import ARRAY, ColumnElement, DateTime, Integer, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from socialhood.errors import ApiError, FieldError
@@ -85,6 +86,15 @@ def date_range(timezone: str, now: datetime, since: date | None, until: date | N
         start=datetime.combine(since, time.min, tzinfo=tz),
         end=datetime.combine(until + timedelta(days=1), time.min, tzinfo=tz),
     )
+
+
+def local_day_index(column: Any, days: Sequence[date], timezone: str) -> ColumnElement[int]:
+    """Which of ``days`` (ascending local days, each lasting until the next) a time falls in: 1 for
+    the first, 0 for a time before it. The midnights are worked out here, so Postgres never gets
+    the zone's name: its list lacks older names that browsers still report (Asia/Calcutta)."""
+    tz = zone(timezone)
+    starts = [datetime.combine(day, time.min, tzinfo=tz) for day in days]
+    return func.width_bucket(column, literal(starts, ARRAY(DateTime(timezone=True))), type_=Integer)
 
 
 async def load_post(session: AsyncSession, post_id: uuid.UUID) -> MediaItem:

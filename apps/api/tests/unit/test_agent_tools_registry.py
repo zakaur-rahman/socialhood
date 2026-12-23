@@ -161,7 +161,8 @@ def test_inputs_are_strict_and_lists_are_capped() -> None:
         ("1 month", "30d", True),  # a month counts as 30 days
         ("48 hours", "72h", True),  # nearest by ratio of ages
         ("36 hours", "24h", True),
-        ("12 hours", "6h", True),  # a tie goes to the younger window
+        ("12 hours", "12h", False),
+        ("9 hours", "12h", True),
         ("10 days", "7d", True),
     ],
 )

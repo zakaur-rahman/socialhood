@@ -21,7 +21,7 @@ import {
 
 describe("figures are the API's, only formatted (FR-ANL-02)", () => {
   it("offers every snapshot window and lifetime", () => {
-    expect(AGES).toEqual(["1h", "6h", "24h", "72h", "7d", "30d", "lifetime"]);
+    expect(AGES).toEqual(["1h", "6h", "12h", "24h", "72h", "7d", "30d"]);
     expect(atAge("24h")).toBe("at 24 h");
     expect(atAge("7d")).toBe("at 7 d");
     expect(atAge("lifetime")).toBe("lifetime");
@@ -53,14 +53,19 @@ describe("figures are the API's, only formatted (FR-ANL-02)", () => {
 
 describe("the age used is always stated (agent-architecture §6)", () => {
   it("says when a younger post is shown at the age it has reached", () => {
-    expect(youngerNote(performance({ requested_age: "7d", age: "24h" }), "figures")).toBe(
+    const now = new Date("2026-09-29T08:00:00Z"); // 44 h after the fixture went out
+    expect(youngerNote(performance({ requested_age: "7d", age: "24h" }), "figures", now)).toBe(
       "This post hasn't reached 7 d yet, so these are its figures at 24 h.",
     );
-    expect(youngerNote(performance({ requested_age: "7d", age: "24h" }), "comparison")).toBe(
+    expect(youngerNote(performance({ requested_age: "7d", age: "24h" }), "comparison", now)).toBe(
       "This post hasn't reached 7 d yet, so it's compared at 24 h.",
     );
-    expect(youngerNote(performance({ requested_age: "24h", age: "24h" }), "figures")).toBeNull();
-    expect(youngerNote(performance({ requested_age: null, age: "6h" }), "figures")).toBeNull();
+    expect(youngerNote(performance({ requested_age: "24h", age: "24h" }), "figures", now)).toBeNull();
+    expect(youngerNote(performance({ requested_age: null, age: "6h" }), "figures", now)).toBeNull();
+    // Old enough, but nothing was recorded at that age.
+    expect(youngerNote(performance({ requested_age: "12h", age: "6h" }), "figures", now)).toBe(
+      "Nothing was recorded at 12 h for this post, so these are its figures at 6 h.",
+    );
   });
 
   it("states the baseline size and format", () => {
@@ -92,7 +97,7 @@ describe("the age used is always stated (agent-architecture §6)", () => {
 
 describe("Story and Page post figures (C-131)", () => {
   it("reads a Story at 1 h, 6 h and 23 h", () => {
-    expect(agesFor("story")).toEqual(["1h", "6h", "23h", "lifetime"]);
+    expect(agesFor("story")).toEqual(["1h", "6h", "23h"]);
     expect(agesFor("image")).toEqual(AGES);
     expect(atAge("23h")).toBe("at 23 h");
   });

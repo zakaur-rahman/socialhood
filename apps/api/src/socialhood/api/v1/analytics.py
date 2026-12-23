@@ -23,11 +23,12 @@ from socialhood.schemas.analytics import (
     BaselineKind,
     MetricName,
     PostComparison,
+    PostInsights,
     PostPerformance,
     SentimentDistribution,
     TopPosts,
 )
-from socialhood.services.analytics import account_metrics, queries, sentiment
+from socialhood.services.analytics import account_metrics, insights, live, queries, sentiment
 from socialhood.services.analytics.common import View, capabilities_from, date_range
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["analytics"])
@@ -53,6 +54,37 @@ async def get_post_performance(
     """Reach, views, likes, comments, shares, saves and engagement rate at ``age`` (FR-ANL-02).
     Without ``age``: the latest window the post has reached."""
     return await queries.post_performance(session, _view(request, ctx), post_id, age)
+
+
+@router.get("/analytics/posts/{post_id}/live", operation_id="get_post_live_performance")
+async def get_post_live_performance(
+    request: Request, post_id: uuid.UUID, ctx: AnyMember, session: Session
+) -> PostPerformance:
+    """The post's figures right now, read from the platform (at most once a minute per post). When
+    it can't be read, the latest stored figures; ``captured_at`` says when they were read."""
+    return await live.live_performance(
+        session,
+        request.app.state.redis,
+        deps_from(request.app.state.http, request.app.state.settings),
+        _view(request, ctx),
+        post_id,
+    )
+
+
+@router.get("/analytics/posts/{post_id}/insights", operation_id="get_post_insights")
+async def get_post_insights(
+    request: Request, post_id: uuid.UUID, ctx: AnyMember, session: Session
+) -> PostInsights:
+    """Everything the platform gives about one post: the figures now, views over time and rates
+    against earlier posts, how long people watched, where views came from and who watched. The
+    platform's own parts are read at most once an hour per post."""
+    return await insights.post_insights(
+        session,
+        request.app.state.redis,
+        deps_from(request.app.state.http, request.app.state.settings),
+        _view(request, ctx),
+        post_id,
+    )
 
 
 @router.get("/analytics/posts/{post_id}/compare", operation_id="compare_post")

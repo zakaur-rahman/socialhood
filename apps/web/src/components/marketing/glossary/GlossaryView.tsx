@@ -255,6 +255,39 @@ export function TermView({ term }: { term: GlossaryTerm }) {
               </div>
             </section>
 
+            {term.examples ? (
+              <section aria-labelledby="examples-title" className="gl-sec">
+                <h2 id="examples-title" className="gl-h2">
+                  {term.examples.title}
+                </h2>
+                <div className="gl-prose">
+                  <p>{term.examples.intro}</p>
+                </div>
+                {term.examples.groups.map((group) => (
+                  <div key={group.title} className="gl-exs">
+                    <h3>{group.title}</h3>
+                    <dl>
+                      {group.items.map((item) => (
+                        <div key={item.title}>
+                          <dt>{item.title}</dt>
+                          <dd>
+                            <p>{item.text}</p>
+                            {item.buttons ? (
+                              <ul aria-label="Buttons">
+                                {item.buttons.map((button) => (
+                                  <li key={button}>{button}</li>
+                                ))}
+                              </ul>
+                            ) : null}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
+              </section>
+            ) : null}
+
             <section aria-labelledby="handling-title" className="gl-sec">
               <h2 id="handling-title" className="gl-h2">
                 How Amplychat handles it

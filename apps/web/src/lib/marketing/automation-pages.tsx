@@ -36,14 +36,14 @@ export type AutomationChannel = "instagram" | "whatsapp" | "web";
 export const CHANNEL_NAME: Record<AutomationChannel, string> = { instagram: "Instagram", whatsapp: "WhatsApp", web: "Website chat" };
 
 /** The product scene under a page's head: a landing scene where one fits, a small card scene otherwise. */
-export type AutomationScene = "comments" | "story" | "keywords" | "starters" | "modes" | "widget";
+export type AutomationScene = "comments" | "story" | "keywords" | "starters" | "modes" | "whatsapp" | "widget";
 
 /** A Meta page a rule comes from, with the day we read it. */
 export type MetaSource = { label: string; url: string; read: string };
 
 /**
  * Meta's own pages behind every rule these pages state. All read on 2026-10-31 with an automated
- * fetch, except `limits`, whose figures were confirmed through a web search and a second fetch of
+ * fetch (`waPolicy` on 2026-12-24), except `limits`, whose figures were confirmed through a web search and a second fetch of
  * the same page (the first summary left them out).
  */
 export const META = {
@@ -88,6 +88,9 @@ export const META = {
     url: "https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages",
     read: "2026-10-31",
   },
+  // "You may use automation when responding during the 24-hour window, but must also have available
+  // prompt, clear, and direct escalation paths": in-chat human agent transfer, phone number, email...
+  waPolicy: { label: "WhatsApp Business Messaging Policy", url: "https://whatsappbusiness.com/policy/", read: "2026-12-24" },
   // Templates charged per delivered message by category and market; "one free tier of 1,000 delivered
   // service messages per month" per number, charged from the 1,001st, as of October 1, 2026.
   waPricing: { label: "Pricing on the WhatsApp Business Platform", url: META_WHATSAPP_PRICING_URL, read: "2026-10-31" },
@@ -148,6 +151,7 @@ const ROW_AI_AUTOMATIONS = planRow("AI replies in automations", "ai_reply_automa
 const ROW_STEPS = planRow("Steps in a flow", "flow_steps");
 const ROW_MODES = planRow("AI modes", "ai_modes", modes);
 const ROW_CREDITS = planRow("AI credits a month", "ai_credits_monthly");
+const ROW_WHATSAPP: Limit = { label: "WhatsApp numbers", free: "None", pro: `${E.accounts_per_platform.pro}`, max: `${E.accounts_per_platform.max}` };
 
 const GUIDE_COMMENTS = { label: "The comment-to-DM guide: keywords and messages that work", href: "/guides/comment-to-dm-automations" };
 const GUIDE_DMS = { label: "How to auto-reply to Instagram DMs without sounding like a bot", href: "/guides/instagram-dm-auto-replies" };
@@ -756,6 +760,185 @@ const STARTERS: AutomationPage = {
   related: [{ label: "Instagram DM keyword auto-reply", href: "/instagram/dm-keywords" }],
 };
 
+// ---------------------------------------------------------------- WhatsApp: the channel's page
+
+function WhatsAppAutomationBody() {
+  return (
+    <>
+      <p>
+        WhatsApp automation means software answers or acts on a message without anyone typing. For a small business that is
+        mostly four jobs: answering the questions you get every day, covering the hours you&apos;re closed, following up, and
+        keeping track of who is ready to buy. Here is what {N} does on WhatsApp today, and what it doesn&apos;t.
+      </p>
+
+      <GuideH2>What you can automate</GuideH2>
+      <StepCards
+        items={[
+          // models/ai.py AI modes per account; answers from knowledge only; Auto is Creator and Business.
+          { icon: MessageCircle, body: <><strong>Answers</strong>: an AI chatbot replies about prices, delivery and opening hours from the knowledge you add. It drafts for you, or sends by itself when it is confident.</> },
+          // services/business_hours.py: the away message once per closed window.
+          { icon: Hand, body: <><strong>Closing time</strong>: an away message goes out once each time you close, or the AI covers the night on its own.</> },
+          // services/sequences/rules.py: on WhatsApp a step's text goes while the 24-hour window is open; entry and stop rules in schemas/sequences.py.
+          { icon: Send, body: <><strong>Follow-ups</strong>: a sequence sends timed messages after someone gets a tag or moves to a lead stage, while the 24-hour window is open, and stops when they reply.</> },
+          // services/analysis.py (intent, sentiment, lead score); services/assignment.py round-robin.
+          { icon: ListChecks, body: <><strong>Sorting</strong>: every message is tagged with its intent, its sentiment and a lead score, and new chats can go to your team in turn.</> },
+        ]}
+      />
+      <p>
+        {/* services/orders (GR-32): recorded by a member, Razorpay link or UPI request; notices.py: the message is the member's choice. */}
+        Orders sit in the same chat. On Creator and Business you can record an order, send a Razorpay payment link or a UPI
+        request, and let the customer know when you mark it paid or shipped. For how replies work in detail, read about the{" "}
+        <Link href="/whatsapp/auto-reply">WhatsApp auto-reply</Link>.
+      </p>
+
+      <GuideH2>AI chatbot or button menu</GuideH2>
+      <p>
+        “WhatsApp chatbot” is used for two different things, and it helps to know which one you want before you compare tools.
+      </p>
+      <ul>
+        <li>
+          <strong>An AI chatbot</strong> reads the question in the customer&apos;s own words and answers from what your business
+          knows. This is what {N} runs on WhatsApp. It suits shops, clinics, studios and services that get the same questions
+          asked in a hundred ways.
+        </li>
+        <li>
+          {/* models/automations.py: triggers are Instagram and Facebook; platforms/whatsapp/adapter.py has no reply buttons. */}
+          <strong>A menu bot</strong> shows buttons and walks people through fixed steps. {N} has flows like this for Instagram
+          and Facebook, not for WhatsApp. If a button menu on WhatsApp is what you need, our{" "}
+          <Link href="/compare">comparisons</Link> name platforms that have one.
+        </li>
+      </ul>
+
+      <GuideH2>{"WhatsApp's rules for automation"}</GuideH2>
+      <Callout tone="note" title="People must be able to reach a person">
+        <p>
+          WhatsApp allows automation while the 24-hour window is open, and asks businesses to offer a{" "}
+          <strong>prompt, clear and direct way to reach a human</strong>, such as a hand-over in the chat, a phone number or an
+          email address.
+        </p>
+      </Callout>
+      <ul>
+        <li>
+          {/* models/ai.py EscalationReason */}
+          <strong>Hand-over.</strong> In {N}, a customer who asks for a person goes to Needs you, and so do refunds, complaints
+          and anything the AI can&apos;t answer from your knowledge.
+        </li>
+        <li>
+          <strong>After 24 hours.</strong> Only <Link href={glossaryPath("message-templates")}>templates Meta has approved</Link>{" "}
+          can be sent, until the customer writes again.
+        </li>
+        <li>
+          <strong>Marketing needs consent.</strong> People have to <Link href={glossaryPath("opt-in")}>agree to hear from you</Link>{" "}
+          before you send them offers.
+        </li>
+        <li>
+          <strong>Fees.</strong> Meta charges for some messages by type and country. You pay Meta directly, and {N} adds no markup.
+        </li>
+      </ul>
+
+      <GuideH2>{"What it doesn't do yet"}</GuideH2>
+      <ul>
+        <li>
+          {/* settings.broadcasts_enabled is off (O-11). */}
+          <strong>Broadcasts.</strong> Bulk WhatsApp campaigns are built and coming soon, after our review of the consent rules.
+        </li>
+        <li>
+          <strong>Keyword automations.</strong> These run on Instagram and Facebook. On WhatsApp the AI reads the message instead.
+        </li>
+        <li>
+          {/* glossary whatsapp-coexistence: not supported */}
+          <strong>The same number in the phone app.</strong> This is called{" "}
+          <Link href={glossaryPath("whatsapp-coexistence")}>WhatsApp coexistence</Link>, and {N} doesn&apos;t support it. Connect a number that
+          isn&apos;t in use on the WhatsApp Business app.
+        </li>
+      </ul>
+
+      <GuideH2>Set it up</GuideH2>
+      <Checklist>
+        <li>Choose Creator or Business; the Free plan doesn&apos;t include WhatsApp.</li>
+        <li>Connect your number through Meta&apos;s Embedded Signup, with your own WhatsApp Business account.</li>
+        <li>Add your prices, delivery areas, opening hours and policies, or let the AI read your website.</li>
+        <li>Start with Suggest, read the drafts for a few days, and fill the gaps it lists.</li>
+        <li>Switch to Auto, for all hours or only while you&apos;re closed.</li>
+      </Checklist>
+
+      <GuideH2>An example</GuideH2>
+      <ExampleThread
+        title="A cake order on a Sunday"
+        setting="A made-up bakery is closed on Sundays. Its number is on Auto while it is closed."
+        lines={[
+          { who: "them", text: "Hello, how much is a 1 kg chocolate cake? Can I get it on Wednesday?" },
+          { who: "you", text: "Hi! A 1 kg chocolate cake is ₹900, and we need two days' notice, so Wednesday works. Would you like to pick it up or have it delivered?" },
+          { who: "note", text: "Tagged as a purchase with a high lead score, so it is near the top of the list on Monday." },
+          { who: "them", text: "Delivery. Can you write a name on it in Tamil?" },
+          { who: "note", text: "Not in the knowledge: the chat goes to Needs you, and the baker confirms and sends the payment link on Monday morning." },
+        ]}
+      />
+
+      <GuideH2>Mistakes to avoid</GuideH2>
+      <Callout tone="info">
+        <ul>
+          <li>Hiding the way to a person. It breaks WhatsApp&apos;s policy and loses the customer.</li>
+          <li>Automating before you&apos;ve written down your prices and policies.</li>
+          <li>Adding people to offers because they once asked a question. That isn&apos;t consent.</li>
+        </ul>
+      </Callout>
+    </>
+  );
+}
+
+const WHATSAPP_AUTOMATION: AutomationPage = {
+  path: "/whatsapp",
+  channel: "whatsapp",
+  name: "WhatsApp automation",
+  title: "WhatsApp automation and AI chatbot for business",
+  description:
+    "WhatsApp automation for small business: an AI chatbot that answers from your knowledge, away messages, follow-ups, orders and hand-over to your team.",
+  h1: "WhatsApp automation and an AI chatbot for small business",
+  lede: "Answer common questions, cover the hours you're closed and follow up on WhatsApp, with a person one step away. What it does, what it doesn't, and WhatsApp's rules.",
+  queries: ["WhatsApp automation", "WhatsApp Business automation", "WhatsApp chatbot for small business"],
+  icon: MessageCircle,
+  scene: "whatsapp",
+  published: "2026-12-24",
+  updated: "2026-12-24",
+  sections: [
+    "What you can automate",
+    "AI chatbot or button menu",
+    "WhatsApp's rules for automation",
+    "What it doesn't do yet",
+    "Set it up",
+    "An example",
+    "Mistakes to avoid",
+  ],
+  Body: WhatsAppAutomationBody,
+  limits: [ROW_WHATSAPP, ROW_MODES, ROW_CREDITS, planRow("Active sequences", "active_sequences"), planRow("Orders a month", "orders_monthly")],
+  credits: [CREDIT_DRAFT, CREDIT_READ, "Follow-ups and away messages you wrote use no AI credits. Meta's WhatsApp fees are separate and paid to Meta."],
+  faq: [
+    {
+      question: "Do I need the WhatsApp Business API for a chatbot?",
+      answer:
+        "Yes, for an AI chatbot like this one. The free WhatsApp Business app has greeting and away messages, but other software can only answer for you through Meta's WhatsApp Business Platform, often called the API. Amplychat connects to it with your own number and your own WhatsApp Business account.",
+    },
+    {
+      question: "Is WhatsApp automation included in the Free plan?",
+      answer:
+        "No. WhatsApp starts on Creator. The Free plan covers any two of Instagram, Facebook and website chat, so you can try the AI and the inbox there first. Meta's message fees are separate on every plan.",
+    },
+    {
+      question: "Can the chatbot answer in my customer's language?",
+      answer:
+        "It replies in the language the customer writes in, from the same knowledge. Test a few questions in each language you serve before you turn on Auto.",
+    },
+  ],
+  sources: [META.waPolicy, META.waWindow, META.waPricing],
+  guide: GUIDE_WHATSAPP,
+  audience: FOR_BUSINESSES,
+  related: [
+    { label: "WhatsApp auto-reply in detail", href: "/whatsapp/auto-reply" },
+    { label: "The AI inbox", href: "/features/ai-inbox" },
+  ],
+};
+
 // ---------------------------------------------------------------- WhatsApp: auto-reply
 
 function WhatsAppBody() {
@@ -867,7 +1050,7 @@ const WHATSAPP: AutomationPage = {
   updated: "2026-10-31",
   sections: ["How it works in Amplychat", "WhatsApp's 24-hour window and templates", "Where your team comes in", "Set it up", "An example", "Mistakes to avoid"],
   Body: WhatsAppBody,
-  limits: [ROW_MODES, ROW_CREDITS, { label: "WhatsApp numbers", free: "None", pro: `${E.accounts_per_platform.pro}`, max: `${E.accounts_per_platform.max}` }],
+  limits: [ROW_MODES, ROW_CREDITS, ROW_WHATSAPP],
   credits: [CREDIT_DRAFT, CREDIT_READ, "An away message uses no AI credits. Meta's WhatsApp fees are separate and paid to Meta."],
   faq: [
     {
@@ -889,7 +1072,7 @@ const WHATSAPP: AutomationPage = {
   sources: [META.waWindow, META.waPricing],
   guide: GUIDE_WHATSAPP,
   audience: FOR_BUSINESSES,
-  related: [{ label: "WhatsApp's charges on the pricing page", href: "/pricing" }, { label: "The AI inbox", href: "/features/ai-inbox" }],
+  related: [{ label: "WhatsApp automation: everything it covers", href: "/whatsapp" }, { label: "The AI inbox", href: "/features/ai-inbox" }],
 };
 
 // ---------------------------------------------------------------- Website chat
@@ -1042,7 +1225,7 @@ const WEBSITE_CHAT: AutomationPage = {
 };
 
 /** Every page, in the hub's order: Instagram, then WhatsApp, then website chat. */
-export const AUTOMATION_PAGES: readonly AutomationPage[] = [COMMENT_TO_DM, STORY_REPLIES, DM_KEYWORDS, STARTERS, WHATSAPP, WEBSITE_CHAT];
+export const AUTOMATION_PAGES: readonly AutomationPage[] = [COMMENT_TO_DM, STORY_REPLIES, DM_KEYWORDS, STARTERS, WHATSAPP_AUTOMATION, WHATSAPP, WEBSITE_CHAT];
 
 export function automationPage(path: string): AutomationPage {
   const page = AUTOMATION_PAGES.find((item) => item.path === path);

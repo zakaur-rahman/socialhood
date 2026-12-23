@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from socialhood.errors import ApiError
@@ -32,7 +32,7 @@ from socialhood.schemas.posts import (
     CommentList,
     PostDetail,
 )
-from socialhood.services.comments import views
+from socialhood.services.comments import trivial, views
 from socialhood.services.conversations import decode_cursor, encode_cursor
 
 
@@ -183,18 +183,6 @@ async def find_comments(session: AsyncSession, query: CommentQuery, *, limit: in
 NEEDS_REPLY_WINDOW = timedelta(days=7)
 
 
-def needs_reply_conditions(now: datetime) -> list[ColumnElement[bool]]:
-    """The one rule for "needs a reply", on Comment and its (outer-joined) CommentAnalysis: the
-    account has not replied to it, publicly or privately (``CommentQuery.replied``), it is not spam
-    (unanalysed included, as ``CommentQuery.spam=False``), it is neither hidden nor deleted, and it
-    came in the last 7 days (Instagram's private-reply window). The window keeps the count to what
-    can still be answered: the backfill on connect brings in older comments, and replies made in
-    the Instagram app are never stored, so those would otherwise wait forever. The nav badge, a
-    post's ``needs_reply_count`` and the ``needs_reply`` comment filter all use it."""
-    query = CommentQuery(start=now - NEEDS_REPLY_WINDOW, replied=False)
-    return [*_scope(query), *_analysis_filters(query), Comment.hidden.is_(False)]
-
-
 # "Important" (YT4, every platform): worth a person's reply first.
 IMPORTANT_LIKES = 10
 IMPORTANT_INTENTS = tuple(
@@ -204,6 +192,48 @@ IMPORTANT_INTENTS = tuple(
         + ("complaint", "refund")  # a calm complaint is still worth a reply first
     )
 )
+
+
+# C-233: a comment that says something. Letters outside @mentions; about 6 words of English.
+SUBSTANCE_LETTERS = 30
+REPLY_INTENTS = (*IMPORTANT_INTENTS, "collaboration")
+_MARKS = "?\uff1f\u061f"  # the question mark, full-width and Arabic too
+_QUESTION = f"[[:alpha:]][^{_MARKS}]*[{_MARKS}]"
+# Nothing but emoji, punctuation and the listed words of services/comments/trivial.
+_GENERAL = rf"^([^[:alpha:]{_MARKS}0-9]|\m({'|'.join(sorted(trivial.WORDS))})\M)*$"
+
+
+def _worth_a_reply() -> ColumnElement[bool]:
+    """C-233: a question, a wish to buy, a complaint, a collaboration, a negative comment, or one
+    that says something (SUBSTANCE_LETTERS); not "loved it", "great story" or emoji. A comment
+    the AI hasn't read counts unless it is only general words."""
+    body = func.regexp_replace(func.lower(Comment.text), r"@\S+", "", "g")
+    letters = func.length(func.regexp_replace(body, "[^[:alpha:]]", "", "g"))
+    general = body.regexp_match(_GENERAL)
+    analysed = Comment.analysis_status == AnalysisStatus.DONE
+    return or_(
+        body.regexp_match(_QUESTION),
+        ~general & (letters >= SUBSTANCE_LETTERS),
+        ~general & ~analysed,
+        analysed
+        & (CommentAnalysis.intent.in_(REPLY_INTENTS) | (CommentAnalysis.sentiment == "negative")),
+    )
+
+
+def needs_reply_conditions(now: datetime) -> list[ColumnElement[bool]]:
+    """The one rule for "needs a reply", on Comment and its (outer-joined) CommentAnalysis: the
+    account has not replied to it, publicly or privately (``CommentQuery.replied``; replies made
+    in the platform's own app count, services/comments/own_replies), it is worth a reply
+    (``_worth_a_reply``), it is not spam, hidden or deleted, and it came in the last 7 days
+    (Instagram's private-reply window), so the count is what can still be answered. The nav badge,
+    a post's ``needs_reply_count`` and the ``needs_reply`` comment filter all use it."""
+    query = CommentQuery(start=now - NEEDS_REPLY_WINDOW, replied=False)
+    return [
+        *_scope(query),
+        *_analysis_filters(query),
+        Comment.hidden.is_(False),
+        _worth_a_reply(),
+    ]
 
 
 def important_conditions() -> list[ColumnElement[bool]]:

@@ -26,7 +26,9 @@ CommentAnalysisStatus = Literal["pending", "done", "skipped"]
 # - questions, buying: analysed, not spam, intent in COMMENT_FILTER_INTENTS
 # - spam: analysed as spam; hidden: hidden on Instagram (by a member or auto-hide, FR-CMT-05)
 # - needs_reply: the Comments nav badge's rule (D-11), so a post's chip adds up to the badge: the
-#   account has not replied (public or private), not spam, not hidden, from the last 7 days
+#   account has not replied (public or private, in Amplychat or in the platform's app), not spam,
+#   not hidden, from the last 7 days, and worth a reply: a question, a buying signal, a complaint
+#   or a comment that says something, not general praise or emoji (C-233)
 CommentFilter = Literal[
     "all",
     "positive",

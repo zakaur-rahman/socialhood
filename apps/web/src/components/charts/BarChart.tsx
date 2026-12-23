@@ -32,6 +32,8 @@ type Props = {
   change?: (row: BarRow) => string | null;
   currentLabel?: string;
   previousLabel?: string;
+  /** What a full bar stands for (100 for a share); otherwise the largest value. */
+  fixedTop?: number;
   className?: string;
 };
 
@@ -42,11 +44,11 @@ type Props = {
  * at the baseline and round at the data end. A row is focusable and hovering or focusing it shows
  * both values and the change; a row with no figure says why instead of drawing a zero.
  */
-export function BarChart({ label, rows, format, change, currentLabel = "This week", previousLabel = "Last week", className }: Props) {
+export function BarChart({ label, rows, format, change, currentLabel = "This week", previousLabel = "Last week", fixedTop, className }: Props) {
   const id = useId();
   const [active, setActive] = useState<string | null>(null);
   if (rows.length === 0) return null;
-  const top = Math.max(1, ...rows.flatMap((r) => [r.value ?? 0, r.previous ?? 0]));
+  const top = fixedTop ?? Math.max(1, ...rows.flatMap((r) => [r.value ?? 0, r.previous ?? 0]));
   const width = (value: number | null | undefined) => (value ? `${Math.max(1.5, (value / top) * 100)}%` : "0%");
   const hasPrevious = rows.some((r) => r.previous !== undefined && r.previous !== null);
 

@@ -69,7 +69,8 @@ describe("LineChart", () => {
 
   it("prints a few x labels, never so many they collide", () => {
     expect(labelIndexes(3)).toEqual([0, 1, 2]);
-    expect(labelIndexes(8)).toEqual([0, 2, 4, 5, 7]);
+    expect(labelIndexes(8)).toEqual([1, 3, 5, 7]);
+    expect(labelIndexes(101)).toEqual([0, 25, 50, 75, 100]);
   });
 });
 

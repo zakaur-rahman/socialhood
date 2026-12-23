@@ -48,7 +48,8 @@ export function AccountBreakdown({ breakdown, accounts }: { breakdown: Breakdown
         <ChartLegend label="Accounts" items={rows.map((row) => ({ key: row.account.id, label: row.account.name, color: row.color, shape: "box" as const }))} />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line">
+      {/* `relative` keeps the cells' screen-reader text in this scroller, not widening the page. */}
+      <div className="relative overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[32rem] border-collapse text-sm" data-testid="breakdown-table">
           <caption className="sr-only">This week for each account, with the change from the week before</caption>
           <thead>
@@ -125,7 +126,7 @@ function Cell({ metric }: { metric: BreakdownMetric }) {
       </span>
     );
   }
-  const trend = reportTrend({ ...metric, unit: "count" });
+  const trend = reportTrend({ ...metric, unit: "count", lower_is_better: metric.key === "unfollows" });
   const partial = metric.days_total && metric.days_known !== null && metric.days_known !== undefined && metric.days_known < metric.days_total;
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
