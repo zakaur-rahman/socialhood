@@ -79,6 +79,7 @@ function BreakdownBars({ breakdown, platform }: { breakdown: InsightBreakdown; p
       label={BREAKDOWN_TITLE[breakdown.name]}
       currentLabel={breakdown.unit === "percent" ? "Share" : "Count"}
       format={breakdown.unit === "percent" ? formatPercent : formatCount}
+      fixedTop={breakdown.unit === "percent" ? 100 : undefined}
       rows={breakdown.rows.map((row) => {
         const name = rowLabel(breakdown.name, row.key, platform);
         return { key: row.key, label: <bdi title={name}>{name}</bdi>, name, color: 0, value: row.value };

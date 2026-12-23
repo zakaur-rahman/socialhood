@@ -10850,3 +10850,31 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Left as they are:** at 1 h and 6 h only likes and comments are recorded, so the other figures
   show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
   thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.
+
+## C-234: The Insights tab on a post (owner, 2026-12-24)
+
+- **Why:** the owner sent Instagram's own insights pages and asked for the same, with everything
+  the platforms give, on every platform.
+- **Decided:**
+  - **Where:** a post's page has two tabs, Comments and Insights (`?tab=insights`). Insights has
+    Overview, Engagement and Audience, laid out the same for every platform.
+  - **Read when opened:** `GET …/analytics/posts/{id}/insights` asks the platform and keeps the
+    answer for an hour (a minute when part of it is missing). Only the figures at each age are
+    stored, so there is no migration.
+  - **A part the platform doesn't give is left out**, never shown as 0 or estimated, and the page
+    says why when it is too early, access is missing or the platform didn't answer.
+  - **Views are read at 1 h and 6 h too** (they were likes and comments only), so views over time
+    starts early. Posts already past those ages have no views there.
+  - **"Your typical post"** is the median of the account's earlier posts of the same kind at the
+    same age, with at least 3 of them. Rates are compared at the latest age reached.
+- **What each platform gives:**
+  - **YouTube:** views, likes, comments and shares by day, watch time, retention, traffic sources,
+    searches, sites, devices, systems, subscribers and others, age, gender, country, city, and
+    where it was shared. Its days are Pacific time and about two days behind.
+  - **Facebook:** followers and others, ads and organic views, reactions, clicks, and for videos
+    and Reels watch time, retention and who watched.
+  - **Instagram:** totals, watch time, skip rate, Facebook views and profile actions. It gives age,
+    gender, country and city for the whole account only, and the tab says so.
+- **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
+  impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
+- **Unverified until real accounts are read:** see docs/verification.md row 54.
