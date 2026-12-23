@@ -431,8 +431,8 @@ async def test_post_performance_at_an_age(shop: Shop, history: History) -> None:
     )
     assert (younger.requested_age, younger.age) == ("72h", "24h")
     assert younger.caveats == [
-        "Figures are recorded at 1 h, 6 h, 24 h, 72 h, 7 d and 30 d, so 2 days is read at 72 "
-        "hours.",
+        "Figures are recorded at 1 h, 6 h, 12 h, 24 h, 72 h, 7 d and 30 d, so 2 days is read at "
+        "72 hours.",
         "The post is younger than 72 hours, so its figures are at 24 hours, the latest age it "
         "has reached.",
     ]

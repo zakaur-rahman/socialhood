@@ -15,11 +15,14 @@ beforeAll(() => {
 
 type Answers = {
   perf?: (age: AgeName | null) => PostPerformance | Response;
+  live?: () => PostPerformance | Response;
   compare?: (age: AgeName | null) => PostComparison | Response;
   platform?: "instagram" | "facebook";
 };
 
-function setup({ perf = () => performance(), compare = () => comparison(), platform = "instagram" }: Answers = {}) {
+const LIVE = { age: "lifetime", requested_age: "lifetime", captured_at: "2026-09-29T07:59:00Z" } as const;
+
+function setup({ perf = () => performance(), live = () => performance(LIVE), compare = () => comparison(), platform = "instagram" }: Answers = {}) {
   const asked: { path: string; age: string | null }[] = [];
   const answer = (value: object | Response) => (value instanceof Response ? value : json(value));
   const record = (call: Call) => {
@@ -38,6 +41,10 @@ function setup({ perf = () => performance(), compare = () => comparison(), platf
     />,
     {
       handlers: {
+        "GET /v1/w/:wid/analytics/posts/:id/live": (call) => {
+          record(call);
+          return answer(live());
+        },
         "GET /v1/w/:wid/analytics/posts/:id/performance": (call) => answer(perf(record(call))),
         "GET /v1/w/:wid/analytics/posts/:id/compare": (call) => answer(compare(record(call))),
       },
@@ -52,10 +59,10 @@ function figure(label: string): string {
 }
 
 describe("Post figures (FR-ANL-02)", () => {
-  it("shows reach, views, likes, comments, shares, saves and engagement rate with the age used", async () => {
+  it("opens on the figures right now: reach, views, likes, comments, shares, saves and engagement rate", async () => {
     const { asked } = setup();
     await screen.findByTestId("post-figures");
-    expect(screen.getByTestId("figures-age")).toHaveTextContent("Figures at 24 h after posting · Read Yesterday 17:35");
+    expect(screen.getByTestId("figures-age")).toHaveTextContent(/^Latest figures · Read .*13:29$/);
     expect(figure("Reach")).toBe("1,240");
     expect(figure("Views")).toBe("3,100");
     expect(figure("Likes")).toBe("180");
@@ -63,14 +70,15 @@ describe("Post figures (FR-ANL-02)", () => {
     expect(figure("Shares")).toBe("9");
     expect(figure("Saves")).toBe("21");
     expect(figure("Engagement rate")).toBe("17.8%");
-    // the latest window was asked for (no age), and the selector shows the one the API used
+    // the live figures were asked for; the comparison is at the latest window reached
     expect(asked).toEqual(
       expect.arrayContaining([
-        { path: "performance", age: null },
+        { path: "live", age: null },
         { path: "compare", age: null },
       ]),
     );
-    expect(screen.getByRole("combobox", { name: "Age after posting" })).toHaveTextContent("At 24 h");
+    expect(asked.map((a) => a.path)).not.toContain("performance");
+    expect(screen.getByRole("combobox", { name: "Age after posting" })).toHaveTextContent("Now");
     expect(screen.getByText("Instagram can take up to 48 h to settle these numbers.")).toBeInTheDocument();
   });
 
@@ -84,13 +92,14 @@ describe("Post figures (FR-ANL-02)", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Age after posting" }));
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Now",
       "At 1 h",
       "At 6 h",
+      "At 12 h",
       "At 24 h",
       "At 72 h",
       "At 7 d",
       "At 30 d",
-      "Lifetime",
     ]);
     await user.click(screen.getByRole("option", { name: "At 7 d" }));
 
@@ -107,7 +116,7 @@ describe("Post figures (FR-ANL-02)", () => {
 
   it("insights not granted: says so, offers Reconnect, and shows unknown figures as —", async () => {
     setup({
-      perf: () =>
+      live: () =>
         performance({
           insights_granted: false,
           metrics: { reach: null, views: null, likes: 180, comments: 12, shares: null, saves: null, engagement_rate: null },
@@ -135,7 +144,7 @@ describe("Post figures (FR-ANL-02)", () => {
         metrics: { reach: 900, views: 1100, likes: null, comments: null, shares: 7, saves: null, engagement_rate: null },
         extra_metrics: { replies: 5, taps_forward: 700, taps_back: 80, swipes_forward: 40, exits: 60, clicks: null },
       });
-    const { asked } = setup({ perf: story });
+    const { asked } = setup({ perf: story, live: () => ({ ...story(null), ...LIVE }) });
     await screen.findByTestId("post-figures");
     expect(figure("Reach")).toBe("900");
     expect(figure("Replies")).toBe("5");
@@ -143,11 +152,11 @@ describe("Post figures (FR-ANL-02)", () => {
     expect(figure("Exits")).toBe("60");
     expect(screen.queryByText("Likes", { selector: "dt" })).not.toBeInTheDocument();
     expect(screen.queryByText("Engagement rate", { selector: "dt" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("figures-age")).toHaveTextContent("Figures at 23 h after posting");
+    expect(screen.getByTestId("figures-age")).toHaveTextContent("Latest figures");
     expect(screen.queryByText(/can take up to 48 h/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: "Age after posting" }));
-    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["At 1 h", "At 6 h", "At 23 h", "Lifetime"]);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Now", "At 1 h", "At 6 h", "At 23 h"]);
     await user.click(screen.getByRole("option", { name: "At 6 h" }));
     await waitFor(() => expect(asked).toEqual(expect.arrayContaining([{ path: "performance", age: "6h" }])));
   });
@@ -155,7 +164,7 @@ describe("Post figures (FR-ANL-02)", () => {
   it("a Page post names Facebook and shows its clicks", async () => {
     setup({
       platform: "facebook",
-      perf: () =>
+      live: () =>
         performance({
           insights_final: false,
           extra_metrics: { replies: null, taps_forward: null, taps_back: null, swipes_forward: null, exits: null, clicks: 31 },
@@ -167,15 +176,15 @@ describe("Post figures (FR-ANL-02)", () => {
   });
 
   it("before the first snapshot: no figures yet, and when they will come", async () => {
-    setup({ perf: () => performance({ captured_at: null, age: "1h", metrics: {} }) });
+    setup({ live: () => performance({ captured_at: null, age: "lifetime", metrics: {} }) });
     expect(await screen.findByTestId("no-figures")).toHaveTextContent("No figures yet");
-    expect(screen.getByTestId("no-figures")).toHaveTextContent("1 h, 6 h, 24 h, 72 h, 7 days and 30 days");
+    expect(screen.getByTestId("no-figures")).toHaveTextContent("1 h, 6 h, 12 h, 24 h, 72 h, 7 days and 30 days");
   });
 
   it("a failed load offers Try again", async () => {
     const user = userEvent.setup();
     let fail = true;
-    setup({ perf: () => (fail ? problem(503, "platform_unavailable") : performance()) });
+    setup({ live: () => (fail ? problem(503, "platform_unavailable") : performance()) });
     const retry = await screen.findAllByRole("button", { name: "Try again" });
     fail = false;
     await user.click(retry[0]);

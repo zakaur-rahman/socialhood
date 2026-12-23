@@ -184,6 +184,7 @@ async def test_each_window_is_captured_once_through_a_posts_life(
         (timedelta(hours=1, minutes=5), ["1h"]),
         (timedelta(hours=1, minutes=20), []),  # 1 h already taken
         (timedelta(hours=6, minutes=1), ["6h"]),
+        (timedelta(hours=12, minutes=1), ["12h"]),
         (timedelta(hours=24, minutes=15), ["24h"]),
         (timedelta(hours=25), []),
         (timedelta(hours=72, minutes=15), ["72h"]),
@@ -199,8 +200,8 @@ async def test_each_window_is_captured_once_through_a_posts_life(
         assert captured == [(post, w) for w in expected], after
 
     stored = {s["window"]: s for s in await snapshots(engine, post)}
-    assert list(stored) == ["1h", "6h", "24h", "72h", "7d", "30d"]
-    # 1 h and 6 h: live counts only. From 24 h: insights too, likes from the live counts.
+    assert list(stored) == ["1h", "6h", "12h", "24h", "72h", "7d", "30d"]
+    # 1 h and 6 h: live counts only. From 12 h: insights too, likes from the live counts.
     assert stored["1h"]["metrics"] == {"likes": 11, "comments": 1}
     assert stored["6h"]["metrics"] == {"likes": 16, "comments": 1}
     assert stored["24h"]["metrics"] == {
@@ -217,8 +218,8 @@ async def test_each_window_is_captured_once_through_a_posts_life(
     # The 72 h run marked the earlier ones final; rows from 72 h on are final when written.
     assert all(s["insights_final"] for s in stored.values())
     assert stored["24h"]["captured_at"] == T0 + timedelta(hours=24, minutes=15)
-    assert graph.calls.count(f"insights:{media}") == 4  # 24 h, 72 h, 7 d, 30 d
-    assert graph.calls.count(f"counts:{media}") == 6
+    assert graph.calls.count(f"insights:{media}") == 5  # 12 h, 24 h, 72 h, 7 d, 30 d
+    assert graph.calls.count(f"counts:{media}") == 7
     [item] = await rows(engine, "SELECT like_count, comments_count FROM media_items")
     assert item == {"like_count": 10 + 30 * 24 + 2, "comments_count": (10 + 30 * 24 + 2) // 10}
 

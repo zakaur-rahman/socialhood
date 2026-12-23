@@ -39,6 +39,7 @@ class SnapshotWindow(StrEnum):
 
     H1 = "1h"
     H6 = "6h"
+    H12 = "12h"  # C-233
     H23 = "23h"  # Stories only: the last reading before a Story goes down at 24 h (GR-39 follow-up)
     H24 = "24h"
     H72 = "72h"
@@ -53,6 +54,7 @@ class SnapshotWindow(StrEnum):
 WINDOW_AGES: dict[SnapshotWindow, dt.timedelta] = {
     SnapshotWindow.H1: dt.timedelta(hours=1),
     SnapshotWindow.H6: dt.timedelta(hours=6),
+    SnapshotWindow.H12: dt.timedelta(hours=12),
     SnapshotWindow.H23: dt.timedelta(hours=23),
     SnapshotWindow.H24: dt.timedelta(hours=24),
     SnapshotWindow.H72: dt.timedelta(hours=72),
@@ -61,7 +63,7 @@ WINDOW_AGES: dict[SnapshotWindow, dt.timedelta] = {
 }
 
 # Instagram's insights lag up to 48 h, so the 1 h and 6 h snapshots hold only the live counts
-# (likes, comments); insights start at 24 h, and the 72 h run re-reads the 24 h values and marks
+# (likes, comments); insights start at 12 h, and the 72 h run re-reads the earlier values and marks
 # both final (FR-ANL-01).
 LIVE_COUNT_WINDOWS = frozenset({SnapshotWindow.H1, SnapshotWindow.H6})
 # A Story lives 24 hours, so its readings are taken at 1 h, 6 h and 23 h and every one of them

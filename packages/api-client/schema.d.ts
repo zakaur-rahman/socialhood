@@ -711,6 +711,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/analytics/posts/{post_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post Live Performance
+         * @description The post's figures right now, read from the platform (at most once a minute per post). When
+         *     it can't be read, the latest stored figures; ``captured_at`` says when they were read.
+         */
+        get: operations["get_post_live_performance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/analytics/posts/{post_id}/performance": {
         parameters: {
             query?: never;
@@ -11698,7 +11719,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             baseline: components["schemas"]["Baseline"];
             /** Baseline Size */
             baseline_size: number;
@@ -11796,7 +11817,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             /** Captured At */
             captured_at?: string | null;
             extra_metrics?: components["schemas"]["ExtraMetrics"] | null;
@@ -11818,7 +11839,7 @@ export interface components {
              */
             posted_at: string;
             /** Requested Age */
-            requested_age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+            requested_age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
         };
         /**
          * PostRef
@@ -14396,7 +14417,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             post: components["schemas"]["PostSummary"];
             /** Value */
             value: number;
@@ -14420,7 +14441,7 @@ export interface components {
              * Requested Age
              * @enum {string}
              */
-            requested_age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            requested_age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             /**
              * Since
              * Format: date
@@ -16974,7 +16995,7 @@ export interface operations {
                 n?: number;
                 since?: string | null;
                 until?: string | null;
-                age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+                age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
                 same_format?: boolean;
             };
             header?: never;
@@ -17015,10 +17036,51 @@ export interface operations {
             };
         };
     };
+    get_post_live_performance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostPerformance"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_post_performance: {
         parameters: {
             query?: {
-                age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+                age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
             };
             header?: never;
             path: {
@@ -17110,7 +17172,7 @@ export interface operations {
                 since?: string | null;
                 until?: string | null;
                 n?: number;
-                age?: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+                age?: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
                 account_id?: string | null;
             };
             header?: never;

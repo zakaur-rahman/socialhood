@@ -2,7 +2,7 @@
 services/analytics (snapshots.py, account_daily.py).
 
 - snapshot_post_metrics: every 15 minutes, queue snapshot_account_posts for each live account
-  with a post whose window (1 h, 6 h, 24 h, 72 h, 7 d, 30 d after publishing) is due and not
+  with a post whose window (1 h, 6 h, 12 h, 24 h, 72 h, 7 d, 30 d after publishing) is due and not
   captured yet (key ``snap:{account_id}``). An Instagram Story has its own windows, 1 h, 6 h and
   23 h, so it is read before it goes down at 24 h.
 - snapshot_account_posts(account_id): capture those windows; 1 h and 6 h hold the live counts

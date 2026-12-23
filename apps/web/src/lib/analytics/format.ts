@@ -5,11 +5,11 @@
 import type { AgeName, ExtraMetrics, MetricName, PostComparison, PostPerformance } from "@/lib/api/types";
 import { formatPlural } from "@/lib/comments/format";
 
-/** The age selector's options, youngest first. */
-export const AGES: AgeName[] = ["1h", "6h", "24h", "72h", "7d", "30d", "lifetime"];
+/** The age selector's options after "Now", youngest first. */
+export const AGES: AgeName[] = ["1h", "6h", "12h", "24h", "72h", "7d", "30d"];
 
 /** A Story is read at 1 h, 6 h and 23 h, before it goes down at 24 h (C-131). */
-export const STORY_AGES: AgeName[] = ["1h", "6h", "23h", "lifetime"];
+export const STORY_AGES: AgeName[] = ["1h", "6h", "23h"];
 
 /** The age selector's options for a post of this media type. */
 export function agesFor(mediaType: string | null | undefined): AgeName[] {
@@ -19,12 +19,24 @@ export function agesFor(mediaType: string | null | undefined): AgeName[] {
 export const AGE_LABEL: Record<AgeName, string> = {
   "1h": "1 h",
   "6h": "6 h",
+  "12h": "12 h",
   "23h": "23 h",
   "24h": "24 h",
   "72h": "72 h",
   "7d": "7 d",
   "30d": "30 d",
   lifetime: "Lifetime",
+};
+
+const AGE_HOURS: Record<Exclude<AgeName, "lifetime">, number> = {
+  "1h": 1,
+  "6h": 6,
+  "12h": 12,
+  "23h": 23,
+  "24h": 24,
+  "72h": 72,
+  "7d": 168,
+  "30d": 720,
 };
 
 /** "at 24 h" or "lifetime", for sentences. */
@@ -179,11 +191,17 @@ export function diffWords(diffPct: number | null | undefined): string {
  * from age): "This post hasn't reached 7 d yet, so these are its figures at 24 h."
  */
 export function youngerNote(
-  performance: Pick<PostPerformance, "requested_age" | "age">,
+  performance: Pick<PostPerformance, "requested_age" | "age" | "posted_at">,
   what: "figures" | "comparison",
+  now: Date,
 ): string | null {
   const requested = performance.requested_age;
-  if (!requested || requested === performance.age) return null;
+  if (!requested || requested === "lifetime" || requested === performance.age) return null;
+  if (new Date(performance.posted_at).getTime() + AGE_HOURS[requested] * 3_600_000 <= now.getTime()) {
+    return what === "figures"
+      ? `Nothing was recorded at ${AGE_LABEL[requested]} for this post, so these are its figures ${atAge(performance.age)}.`
+      : `Nothing was recorded at ${AGE_LABEL[requested]} for this post, so it's compared ${atAge(performance.age)}.`;
+  }
   return what === "figures"
     ? `This post hasn't reached ${AGE_LABEL[requested]} yet, so these are its figures ${atAge(performance.age)}.`
     : `This post hasn't reached ${AGE_LABEL[requested]} yet, so it's compared ${atAge(performance.age)}.`;

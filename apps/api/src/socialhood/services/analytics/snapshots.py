@@ -5,7 +5,7 @@ work per account (bulk lane, TR-JOB-06). For each post with a window due (``ages
 
 - 1 h and 6 h: the live counts (like_count, comments_count) only; Instagram's insights lag up to
   48 h.
-- 24 h and later: the live counts plus the post's insights, when the account has granted them
+- 12 h and later: the live counts plus the post's insights, when the account has granted them
   (Capability.POST_INSIGHTS; the scope is only requested with IG_REQUEST_INSIGHTS_SCOPE). Likes
   and comments come from the live counts when Instagram gives them, so they mean the same at
   every window; the insights fill them otherwise.
@@ -264,7 +264,7 @@ async def _capture(
     done = SnapshotPass()
     for post, window in due:
         try:
-            counts, insights = await _read(
+            counts, insights = await read_metrics(
                 adapter, acct, post, window, with_insights, buckets, sleep
             )
         except PlatformError as error:
@@ -376,7 +376,7 @@ async def snapshot_on_connect(
     return done
 
 
-async def _read(
+async def read_metrics(
     adapter: PlatformAdapter,
     acct: SocialAccount,
     post: MediaItem,

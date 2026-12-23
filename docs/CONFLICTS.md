@@ -10823,3 +10823,30 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not done:** sending replies to customers (MCP can't either); file upload in Ask; the
   `permissions` switches and `limits` of the policy are stored but nothing reads them; whether
   Kimi K2.5 uses the change tools well was not measured (the eval suite needs the real model).
+
+## C-233: Needs reply, replies made in the apps, and live figures (owner, 2026-12-24)
+
+- **Why:** on a YouTube Short, "loved it", "😂😂" and "." waited under Needs reply, comments the
+  owner had answered on YouTube still waited, and the Performance card opened on the figures at
+  24 h instead of today's. The owner asked for all three to be fixed on every platform.
+- **Decided:**
+  - **Needs reply (changes D-11):** a comment needs a reply when it is a question, a buying
+    signal, a complaint, a refund or collaboration request, or negative, or when it says something
+    (30 letters or more outside mentions, and not only general words). General praise, emoji and
+    punctuation don't count. A comment the AI hasn't read counts unless it is only words from the
+    lists in `services/comments/trivial.py`. The badge, the post's count, the filter and the sort
+    still share the one rule.
+  - **Replies made in the app:** the account's own reply is still not stored as a comment, but the
+    comment it answers now shows it and is marked as replied (`services/comments/own_replies.py`).
+    The person answered is the one the reply names, else the author of the comment it is under.
+    Instagram and Facebook send these by webhook, and the 6-hourly backfill catches missed ones;
+    YouTube's come with the 15-minute poll, which once an hour reads on through the last 7 days.
+  - **Live figures:** the card opens on "Now": `GET …/analytics/posts/{id}/live` reads the platform
+    (kept for a minute), refreshes the post's like and comment counts, and falls back to the latest
+    stored figures with the time they were read. The ages are a filter; "Lifetime" is gone from
+    it, since "Now" replaces it. The comparison with earlier posts stays at an equal age.
+  - **12 h:** a new snapshot window with insights (migration 0073). Posts already past 12 h have no
+    reading there, and the card says so.
+- **Left as they are:** at 1 h and 6 h only likes and comments are recorded, so the other figures
+  show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
+  thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.

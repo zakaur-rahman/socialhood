@@ -313,6 +313,45 @@ async def test_an_unknown_post_or_age_is_refused(shop: Shop) -> None:
     await shop.get(f"/posts/{post}/performance", 422, age="2h")
 
 
+async def test_the_live_figures_are_read_from_the_platform_once_a_minute(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C-233: opening a post reads its figures now; without the platform, the stored ones."""
+    from socialhood.platforms.base import MediaCounts, MediaInsights
+    from socialhood.platforms.errors import PlatformError
+    from socialhood.platforms.sandbox import insights
+
+    post = await shop.post(timedelta(days=2), {"24h": figures(reach=900, likes=50)})
+    down = PlatformError("platform_unavailable")
+
+    def refuse(*_: Any, **__: Any) -> Any:
+        raise down
+
+    monkeypatch.setattr(insights, "media_counts", refuse)
+    stored = await shop.get(f"/posts/{post}/live")
+    assert (stored["age"], stored["metrics"]["likes"]) == ("lifetime", 50)
+    assert datetime.fromisoformat(stored["captured_at"]) == NOW - timedelta(days=1)
+
+    likes = iter([1765, 1800])
+    monkeypatch.setattr(
+        insights, "media_counts", lambda *_: MediaCounts(like_count=next(likes), comments_count=9)
+    )
+    monkeypatch.setattr(
+        insights, "media_insights", lambda *_, **__: MediaInsights(reach=2000, views=45_100)
+    )
+    body = await shop.get(f"/posts/{post}/live")
+    metrics = body["metrics"]
+    assert (body["age"], metrics["likes"], metrics["views"]) == ("lifetime", 1765, 45_100)
+    assert datetime.fromisoformat(body["captured_at"]) >= NOW
+    assert not body["insights_final"]
+    assert await shop.get(f"/posts/{post}/live") == body  # within the minute: not read again
+    # Not a snapshot: the figures at 24 h stay as they were.
+    assert (await shop.get(f"/posts/{post}/performance", age="24h"))["metrics"]["likes"] == 50
+    listed = await shop.ws.ok("GET", f"/posts/{post}")
+    assert (listed["like_count"], listed["comments_count"]) == (1765, 9)
+    await shop.get(f"/posts/{uuid.uuid4()}/live", status=404)
+
+
 # ---------------------------------------------------------------- comparison
 
 

@@ -153,7 +153,7 @@ export const keys = {
   postCommentLists: (wid: string, postId: string) => ["w", wid, "post-comments", postId] as const,
   postComments: (wid: string, postId: string, filter: CommentFilter) =>
     ["w", wid, "post-comments", postId, filter] as const,
-  postPerformance: (wid: string, postId: string, age: AgeName | null) =>
+  postPerformance: (wid: string, postId: string, age: AgeName | "now" | null) =>
     ["w", wid, "analytics", "performance", postId, age] as const,
   postComparison: (wid: string, postId: string, age: AgeName | null) =>
     ["w", wid, "analytics", "compare", postId, age] as const,

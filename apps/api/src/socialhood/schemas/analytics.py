@@ -26,7 +26,7 @@ from socialhood.schemas.posts import PostSummary
 # A post's age after publishing: a snapshot window (FR-ANL-01), or "lifetime" (its latest known
 # values, whatever its age).
 # "23h" is the last reading of an Instagram Story, which is gone after 24 h.
-AgeName = Literal["1h", "6h", "23h", "24h", "72h", "7d", "30d", "lifetime"]
+AgeName = Literal["1h", "6h", "12h", "23h", "24h", "72h", "7d", "30d", "lifetime"]
 MetricName = Literal["reach", "views", "likes", "comments", "shares", "saves", "engagement_rate"]
 # previous: the account's N posts published before this one; range: its posts in since..until.
 BaselineKind = Literal["previous", "range"]
