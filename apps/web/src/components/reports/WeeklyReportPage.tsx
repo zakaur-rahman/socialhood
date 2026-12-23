@@ -262,7 +262,7 @@ function InsightItem({ item, color }: { item: ReportAccountMetric; color: number
       <MetricTile
         label={item.label}
         value={formatMetric("count", value)}
-        trend={reportTrend({ direction: figure.direction, change_pct: figure.change_pct, value, previous: figure.previous?.value, unit: "count" })}
+        trend={reportTrend({ direction: figure.direction, change_pct: figure.change_pct, value, previous: figure.previous?.value, unit: "count", lower_is_better: figure.metric === "unfollows" })}
         hint={insightLine({
           unit: "count",
           previous: figure.previous?.value,

@@ -10,8 +10,9 @@ export type Scale = {
 /**
  * A zero-based axis with round ticks: the step is 1, 2 or 5 times a power of ten, and the top is
  * the first tick at or above the largest value. `fixedTop` pins it (a share runs 0 to 100).
+ * `whole` keeps the ticks to whole numbers, so a small count never repeats a label.
  */
-export function niceScale(max: number, fixedTop?: number, wanted = 4): Scale {
+export function niceScale(max: number, fixedTop?: number, wanted = 4, whole = false): Scale {
   if (fixedTop !== undefined) {
     const step = fixedTop / 2;
     return { top: fixedTop, ticks: [0, step, fixedTop] };
@@ -20,7 +21,7 @@ export function niceScale(max: number, fixedTop?: number, wanted = 4): Scale {
   const rough = safe / wanted;
   const power = 10 ** Math.floor(Math.log10(rough));
   const unit = rough / power;
-  const step = (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
+  const step = Math.max(whole ? 1 : 0, (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power);
   const count = Math.max(1, Math.ceil(safe / step - 1e-9));
   const ticks = Array.from({ length: count + 1 }, (_, i) => Number((i * step).toFixed(10)));
   return { top: ticks[count], ticks };

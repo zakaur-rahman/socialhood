@@ -10840,5 +10840,8 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
   4.7 s and now takes 0.8 s. Home and the weekly email use the same function.
 - **Page:** pointing at or focusing the week arrows reads that week ahead of the click, and a week
   already read is kept for 5 minutes.
+- **Fixed on the page:** more unfollows showed as good news; the accounts table made the page
+  scroll sideways on a phone; small counts repeated an axis label ("1, 1, 0"); and week labels
+  were unevenly spaced and collided on a phone. The last two are in the shared line chart.
 - **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
   weeks into one query each is the next step if it is slow with real data.
