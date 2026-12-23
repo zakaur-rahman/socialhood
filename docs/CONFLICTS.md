@@ -10878,6 +10878,7 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
   impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
 - **Unverified until real accounts are read:** see docs/verification.md row 54.
+
 ## C-232: pages for the searches we had no page for (2026-12-24)
 
 The owner's keyword report asked for five new pages. Four of them would compete with a page we
@@ -10899,6 +10900,7 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   now says Creator and Business (`plan-table.json` `whatsapp`).
 - **Not done:** `/compare/manychat-alternatives` doesn't list respond.io; coexistence itself (the
   search with the most impressions) isn't supported, so its glossary page still says so.
+
 ## C-235: The weekly report: time zone names and speed (owner, 2026-12-24)
 
 - **Why:** the report failed in production for a workspace on "Asia/Calcutta" (Sentry), and the
