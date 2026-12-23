@@ -10899,3 +10899,24 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   now says Creator and Business (`plan-table.json` `whatsapp`).
 - **Not done:** `/compare/manychat-alternatives` doesn't list respond.io; coexistence itself (the
   search with the most impressions) isn't supported, so its glossary page still says so.
+## C-235: The weekly report: time zone names and speed (owner, 2026-12-24)
+
+- **Why:** the report failed in production for a workspace on "Asia/Calcutta" (Sentry), and the
+  owner asked for it to be faster. Browsers still report older zone names; Python knows them and
+  production's Postgres image doesn't, so the queries that passed the zone's name into SQL failed:
+  the report's account breakdown and the automation run counts. A local Postgres knows the name,
+  so it only failed in production.
+- **Decided:** no zone name goes into SQL. Python works out each week's or day's midnight and
+  Postgres sorts rows into them (`local_day_index`, `width_bucket`). Existing workspaces keep the
+  name they have; nothing is rewritten.
+- **Speed:** the median first response looked up each customer turn's reply in all the messages,
+  so its cost grew with the square of the inbox. Window functions now read each conversation once,
+  with the same definition. Measured locally with 4 accounts and 10,000 messages: the report took
+  4.7 s and now takes 0.8 s. Home and the weekly email use the same function.
+- **Page:** pointing at or focusing the week arrows reads that week ahead of the click, and a week
+  already read is kept for 5 minutes.
+- **Fixed on the page:** more unfollows showed as good news; the accounts table made the page
+  scroll sideways on a phone; small counts repeated an axis label ("1, 1, 0"); and week labels
+  were unevenly spaced and collided on a phone. The last two are in the shared line chart.
+- **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
+  weeks into one query each is the next step if it is slow with real data.

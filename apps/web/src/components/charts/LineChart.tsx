@@ -69,7 +69,7 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
   if (count === 0 || series.length === 0) return null;
 
   const known = series.flatMap((s) => s.values).filter((v): v is number => v !== null && v !== undefined);
-  const scale = niceScale(Math.max(0, ...known), fixedTop, compact ? 2 : 4);
+  const scale = niceScale(Math.max(0, ...known), fixedTop, compact ? 2 : 4, known.every(Number.isInteger));
   const showLegend = legend ?? (!compact && series.length > 1);
   const ticks = compact ? [scale.ticks[0], scale.ticks[scale.ticks.length - 1]] : scale.ticks;
   const axis = tickFormat ?? format;
@@ -247,9 +247,14 @@ function lastIndex(values: (number | null | undefined)[]): number {
   return -1;
 }
 
-/** Which x labels to print: the ends and a few between, never so many they collide. */
+/**
+ * Which x labels to print: the last and a few before it, never so many they collide. With few
+ * points they are evenly spaced back from the last; with many, rounding hides any unevenness and
+ * both ends are kept.
+ */
 export function labelIndexes(count: number, most = 5): number[] {
   if (count <= most) return Array.from({ length: count }, (_, i) => i);
   const step = (count - 1) / (most - 1);
+  if (step < 4) return Array.from({ length: count }, (_, i) => i).filter((i) => (count - 1 - i) % Math.ceil(step) === 0);
   return Array.from(new Set(Array.from({ length: most }, (_, i) => Math.round(i * step))));
 }
