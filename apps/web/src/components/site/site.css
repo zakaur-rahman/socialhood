@@ -2724,6 +2724,17 @@ body:has(.site) {
     }
     & .gl-hcard h3 { margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
     & .gl-hcard p { margin: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); color: var(--s-text-2); }
+    /* Examples to copy (C-232): what it's for beside the words, the buttons as chips under them. */
+    & .gl-exs { margin-top: var(--space-10); }
+    & .gl-exs h3 { margin: 0 0 var(--space-3); font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
+    & .gl-exs dl { margin: 0; border-top: 1px solid var(--s-line); }
+    & .gl-exs dl > div { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: var(--space-2) var(--space-6); padding: var(--space-4) 0; border-bottom: 1px solid var(--s-line); }
+    & .gl-exs dt { font-size: var(--fs-body-sm); line-height: var(--lh-body); color: var(--s-text-2); }
+    & .gl-exs dd { margin: 0; }
+    & .gl-exs dd p { margin: 0; line-height: var(--lh-body); color: var(--s-text); }
+    & .gl-exs dd ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+    & .gl-exs dd li { padding: var(--space-1) var(--space-3); border: 1px solid var(--s-line-control); border-radius: var(--r-sm); font-size: var(--fs-label); font-weight: 500; color: var(--s-text); }
+    @media (width < 640px) { & .gl-exs dl > div { grid-template-columns: minmax(0, 1fr); } }
     & .gl-related { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .gl-side { min-width: 0; }
     & .gl-side-in { display: grid; gap: var(--space-5); }

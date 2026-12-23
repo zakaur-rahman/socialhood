@@ -1,4 +1,4 @@
-import { BookOpenText, Heart, Link2, Send } from "lucide-react";
+import { BookOpenText, Hand, Heart, Link2, Send } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { PlatformGlyph } from "@/components/connections/PlatformGlyph";
@@ -127,6 +127,51 @@ function KeywordScene() {
   );
 }
 
+function WhatsAppScene() {
+  return (
+    <Scene className="ap-sc-kw" label="Example: on WhatsApp the AI answers a price question from the bakery's price list; a request it can't answer goes to Needs you.">
+      <div className="xs-card ap-thread">
+        <Who name="Meera" letter="M" avatar={2} source="whatsapp" />
+        <p className="xs-bub ap-in xv-i" style={k(0)}>
+          How much is a 1 kg chocolate cake?
+        </p>
+        <p className="xs-a xv-i" style={k(1)}>
+          It&apos;s ₹900, with two days&apos; notice. Pick-up or delivery?
+          <span className="xs-cite">
+            <BookOpenText className="size-3.5" aria-hidden />
+            Price list
+          </span>
+        </p>
+        <p className="xs-bub ap-in xv-i" style={k(2)}>
+          Can you write a name on it in Tamil?
+        </p>
+      </div>
+      <div className="xs-card ap-rule xv-i" style={k(3)}>
+        <p className="xs-h">
+          <b>
+            <Hand className="size-4" aria-hidden /> Handed to your team
+          </b>
+          <span className="tag t-need">Needs you</span>
+        </p>
+        <dl className="ap-kv">
+          <div>
+            <dt>Why</dt>
+            <dd>Not in your knowledge</dd>
+          </div>
+          <div>
+            <dt>Intent</dt>
+            <dd>Purchase</dd>
+          </div>
+          <div>
+            <dt>Reply window</dt>
+            <dd>23 h left</dd>
+          </div>
+        </dl>
+      </div>
+    </Scene>
+  );
+}
+
 const STARTERS = ["See prices", "Book an appointment", "Where are you?", "Ask a question"];
 
 function StartersScene() {
@@ -228,6 +273,8 @@ export function AutomationSceneView({ scene }: { scene: AutomationScene }) {
       return <KeywordScene />;
     case "starters":
       return <StartersScene />;
+    case "whatsapp":
+      return <WhatsAppScene />;
     case "widget":
       return <WidgetScene />;
   }

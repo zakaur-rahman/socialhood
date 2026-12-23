@@ -114,7 +114,7 @@ export default function AutomationsHub() {
             Every automation type
           </h2>
           <Group channel="instagram" />
-          {/* WhatsApp and website chat have one page each: side by side from a tablet. */}
+          {/* WhatsApp and website chat have few pages: side by side from a tablet. */}
           <div className="ap-pair">
             <Group channel="whatsapp" />
             <Group channel="web" />

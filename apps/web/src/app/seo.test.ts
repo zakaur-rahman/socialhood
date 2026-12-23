@@ -101,6 +101,7 @@ describe("/sitemap.xml", () => {
       "https://socialhood.example/compare/wati",
       "https://socialhood.example/compare/aisensy",
       "https://socialhood.example/compare/spur",
+      "https://socialhood.example/compare/respond-io",
       "https://socialhood.example/features/comment-intelligence",
       "https://socialhood.example/features/ai-inbox",
       "https://socialhood.example/features/publishing",
@@ -136,6 +137,7 @@ describe("/sitemap.xml", () => {
       "https://socialhood.example/instagram/story-replies",
       "https://socialhood.example/instagram/dm-keywords",
       "https://socialhood.example/instagram/conversation-starters",
+      "https://socialhood.example/whatsapp",
       "https://socialhood.example/whatsapp/auto-reply",
       "https://socialhood.example/website-chat",
       // C-163 (gloss)

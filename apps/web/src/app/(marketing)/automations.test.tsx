@@ -21,6 +21,7 @@ import DmKeywords, { metadata as dmKeywords } from "./instagram/dm-keywords/page
 import StoryReplies, { metadata as storyReplies } from "./instagram/story-replies/page";
 import WebsiteChat, { metadata as websiteChat } from "./website-chat/page";
 import WhatsApp, { metadata as whatsapp } from "./whatsapp/auto-reply/page";
+import WhatsAppAutomation, { metadata as whatsappAutomation } from "./whatsapp/page";
 
 afterEach(cleanup);
 
@@ -30,6 +31,7 @@ const ROUTES: Record<string, { Page: () => React.ReactElement; metadata: Metadat
   "/instagram/story-replies": { Page: StoryReplies, metadata: storyReplies },
   "/instagram/dm-keywords": { Page: DmKeywords, metadata: dmKeywords },
   "/instagram/conversation-starters": { Page: Starters, metadata: starters },
+  "/whatsapp": { Page: WhatsAppAutomation, metadata: whatsappAutomation },
   "/whatsapp/auto-reply": { Page: WhatsApp, metadata: whatsapp },
   "/website-chat": { Page: WebsiteChat, metadata: websiteChat },
 };
@@ -156,7 +158,7 @@ describe("the automation pages (C-163)", () => {
     for (const href of [page.guide.href, "/pricing", "/features", page.audience.href, AUTOMATIONS_PATH]) expect(hrefs, href).toContain(href);
     // Meta's sources open Meta's own pages, each with the day it was read.
     for (const source of page.sources) {
-      expect(source.url).toMatch(/^https:\/\/(developers\.facebook\.com|business\.whatsapp\.com|help\.instagram\.com)\//);
+      expect(source.url).toMatch(/^https:\/\/(developers\.facebook\.com|business\.whatsapp\.com|whatsappbusiness\.com|help\.instagram\.com)\//);
       expect(hrefs).toContain(source.url);
     }
   });
@@ -179,12 +181,21 @@ describe("the automation pages (C-163)", () => {
 
   it("states Meta's rules from Meta's own pages, read on a stated day", () => {
     for (const source of Object.values(META)) {
-      expect(source.url).toMatch(/^https:\/\/developers\.facebook\.com\//);
+      expect(source.url).toMatch(/^https:\/\/(developers\.facebook|whatsappbusiness)\.com\//);
       expect(source.read).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     const comment = AUTOMATION_PAGES.find((page) => page.path === "/instagram/comment-to-dm") as AutomationPage;
     expect(comment.sources).toContain(META.privateReplies);
   });
+});
+
+it("WhatsApp pages don't say the Free plan includes them (C-232)", () => {
+  for (const [path, { Page }] of Object.entries(ROUTES)) {
+    const { container, unmount } = render(<Page />);
+    const facts = container.querySelector(".g-facts")!;
+    expect(facts.textContent?.includes("Free, Creator"), path).toBe(!path.startsWith("/whatsapp"));
+    unmount();
+  }
 });
 
 describe("the automations hub (C-163)", () => {

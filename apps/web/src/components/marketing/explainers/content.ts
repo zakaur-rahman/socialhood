@@ -445,6 +445,7 @@ export const DETAILS: DetailGroup[] = [
     links: [
       { label: "The AI inbox", href: "/features/ai-inbox" },
       // C-163
+      { label: "WhatsApp automation", href: "/whatsapp" },
       { label: "WhatsApp auto-reply", href: "/whatsapp/auto-reply" },
     ],
   },
