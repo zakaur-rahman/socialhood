@@ -10823,3 +10823,22 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not done:** sending replies to customers (MCP can't either); file upload in Ask; the
   `permissions` switches and `limits` of the policy are stored but nothing reads them; whether
   Kimi K2.5 uses the change tools well was not measured (the eval suite needs the real model).
+
+## C-235: The weekly report: time zone names and speed (owner, 2026-12-24)
+
+- **Why:** the report failed in production for a workspace on "Asia/Calcutta" (Sentry), and the
+  owner asked for it to be faster. Browsers still report older zone names; Python knows them and
+  production's Postgres image doesn't, so the queries that passed the zone's name into SQL failed:
+  the report's account breakdown and the automation run counts. A local Postgres knows the name,
+  so it only failed in production.
+- **Decided:** no zone name goes into SQL. Python works out each week's or day's midnight and
+  Postgres sorts rows into them (`local_day_index`, `width_bucket`). Existing workspaces keep the
+  name they have; nothing is rewritten.
+- **Speed:** the median first response looked up each customer turn's reply in all the messages,
+  so its cost grew with the square of the inbox. Window functions now read each conversation once,
+  with the same definition. Measured locally with 4 accounts and 10,000 messages: the report took
+  4.7 s and now takes 0.8 s. Home and the weekly email use the same function.
+- **Page:** pointing at or focusing the week arrows reads that week ahead of the click, and a week
+  already read is kept for 5 minutes.
+- **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
+  weeks into one query each is the next step if it is slow with real data.

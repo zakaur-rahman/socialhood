@@ -303,6 +303,18 @@ describe("the week in the address and the picker", () => {
     expect(replace).toHaveBeenLastCalledWith("/w/maple/reports?week=2026-09-21");
   });
 
+  it("reads a week when its arrow is pointed at, and each week once", async () => {
+    const user = userEvent.setup();
+    const { calls } = setup({ byWeek: (call) => report({ week_start: call.url.searchParams.get("week") ?? "2026-09-21" }) });
+    const asked = () => calls.filter((c) => c.path.endsWith("/reports/weekly")).map((c) => c.url.searchParams.get("week"));
+    await screen.findByTestId("weekly-report");
+    await user.hover(screen.getByRole("button", { name: "Earlier week" }));
+    await waitFor(() => expect(asked()).toEqual([null, "2026-09-14"]));
+    await user.unhover(screen.getByRole("button", { name: "Earlier week" }));
+    await user.click(screen.getByRole("button", { name: "Earlier week" }));
+    expect(asked()).toEqual([null, "2026-09-14"]);
+  });
+
   it("can't go later than the latest week or earlier than the oldest one listed", async () => {
     const { unmount } = setup();
     await screen.findByTestId("weekly-report");
