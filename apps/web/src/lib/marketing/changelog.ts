@@ -1,6 +1,6 @@
 /**
  * "What's new" (/changelog, C-156): what has shipped, newest first, in words a customer reads.
- * Built from the merged pull requests on develop (#13 to #238) and their CONFLICTS entries; only
+ * Built from the merged pull requests on develop (#13 to #328) and their CONFLICTS entries; only
  * features a customer can use or see, no infrastructure, tests or design-system work. A feature
  * that waits on a review, a listing or a Meta permission says so in `status`.
  *
@@ -38,6 +38,41 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-24",
+    title: "Insights for every post",
+    area: "publishing",
+    body: "Each post has an Insights tab with an overview, engagement and audience: views over time against your typical post, how long people watched, where views came from and who watched. It shows what YouTube, Instagram and Facebook each make available.",
+    prs: [328],
+  },
+  {
+    date: "2026-12-24",
+    title: "Live figures on a post",
+    area: "publishing",
+    body: "Opening a post shows its numbers right now. You can also see how it was doing 1, 6, 12 or 24 hours, or a week, after posting.",
+    prs: [326],
+  },
+  {
+    date: "2026-12-24",
+    title: "A shorter Needs reply list",
+    area: "inbox",
+    body: "Praise and emoji comments no longer wait under Needs reply. Replies you make in the Instagram, Facebook or YouTube app now count as replied.",
+    prs: [326],
+  },
+  {
+    date: "2026-12-24",
+    title: "A faster weekly report",
+    area: "app",
+    body: "The weekly report opens faster, and moving between weeks is close to instant. It also fixes an error some workspaces saw when opening it.",
+    prs: [327],
+  },
+  {
+    date: "2026-12-22",
+    title: "Ask Amplychat can make changes",
+    area: "ai",
+    body: "Switch Ask to Read and write in Settings, and it can prepare posts, automations and knowledge for you. Nothing changes until you approve it, except saving a draft post.",
+    prs: [323],
+  },
   {
     date: "2026-12-18",
     title: "Approve posts before they go out",

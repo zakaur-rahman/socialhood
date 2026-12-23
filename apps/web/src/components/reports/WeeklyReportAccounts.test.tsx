@@ -187,6 +187,14 @@ describe("the weekly report for one account or all of them", () => {
     expect(within(reach).getAllByTestId("series-line")).toHaveLength(1);
   });
 
+  it("reads more unfollows as bad news", async () => {
+    setup({ data: report({ breakdown: ACCOUNTS.map((account) => ({ account, metrics: [count("follows", "Follows", 12, 8), count("unfollows", "Unfollows", 12, 8)] })) }) });
+    const table = await screen.findByTestId("breakdown-table");
+    const tone = (key: string) => within(table.querySelector(`td[data-account="${IG}"][data-cell="${key}"]`) as HTMLElement).getByTestId("trend").dataset.tone;
+    expect(tone("follows")).toBe("good");
+    expect(tone("unfollows")).toBe("bad");
+  });
+
   it("does not repeat the account insights when the accounts are compared", async () => {
     setup();
     await screen.findByTestId("account-breakdown");

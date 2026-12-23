@@ -3,7 +3,8 @@ comment automations, a ``run_automation("comment", id)``.
 
 Runs in the account's workspace scope, in the webhook's transaction; never commits.
 
-- The account's own comments are skipped (its public replies come back as comment events): the
+- The account's own comments are not stored (its public replies come back as comment events); a
+  reply marks the comment it answers as replied (services/comments/own_replies, C-233). The
   author is the account by id (the Instagram user id or the app-scoped id) or by username.
 - A post we have not synced is fetched and stored, and ``posts.on_new_media_item`` links "next
   post" automations to it (FR-AUT-18). A temporary platform error fails the event, so the webhook
@@ -47,7 +48,7 @@ from socialhood.repositories import comments as repo
 from socialhood.repositories import ingest as rows
 from socialhood.services.automations import posts, runtime
 from socialhood.services.automations.validation import AUTOMATION_PLATFORMS
-from socialhood.services.comments import views
+from socialhood.services.comments import own_replies, views
 from socialhood.services.contacts import touch_activity
 
 log = get_logger(__name__)
@@ -83,6 +84,7 @@ async def intake(
     the platform after connect (no automation, no event; see the module docstring)."""
     now = now or datetime.now(UTC)
     if is_own(acct, event):
+        await own_replies.record(session, acct, event)
         return Intake(None, "the account's own comment")
     item = await repo.find_media_item(session, acct.id, event.media_id)
     if item is None:

@@ -5,11 +5,11 @@
 import type { AgeName, ExtraMetrics, MetricName, PostComparison, PostPerformance } from "@/lib/api/types";
 import { formatPlural } from "@/lib/comments/format";
 
-/** The age selector's options, youngest first. */
-export const AGES: AgeName[] = ["1h", "6h", "24h", "72h", "7d", "30d", "lifetime"];
+/** The age selector's options after "Now", youngest first. */
+export const AGES: AgeName[] = ["1h", "6h", "12h", "24h", "72h", "7d", "30d"];
 
 /** A Story is read at 1 h, 6 h and 23 h, before it goes down at 24 h (C-131). */
-export const STORY_AGES: AgeName[] = ["1h", "6h", "23h", "lifetime"];
+export const STORY_AGES: AgeName[] = ["1h", "6h", "23h"];
 
 /** The age selector's options for a post of this media type. */
 export function agesFor(mediaType: string | null | undefined): AgeName[] {
@@ -19,12 +19,24 @@ export function agesFor(mediaType: string | null | undefined): AgeName[] {
 export const AGE_LABEL: Record<AgeName, string> = {
   "1h": "1 h",
   "6h": "6 h",
+  "12h": "12 h",
   "23h": "23 h",
   "24h": "24 h",
   "72h": "72 h",
   "7d": "7 d",
   "30d": "30 d",
   lifetime: "Lifetime",
+};
+
+const AGE_HOURS: Record<Exclude<AgeName, "lifetime">, number> = {
+  "1h": 1,
+  "6h": 6,
+  "12h": 12,
+  "23h": 23,
+  "24h": 24,
+  "72h": 72,
+  "7d": 168,
+  "30d": 720,
 };
 
 /** "at 24 h" or "lifetime", for sentences. */
@@ -59,6 +71,7 @@ export const EXTRA_LABEL: Record<ExtraMetricName, string> = {
   avg_view_seconds: "Average view duration",
   avg_view_percent: "Average percent viewed",
   follows: "Follows",
+  skip_rate: "Skip rate",
 };
 
 /** What a Story shows, in order (Meta gives no likes, comments or saves for a Story). */
@@ -73,14 +86,15 @@ export const STORY_FIGURES: (MetricName | ExtraMetricName)[] = [
   "exits",
 ];
 
-/** Figures only YouTube gives (watch time, retention, subscribers); the API sends them when it has them. */
-export const WATCH_FIGURES = ["watch_minutes", "avg_view_seconds", "avg_view_percent", "follows"] as const;
+/** Watch figures (YouTube videos, Instagram Reels) and follows; the API sends them when it has them. */
+export const WATCH_FIGURES = ["watch_minutes", "avg_view_seconds", "avg_view_percent", "skip_rate", "follows"] as const;
 export type WatchFigureName = (typeof WATCH_FIGURES)[number];
 
 export const WATCH_LABEL: Record<WatchFigureName, string> = {
   watch_minutes: "Watch time",
   avg_view_seconds: "Average view duration",
   avg_view_percent: "Average percent viewed",
+  skip_rate: "Skip rate",
   follows: "Follows",
 };
 
@@ -146,7 +160,7 @@ export function formatFigure(figure: Figure): string {
   if (figure.value == null) return "—";
   if (figure.key === "watch_minutes") return formatWatchTime(figure.value);
   if (figure.key === "avg_view_seconds") return formatDuration(figure.value);
-  if (figure.key === "avg_view_percent") return `${Math.round(figure.value)}%`;
+  if (figure.key === "avg_view_percent" || figure.key === "skip_rate") return `${Math.round(figure.value)}%`;
   return figure.key === "engagement_rate" ? formatMetric("engagement_rate", figure.value) : formatMetric("reach", figure.value);
 }
 
@@ -179,11 +193,17 @@ export function diffWords(diffPct: number | null | undefined): string {
  * from age): "This post hasn't reached 7 d yet, so these are its figures at 24 h."
  */
 export function youngerNote(
-  performance: Pick<PostPerformance, "requested_age" | "age">,
+  performance: Pick<PostPerformance, "requested_age" | "age" | "posted_at">,
   what: "figures" | "comparison",
+  now: Date,
 ): string | null {
   const requested = performance.requested_age;
-  if (!requested || requested === performance.age) return null;
+  if (!requested || requested === "lifetime" || requested === performance.age) return null;
+  if (new Date(performance.posted_at).getTime() + AGE_HOURS[requested] * 3_600_000 <= now.getTime()) {
+    return what === "figures"
+      ? `Nothing was recorded at ${AGE_LABEL[requested]} for this post, so these are its figures ${atAge(performance.age)}.`
+      : `Nothing was recorded at ${AGE_LABEL[requested]} for this post, so it's compared ${atAge(performance.age)}.`;
+  }
   return what === "figures"
     ? `This post hasn't reached ${AGE_LABEL[requested]} yet, so these are its figures ${atAge(performance.age)}.`
     : `This post hasn't reached ${AGE_LABEL[requested]} yet, so it's compared ${atAge(performance.age)}.`;

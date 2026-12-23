@@ -19,6 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from socialhood.models.connections import SocialAccount
 from socialhood.platforms.base import AccountInsights, MediaCounts, MediaInsights
+from socialhood.platforms.details import Audience, Breakdown, MediaDetails, known
 
 HISTORY_POST = re.compile(r"_post_(\d+)$")  # history.posts: post i was published 2i + 1 days ago
 GROWTH_HOURS = 20.0  # most of a post's reach arrives in its first day or two
@@ -106,6 +107,54 @@ def media_insights(acct: SocialAccount, media_ref: str, *, media_type: str) -> M
         total_interactions=interactions,
         profile_visits=figures["profile_visits"] if feed else None,
         follows=figures["follows"] if feed else None,
+        watch_minutes=None if feed else round(figures["views"] * 9 / 60),
+        avg_view_seconds=None if feed else 9,
+        skip_rate=None if feed else 38,
+    )
+
+
+def _people(of: Audience, scale: int) -> tuple[Breakdown, ...]:
+    return (
+        Breakdown(
+            "ages",
+            {"18-24": 34 * scale, "25-34": 41 * scale, "35-44": 17 * scale, "45-54": 8 * scale},
+            of,
+        ),
+        Breakdown("genders", {"female": 63 * scale, "male": 35 * scale, "other": 2 * scale}, of),
+        Breakdown("countries", {"IN": 71 * scale, "AE": 14 * scale, "US": 9 * scale}, of),
+    )
+
+
+def media_details(acct: SocialAccount, media_ref: str, *, media_type: str) -> MediaDetails:
+    """Made-up details: what each platform gives for the format, nothing it doesn't."""
+    if acct.platform == "facebook":
+        if media_type == "story":
+            return MediaDetails()
+        video = media_type in ("video", "reel")
+        return MediaDetails(
+            totals={"avg_view_seconds": 12, "watch_minutes": 210, "organic_views": 980}
+            if video
+            else {},
+            retention=[round(100 - 70 * (i / 39) ** 0.6, 1) for i in range(40)] if video else (),
+            breakdowns=known(
+                Breakdown("followers", {"followers": 640, "others": 1210}),
+                Breakdown("reactions", {"like": 61, "love": 22, "haha": 4, "wow": 2}),
+                Breakdown("clicks", {"link clicks": 18, "photo view": 11, "other clicks": 9}),
+                *(_people("post", 1) if video else ()),
+            ),
+        )
+    return MediaDetails(
+        totals={"facebook_views": 120},
+        breakdowns=known(
+            Breakdown(
+                "profile_actions",
+                {} if media_type == "reel" else {"BIO_LINK_CLICKED": 9, "DIRECTION": 2},
+            ),
+            *_people("followers", 12),
+            Breakdown("cities", {"Mumbai, Maharashtra": 210, "Dubai, Dubai": 96}, "followers"),
+            *_people("reached", 21),
+            *_people("engaged", 3),
+        ),
     )
 
 

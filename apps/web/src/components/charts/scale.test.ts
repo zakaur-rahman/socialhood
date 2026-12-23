@@ -11,6 +11,11 @@ describe("niceScale", () => {
     expect(ticks.at(-1)).toBe(top);
   });
 
+  it("keeps the ticks of a small count whole", () => {
+    expect(niceScale(1, undefined, 4, true)).toEqual({ top: 1, ticks: [0, 1] });
+    expect(niceScale(3, undefined, 4, true).ticks).toEqual([0, 1, 2, 3]);
+  });
+
   it("pins a share to 0-100", () => {
     expect(niceScale(37, 100)).toEqual({ top: 100, ticks: [0, 50, 100] });
   });

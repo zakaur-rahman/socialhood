@@ -20,13 +20,14 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
+from socialhood.platforms.details import Audience, BreakdownName
 from socialhood.schemas.common import ResponseModel
 from socialhood.schemas.posts import PostSummary
 
 # A post's age after publishing: a snapshot window (FR-ANL-01), or "lifetime" (its latest known
 # values, whatever its age).
 # "23h" is the last reading of an Instagram Story, which is gone after 24 h.
-AgeName = Literal["1h", "6h", "23h", "24h", "72h", "7d", "30d", "lifetime"]
+AgeName = Literal["1h", "6h", "12h", "23h", "24h", "72h", "7d", "30d", "lifetime"]
 MetricName = Literal["reach", "views", "likes", "comments", "shares", "saves", "engagement_rate"]
 # previous: the account's N posts published before this one; range: its posts in since..until.
 BaselineKind = Literal["previous", "range"]
@@ -59,12 +60,14 @@ class ExtraMetrics(ResponseModel):
     swipes_forward: int | None = None
     exits: int | None = None  # taps out of the Story
     clicks: int | None = None
-    # YouTube Analytics: watch time.
+    # Watch time: YouTube Analytics, Instagram Reels (no percent viewed).
     watch_minutes: int | None = None
     avg_view_seconds: int | None = None
     avg_view_percent: int | None = None
     # Follows from the post (Instagram); on YouTube, subscribers gained from the video.
     follows: int | None = None
+    # Instagram Reels: % of views that left in the first 3 seconds.
+    skip_rate: int | None = None
 
 
 class PostPerformance(ResponseModel):
@@ -87,6 +90,98 @@ class PostPerformance(ResponseModel):
     # Story replies and taps, Page post clicks (GR-39, GR-30 follow-ups); None for a post that has
     # none of these figures.
     extra_metrics: ExtraMetrics | None = None
+
+
+RateName = Literal[
+    "like_rate", "comment_rate", "share_rate", "save_rate", "skip_rate", "avg_view_percent"
+]
+# What a breakdown's rows are: shares of a whole in %, or counts (of the top values only for
+# search terms, sites and cities, so they are not shares).
+BreakdownUnit = Literal["percent", "count"]
+InsightsStatus = Literal["ok", "permission", "too_early", "unavailable"]
+
+
+class ViewsPoint(ResponseModel):
+    """Total views by an age. ``typical`` is the median of the account's earlier posts of the
+    format at that age (from MIN_COMPARABLE_POSTS of them)."""
+
+    age: AgeName | Literal["now"]
+    hours: float  # after publishing
+    views: int | None = None
+    typical: float | None = None
+
+
+class RateComparison(ResponseModel):
+    """A rate in % (likes, comments, shares and saves are per view) against the median of the
+    earlier posts at the same age."""
+
+    rate: RateName
+    value: float
+    typical: float | None = None
+
+
+class InsightTotals(ResponseModel):
+    """Totals only some platforms give, as they are now. None: not given for this post."""
+
+    engaged_views: int | None = None  # YouTube: watched past the start
+    watch_minutes: int | None = None
+    avg_view_seconds: int | None = None
+    follows: int | None = None
+    unfollows: int | None = None
+    playlist_adds: int | None = None
+    dislikes: int | None = None
+    facebook_views: int | None = None  # an Instagram post's plays on Facebook
+    first_plays: int | None = None  # a Facebook Reel's plays without replays
+    replays: int | None = None
+    organic_views: int | None = None
+    paid_views: int | None = None
+
+
+class InsightDay(ResponseModel):
+    day: date  # the platform's day (YouTube: Pacific time)
+    views: int | None = None
+    likes: int | None = None
+    comments: int | None = None
+    shares: int | None = None
+    follows: int | None = None
+    watch_minutes: int | None = None
+
+
+class BreakdownRow(ResponseModel):
+    key: str  # the platform's name for it, an age range, or a country code
+    value: float
+
+
+class InsightBreakdown(ResponseModel):
+    """One figure split by a dimension, largest first (ages in order). ``of`` says whose figures
+    they are: the post's, or the whole account's (Instagram gives no viewers per post)."""
+
+    name: BreakdownName
+    of: Audience
+    unit: BreakdownUnit
+    rows: list[BreakdownRow]
+
+
+class PostInsights(ResponseModel):
+    """GET …/analytics/posts/{post_id}/insights (C-234): everything the platform gives about one
+    post. A part it doesn't give is empty, never estimated.
+
+    ``status`` is about the parts read from the platform when the page opens (totals, days,
+    retention, breakdowns): ``permission`` (access not granted), ``too_early`` (YouTube gives them
+    about two days after publishing) or ``unavailable`` (it can't be read now).
+    """
+
+    performance: PostPerformance  # the figures now
+    views_over_time: list[ViewsPoint]
+    typical_posts: int  # how many earlier posts "typical" is taken from
+    rates_age: AgeName  # the age the rates are at
+    rates: list[RateComparison]
+    status: InsightsStatus
+    totals: InsightTotals
+    days: list[InsightDay]
+    retention: list[float]  # % of plays still watching at equal steps from the start to the end
+    retention_rank: float | None = None  # YouTube: against videos of a similar length, 0 to 100
+    breakdowns: list[InsightBreakdown]
 
 
 class MetricComparison(ResponseModel):

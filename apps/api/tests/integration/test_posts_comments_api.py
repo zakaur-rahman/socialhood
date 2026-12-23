@@ -282,6 +282,34 @@ async def test_the_comments_badge_counts_recent_comments_waiting_for_a_reply(sho
     assert await needs_reply() == 2
 
 
+async def test_only_comments_worth_a_reply_need_one(shop: Shop) -> None:
+    """C-233: questions, buying signals, complaints and comments that say something; not general
+    praise, emoji or punctuation, whether the AI has read them or not."""
+    post = await shop.post()
+    praise = {"sentiment": "positive", "intent": "feedback"}
+    general = ("loved it", "😂😂", "Great story 👏", "Good job 👍", ".", "@asha.k @ravi_01 🔥🔥")
+    for words in general:
+        await shop.comment(post, words)  # not read yet
+        await shop.analyse(await shop.comment(post, words), **praise)
+    await shop.analyse(await shop.comment(post, "so satisfying to watch"), **praise)
+    long = "I grew up hearing this from my grandfather, thank you"
+    worth = {
+        "is this real?": praise,
+        "यह कितने का है\uff1f": praise,
+        long: praise,
+        "price": {"sentiment": "neutral", "intent": "pricing"},
+        "bakwas": {"sentiment": "negative", "intent": "feedback"},
+        "collab with us": {"sentiment": "neutral", "intent": "collaboration"},
+    }
+    for words, analysis in worth.items():
+        await shop.analyse(await shop.comment(post, words), **analysis)
+    await shop.comment(post, "size chart")  # not read yet: it may be a question
+
+    chip = (await shop.get(f"/posts/{post}/comments", filter="needs_reply")).json()["items"]
+    assert sorted(c["text"] for c in chip) == sorted([*worth, "size chart"])
+    assert (await shop.get("/comments/counts")).json()["needs_reply"] == len(chip)
+
+
 async def test_a_post_counts_its_comments_waiting_for_a_reply_by_the_badge_s_rule(
     shop: Shop,
 ) -> None:

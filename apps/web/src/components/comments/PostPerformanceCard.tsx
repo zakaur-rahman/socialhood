@@ -69,7 +69,7 @@ function Figures({
   now: Date;
 }) {
   const { metrics } = performance;
-  const younger = youngerNote(performance, "figures");
+  const younger = youngerNote(performance, "figures", now);
   const figures = figuresOf(performance, account?.platform);
   const anyMissing = figures.some((figure) => figure.value == null);
   const handle = account ? accountLabel(account) : "This account";
@@ -99,7 +99,7 @@ function Figures({
       {performance.captured_at ? (
         <>
           <p className="text-xs text-fg-secondary" data-testid="figures-age">
-            {performance.age === "lifetime" ? "Lifetime figures" : `Figures ${atAge(performance.age)} after posting`} ·
+            {performance.age === "lifetime" ? "Latest figures" : `Figures ${atAge(performance.age)} after posting`} ·
             Read <time dateTime={performance.captured_at}>{formatDayTime(performance.captured_at, timeZone, now)}</time>
           </p>
           {younger ? <p className="text-xs text-fg-secondary">{younger}</p> : null}
@@ -120,7 +120,7 @@ function Figures({
             <p className="text-xs text-fg-secondary">{platform} can take up to 48 h to settle these numbers.</p>
           ) : null}
           {anyMissing && performance.insights_granted ? (
-            <p className="text-xs text-fg-secondary">— means {platform} has no figure for this post at this age.</p>
+            <p className="text-xs text-fg-secondary">— means {platform} has no figure for this post{performance.age === "lifetime" ? "" : " at this age"}.</p>
           ) : null}
         </>
       ) : (
@@ -129,7 +129,7 @@ function Figures({
           <p className="text-xs text-fg-secondary">
             {story
               ? "Amplychat reads a Story's figures 1 h, 6 h and 23 h after it's published, before it goes down at 24 h."
-              : "Amplychat reads a post's figures 1 h, 6 h, 24 h, 72 h, 7 days and 30 days after it's published."}{" "}
+              : "Amplychat reads a post's figures 1 h, 6 h, 12 h, 24 h, 72 h, 7 days and 30 days after it's published."}{" "}
             Posts published before you connected have figures only from then on.
           </p>
         </div>
@@ -157,7 +157,7 @@ function MetricRow({ row, baselineSize }: { row: MetricComparison; baselineSize:
   );
 }
 
-function Comparison({ comparison }: { comparison: PostComparison }) {
+function Comparison({ comparison, now }: { comparison: PostComparison; now: Date }) {
   if (!comparison.enough_history) {
     return (
       <div className="space-y-1" data-testid="not-enough-history">
@@ -169,7 +169,7 @@ function Comparison({ comparison }: { comparison: PostComparison }) {
       </div>
     );
   }
-  const younger = youngerNote(comparison.post, "comparison");
+  const younger = youngerNote(comparison.post, "comparison", now);
   return (
     <div className="space-y-2" data-testid="comparison">
       <p className="text-xs text-fg-secondary" data-testid="baseline">
@@ -186,7 +186,8 @@ function Comparison({ comparison }: { comparison: PostComparison }) {
 }
 
 /**
- * FR-ANL-02 on the post detail: the post's figures at an age (the age used is always stated), and
+ * FR-ANL-02 on the post detail: the post's figures right now, read from the platform on opening
+ * (C-233), or at an age the member picks (the age used is always stated), and
  * the comparison with the account's earlier posts at the same age (agent-architecture §6: baseline
  * size, "not enough history" below 3, per-metric difference). Numbers are shown as the API gives
  * them; nothing is computed here.
@@ -206,11 +207,10 @@ export function PostPerformanceCard({
   timeZone: string;
   now: Date;
 }) {
-  const [age, setAge] = useState<AgeName | null>(null);
+  const [age, setAge] = useState<AgeName | "now">("now");
   const performance = usePostPerformance(wid, postId, age);
-  const comparison = usePostComparison(wid, postId, age);
-  // Without a choice, the API picks the latest window the post has reached and says which.
-  const shown = age ?? performance.data?.age ?? null;
+  // "Now" has no equal age to compare at: the API picks the latest window the post has reached.
+  const comparison = usePostComparison(wid, postId, age === "now" ? null : age);
 
   return (
     <Card asChild className="space-y-4">
@@ -219,14 +219,15 @@ export function PostPerformanceCard({
           <h2 id="post-performance-heading" className={EYEBROW}>
             Performance
           </h2>
-          <Select value={shown ?? ""} onValueChange={(value) => setAge(value as AgeName)}>
+          <Select value={age} onValueChange={(value) => setAge(value as AgeName | "now")}>
             <SelectTrigger aria-label="Age after posting" className="min-w-28">
-              <SelectValue placeholder="Latest" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="now">Now</SelectItem>
               {agesFor(performance.data?.media_type).map((value) => (
                 <SelectItem key={value} value={value}>
-                  {value === "lifetime" ? AGE_LABEL[value] : `At ${AGE_LABEL[value]}`}
+                  At {AGE_LABEL[value]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -265,7 +266,7 @@ export function PostPerformanceCard({
             ) : comparison.isError ? (
               <InlineError error={comparison.error} onRetry={() => void comparison.refetch()} />
             ) : (
-              <Comparison comparison={comparison.data} />
+              <Comparison comparison={comparison.data} now={now} />
             )}
           </div>
         </div>

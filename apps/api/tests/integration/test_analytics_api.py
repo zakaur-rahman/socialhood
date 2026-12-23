@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 import pytest
 import time_machine
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -262,6 +263,7 @@ async def test_a_storys_figures_come_with_its_replies_and_taps(shop: Shop) -> No
         "watch_minutes": None,
         "avg_view_seconds": None,
         "avg_view_percent": None,
+        "skip_rate": None,
         "follows": None,
     }
     six = await shop.get(f"/posts/{story}/performance", age="6h")
@@ -311,6 +313,133 @@ async def test_an_unknown_post_or_age_is_refused(shop: Shop) -> None:
     await shop.get(f"/posts/{uuid.uuid4()}/performance", 404)
     post = await shop.post(timedelta(days=2))
     await shop.get(f"/posts/{post}/performance", 422, age="2h")
+
+
+async def test_the_live_figures_are_read_from_the_platform_once_a_minute(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C-233: opening a post reads its figures now; without the platform, the stored ones."""
+    from socialhood.platforms.base import MediaCounts, MediaInsights
+    from socialhood.platforms.errors import PlatformError
+    from socialhood.platforms.sandbox import insights
+
+    post = await shop.post(timedelta(days=2), {"24h": figures(reach=900, likes=50)})
+    down = PlatformError("platform_unavailable")
+
+    def refuse(*_: Any, **__: Any) -> Any:
+        raise down
+
+    monkeypatch.setattr(insights, "media_counts", refuse)
+    stored = await shop.get(f"/posts/{post}/live")
+    assert (stored["age"], stored["metrics"]["likes"]) == ("lifetime", 50)
+    assert datetime.fromisoformat(stored["captured_at"]) == NOW - timedelta(days=1)
+
+    likes = iter([1765, 1800])
+    monkeypatch.setattr(
+        insights, "media_counts", lambda *_: MediaCounts(like_count=next(likes), comments_count=9)
+    )
+    monkeypatch.setattr(
+        insights, "media_insights", lambda *_, **__: MediaInsights(reach=2000, views=45_100)
+    )
+    body = await shop.get(f"/posts/{post}/live")
+    metrics = body["metrics"]
+    assert (body["age"], metrics["likes"], metrics["views"]) == ("lifetime", 1765, 45_100)
+    assert datetime.fromisoformat(body["captured_at"]) >= NOW
+    assert not body["insights_final"]
+    assert await shop.get(f"/posts/{post}/live") == body  # within the minute: not read again
+    # Not a snapshot: the figures at 24 h stay as they were.
+    assert (await shop.get(f"/posts/{post}/performance", age="24h"))["metrics"]["likes"] == 50
+    listed = await shop.ws.ok("GET", f"/posts/{post}")
+    assert (listed["like_count"], listed["comments_count"]) == (1765, 9)
+    await shop.get(f"/posts/{uuid.uuid4()}/live", status=404)
+
+
+async def test_a_posts_insights(shop: Shop, redis: Redis, monkeypatch: pytest.MonkeyPatch) -> None:
+    """C-234: views over time and rates against earlier posts, and the platform's own parts,
+    read once an hour."""
+    from socialhood.platforms.base import MediaCounts, MediaInsights
+    from socialhood.platforms.details import Breakdown, MediaDetails
+    from socialhood.platforms.errors import PlatformError
+    from socialhood.platforms.sandbox import insights
+
+    for i, views in enumerate([1000, 2000, 3000]):
+        await shop.post(
+            timedelta(days=10 + i),
+            {
+                "1h": figures(reach=1, views=views // 10),
+                "24h": figures(reach=1, views=views, likes=views // 20),
+                "7d": figures(reach=1, views=views * 2),
+            },
+        )
+    post = await shop.post(
+        timedelta(days=2),
+        {
+            "1h": figures(likes=9),  # from before C-234: no views
+            "24h": figures(reach=900, views=5000, likes=500, comments=10, shares=5, saves=25),
+        },
+    )
+    monkeypatch.setattr(insights, "media_counts", lambda *_: MediaCounts(like_count=600))
+    monkeypatch.setattr(insights, "media_insights", lambda *_, **__: MediaInsights(views=9000))
+    calls = []
+
+    def details(*_: Any, **__: Any) -> MediaDetails:
+        calls.append(1)
+        if len(calls) == 1:
+            raise PlatformError("platform_unavailable")
+        return MediaDetails(
+            totals={"facebook_views": 12},
+            retention=[100, 40],
+            breakdowns=[
+                Breakdown("ages", {"25-34": 30, "18-24": 10}, "followers"),
+                Breakdown("reactions", {"like": 3, "love": 5, "wow": 0}),
+            ],
+        )
+
+    monkeypatch.setattr(insights, "media_details", details)
+    down = await shop.get(f"/posts/{post}/insights")
+    assert (down["status"], down["breakdowns"], down["performance"]["metrics"]["views"]) == (
+        "unavailable",
+        [],
+        9000,
+    )
+    points = [(p["age"], p["views"], p["typical"]) for p in down["views_over_time"]]
+    assert points == [
+        ("1h", None, 200),
+        ("24h", 5000, 2000),
+        ("now", 9000, None),
+        ("7d", None, 4000),
+    ]
+    assert (down["typical_posts"], down["rates_age"]) == (3, "24h")
+    rates = {r["rate"]: (r["value"], r["typical"]) for r in down["rates"]}
+    assert rates["like_rate"] == (10.0, 5.0)
+    assert set(rates) == {"like_rate", "comment_rate", "share_rate", "save_rate"}
+
+    assert (await shop.get(f"/posts/{post}/insights"))["status"] == "unavailable"
+    assert len(calls) == 1  # not asked again within the minute
+    await redis.delete(f"postdetails:{post}")
+    body = await shop.get(f"/posts/{post}/insights")
+    assert (body["status"], body["retention"], body["totals"]["facebook_views"]) == (
+        "ok",
+        [100, 40],
+        12,
+    )
+    assert body["breakdowns"] == [
+        {
+            "name": "ages",
+            "of": "followers",
+            "unit": "percent",
+            "rows": [{"key": "18-24", "value": 25}, {"key": "25-34", "value": 75}],
+        },
+        {
+            "name": "reactions",
+            "of": "post",
+            "unit": "count",
+            "rows": [{"key": "love", "value": 5}, {"key": "like", "value": 3}],
+        },
+    ]
+    assert await shop.get(f"/posts/{post}/insights") == body
+    assert len(calls) == 2
+    await shop.get(f"/posts/{uuid.uuid4()}/insights", status=404)
 
 
 # ---------------------------------------------------------------- comparison

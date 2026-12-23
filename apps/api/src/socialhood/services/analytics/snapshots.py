@@ -3,9 +3,8 @@
 Every 15 minutes the snapshot_post_metrics tick finds accounts with a window due and queues this
 work per account (bulk lane, TR-JOB-06). For each post with a window due (``ages.due_window``):
 
-- 1 h and 6 h: the live counts (like_count, comments_count) only; Instagram's insights lag up to
-  48 h.
-- 24 h and later: the live counts plus the post's insights, when the account has granted them
+- Every window: the live counts (like_count, comments_count) plus the post's insights (which
+  Instagram can take up to 48 h to settle), when the account has granted them
   (Capability.POST_INSIGHTS; the scope is only requested with IG_REQUEST_INSIGHTS_SCOPE). Likes
   and comments come from the live counts when Instagram gives them, so they mean the same at
   every window; the insights fill them otherwise.
@@ -40,7 +39,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from socialhood.db.tenancy import workspace_scope
 from socialhood.models.analytics import (
-    LIVE_COUNT_WINDOWS,
     STORY_WINDOWS,
     WINDOW_AGES,
     PostMetricSnapshot,
@@ -264,7 +262,7 @@ async def _capture(
     done = SnapshotPass()
     for post, window in due:
         try:
-            counts, insights = await _read(
+            counts, insights = await read_metrics(
                 adapter, acct, post, window, with_insights, buckets, sleep
             )
         except PlatformError as error:
@@ -376,7 +374,7 @@ async def snapshot_on_connect(
     return done
 
 
-async def _read(
+async def read_metrics(
     adapter: PlatformAdapter,
     acct: SocialAccount,
     post: MediaItem,
@@ -395,7 +393,7 @@ async def _read(
         )
     await take_token(buckets, acct.id, sleep)
     counts = await adapter.get_media_counts(acct, post.platform_media_id)
-    if counts is None or window in LIVE_COUNT_WINDOWS or not with_insights:
+    if counts is None or not with_insights:
         return counts, None
     await take_token(buckets, acct.id, sleep)
     insights = await adapter.get_media_insights(

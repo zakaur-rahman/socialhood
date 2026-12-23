@@ -26,7 +26,8 @@ metric_trend (a line, VIS-07; none when no point has a reading) put a
 model never sees it (agent/report.model_view) and never writes one.
 
 Ages: the member's phrase ("after 24 hours", "at 7 days", "lifetime") goes through
-timeparse.resolve_age and is matched to the snapshot windows (1 h, 6 h, 24 h, 72 h, 7 d, 30 d):
+timeparse.resolve_age and is matched to the snapshot windows (1 h, 6 h, 12 h, 24 h, 72 h, 7 d,
+30 d):
 another age is compared at the nearest window, and the result says so. Ranges are calendar days
 in the workspace's zone (timeparse.calendar_days; default the last 30 days).
 
@@ -73,7 +74,7 @@ from socialhood.agent.tools.common import (
 from socialhood.agent.tools.common import visual as _visual
 from socialhood.errors import ApiError, FieldError
 from socialhood.models.ai import Sentiment
-from socialhood.models.analytics import LIVE_COUNT_WINDOWS, WINDOW_AGES, SnapshotWindow
+from socialhood.models.analytics import WINDOW_AGES, SnapshotWindow
 from socialhood.models.connections import Platform, SocialAccount
 from socialhood.platforms.capabilities import Capability
 from socialhood.repositories import social_accounts
@@ -103,6 +104,7 @@ LIFETIME_WORDS = frozenset(
 AGE_WORDS: dict[str, str] = {
     "1h": "1 hour",
     "6h": "6 hours",
+    "12h": "12 hours",
     "23h": "23 hours",
     "24h": "24 hours",
     "72h": "72 hours",
@@ -154,8 +156,8 @@ def snapshot_age(phrase: str | None) -> tuple[AgeName | None, str | None]:
     if WINDOW_AGES[window] == resolved.age:
         return age_name(window), resolved.rule
     rule = (
-        f"figures are recorded at 1 h, 6 h, 24 h, 72 h, 7 d and 30 d, so {resolved.label} is "
-        f"read at {AGE_WORDS[window.value]}"
+        f"figures are recorded at 1 h, 6 h, 12 h, 24 h, 72 h, 7 d and 30 d, so {resolved.label} "
+        f"is read at {AGE_WORDS[window.value]}"
     )
     return age_name(window), rule
 
@@ -202,10 +204,15 @@ def _age_caveats(ctx: ToolContext, perf: PostPerformance, rule: str | None) -> l
             )
     if perf.captured_at is None:
         caveats.append(f"No figures have been recorded for this post at {AGE_WORDS[perf.age]} yet.")
-    elif perf.age in {w.value for w in LIVE_COUNT_WINDOWS} and perf.media_type != "story":
+    elif (
+        perf.age in ("1h", "6h")
+        and perf.media_type != "story"
+        and perf.metrics.reach is None
+        and perf.metrics.views is None
+    ):
         caveats.append(
-            "At 1 and 6 hours only likes and comments are recorded; reach and the other insights "
-            "start at 24 hours."
+            "Only likes and comments were recorded for this post at 1 and 6 hours; reach and the "
+            "other insights start at 12 hours."
         )
     elif (
         perf.insights_granted
@@ -247,7 +254,7 @@ class PerformanceResult(ToolResult):
     label="Reading the post's figures",
     description=(
         "One post's reach, views, likes, comments, shares, saves and engagement rate at an age "
-        "after publishing (1 h, 6 h, 24 h, 72 h, 7 d, 30 d, or lifetime)."
+        "after publishing (1 h, 6 h, 12 h, 24 h, 72 h, 7 d, 30 d, or lifetime)."
     ),
     input_model=PerformanceInput,
     result_model=PerformanceResult,

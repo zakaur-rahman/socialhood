@@ -4,12 +4,15 @@ Page returns them (docs/verification.md)."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 
 from socialhood.models.connections import SocialAccount
 from socialhood.platforms.base import MediaInsights
 from socialhood.platforms.capabilities import Capability
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.facebook import insights, oauth
 from socialhood.settings import AppEnv, Settings
@@ -123,3 +126,96 @@ async def test_a_dead_token_still_raises() -> None:
     with pytest.raises(PlatformError) as raised:
         await adapter(expired).get_media_insights(granted(), POST, media_type="image")
     assert raised.value.code == "account_needs_reconnect"
+
+
+# ---------------------------------------------------------------- a post's Insights (C-234)
+
+
+class ByMetric(Recorder):
+    """Answers each insights read with the asked metrics it has, or by breakdown."""
+
+    def __init__(self, values: dict[str, object], splits: dict[str, object] | None = None) -> None:
+        super().__init__()
+        self.values, self.splits = values, splits or {}
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        names = request.url.params["metric"].split(",")
+        source = self.values
+        if by := request.url.params.get("breakdown"):
+            source = {"post_media_view": self.splits[by]} if by in self.splits else {}
+        data = [{"name": n, "values": [{"value": source[n]}]} for n in names if n in source]
+        return httpx.Response(200, json={"data": data})
+
+
+async def test_a_page_videos_details() -> None:
+    page = ByMetric(
+        {
+            "post_reactions_by_type_total": {"like": 12, "love": 3},
+            "post_video_avg_time_watched": 9400,
+            "post_video_view_time": 5_400_000,
+            "post_video_retention_graph": {"1": 0.8, "0": 1.0, "10": 0.35, "2": 0.6},
+            "post_video_view_time_by_age_bucket_and_gender": {"F.25-34": 60, "M.25-34": 20, "U": 5},
+        },
+        {"is_from_followers": {"true": 30, "false": 70}},
+    )
+    got = await adapter(page).get_media_details(
+        granted(), POST, media_type="video", posted_at=datetime.now(UTC)
+    )
+    assert got.totals == {"avg_view_seconds": 9, "watch_minutes": 90}
+    assert got.retention == [100, 80, 60, 35]  # in order of time, as percent
+    assert {b.name: b.values for b in got.breakdowns} == {
+        "followers": {"followers": 30, "others": 70},
+        "reactions": {"like": 12, "love": 3},
+        "ages": {"25-34": 80},
+        "genders": {"female": 60, "male": 20, "other": 5},
+    }
+
+
+async def test_a_reel_is_read_on_its_video_and_an_image_has_no_video_figures() -> None:
+    page = ByMetric(
+        {"fb_reels_replay_count": 7, "post_video_likes_by_reaction_type": {"REACTION_LOVE": 2}}
+    )
+    got = await adapter(page).get_media_details(
+        granted(),
+        POST,
+        media_type="video",
+        posted_at=datetime.now(UTC),
+        permalink="https://www.facebook.com/reel/777/",
+    )
+    assert any(r.url.path.endswith("/777/video_insights") for r in page.requests)
+    assert (got.totals, got.breakdowns[0].values) == ({"replays": 7}, {"love": 2})
+    page = ByMetric({"post_video_view_time": 60_000})
+    got = await adapter(page).get_media_details(
+        granted(), POST, media_type="image", posted_at=datetime.now(UTC)
+    )
+    assert got == MediaDetails(retention=[])
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"values": [{"value": {"1": 30, "0": 70}}]},
+        {
+            "values": [
+                {"value": 30, "is_from_followers": "1"},
+                {"value": 70, "is_from_followers": "0"},
+            ]
+        },
+        {
+            "total_value": {
+                "breakdowns": [
+                    {
+                        "results": [
+                            {"dimension_values": ["true"], "value": 30},
+                            {"dimension_values": ["false"], "value": 70},
+                        ]
+                    }
+                ]
+            }
+        },
+    ],
+    ids=["object", "rows", "breakdowns"],
+)
+def test_a_yes_no_breakdown_is_read_in_each_shape(item: dict[str, object]) -> None:
+    assert insights._view_split(item, "is_from_followers") == {"yes": 30, "no": 70}

@@ -38,6 +38,7 @@ from urllib.parse import urlencode
 import httpx
 
 from socialhood.platforms.base import CommentPage
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.analytics import DayReport, VideoReport
 from socialhood.platforms.youtube.client import Channel
@@ -112,6 +113,7 @@ class FakeYouTube:
         self.subscriber_count: int | None = 1200
         self.video_reports: dict[str, VideoReport] = {}  # analytics (Phase 4)
         self.day_reports: dict[Any, DayReport] = {}
+        self.video_details: dict[str, MediaDetails] = {}  # C-234
         self._reads_left: dict[str, int] = {}
         self._lose_answers = 0
         # YT4 comments
@@ -351,6 +353,10 @@ class FakeYouTube:
     async def day(self, token: str, day: Any) -> DayReport:
         self._enter("analytics_day", day=day)
         return self.day_reports.get(day, DayReport())
+
+    async def details(self, token: str, video_id: str, *, since: Any, until: Any) -> MediaDetails:
+        self._enter("analytics_details", video_id=video_id, since=since, until=until)
+        return self.video_details.get(video_id, MediaDetails())
 
 
 @dataclass
