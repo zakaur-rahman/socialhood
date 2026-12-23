@@ -17,6 +17,7 @@ import {
   COMPARE_LINKDM,
   COMPARE_MANYCHAT,
   COMPARE_PATH,
+  COMPARE_RESPOND_IO,
   COMPARE_SPUR,
   COMPARE_WATI,
   FEATURE_AI_INBOX,
@@ -39,6 +40,7 @@ import ComparisonInterakt, { metadata as interaktMetadata } from "./compare/inte
 import ComparisonLinkdm, { metadata as linkdmMetadata } from "./compare/linkdm/page";
 import ComparisonManychat, { metadata as manychatMetadata } from "./compare/manychat/page";
 import CompareHub, { metadata as compareHubMetadata } from "./compare/page";
+import ComparisonRespondIo, { metadata as respondIoMetadata } from "./compare/respond-io/page";
 import ComparisonSpur, { metadata as spurMetadata } from "./compare/spur/page";
 import ComparisonWati, { metadata as watiMetadata } from "./compare/wati/page";
 import FeatureAiInbox, { metadata as aiInboxMetadata } from "./features/ai-inbox/page";
@@ -67,6 +69,7 @@ const PAGES: { page: GtmPage; Component: () => ReactElement; metadata: Metadata 
   { page: COMPARE_WATI, Component: ComparisonWati, metadata: watiMetadata },
   { page: COMPARE_AISENSY, Component: ComparisonAisensy, metadata: aisensyMetadata },
   { page: COMPARE_SPUR, Component: ComparisonSpur, metadata: spurMetadata },
+  { page: COMPARE_RESPOND_IO, Component: ComparisonRespondIo, metadata: respondIoMetadata },
   { page: FEATURE_COMMENT_INTELLIGENCE, Component: FeatureComments, metadata: commentsMetadata },
   { page: FEATURE_AI_INBOX, Component: FeatureAiInbox, metadata: aiInboxMetadata },
   { page: FEATURE_PUBLISHING, Component: FeaturePublishing, metadata: publishingMetadata },
@@ -125,7 +128,7 @@ describe("the content rules (GR-37)", () => {
     const theirs = lines.flatMap((line, index) => (/^\s+theirs: \{/.test(line) ? [index] : []));
     expect(theirs.length).toBe(GTM_PAGES.flatMap((page) => page.compare?.rows ?? []).length);
     for (const index of theirs) {
-      expect(lines[index - 1]).toMatch(/\/\/ source: .*\b2026-1[01]-\d\d\b/);
+      expect(lines[index - 1]).toMatch(/\/\/ source: .*\b2026-1[0-2]-\d\d\b/);
     }
   });
 
@@ -141,10 +144,10 @@ describe("the content rules (GR-37)", () => {
       expect(row, page.path).toBeDefined();
       expect(row!.ours.text).toMatch(/Claude, ChatGPT and Codex/);
       expect(row!.ours.text).toMatch(/can't send messages/);
-      expect(page.honesty.some((line) => /MCP row was checked on 1 November 2026/.test(line)), page.path).toBe(true);
+      expect(page.honesty.some((line) => /MCP row was checked on (1 November|24 December) 2026/.test(line)), page.path).toBe(true);
     }
     const theirs = (page: GtmPage) => page.compare!.rows.find((item) => item.feature === "Use from Claude or ChatGPT (MCP)")!.theirs.status;
-    expect([COMPARE_INSTANTDM, COMPARE_INRO, COMPARE_WATI, COMPARE_SPUR].map(theirs)).toEqual(["yes", "yes", "yes", "yes"]);
+    expect([COMPARE_INSTANTDM, COMPARE_INRO, COMPARE_WATI, COMPARE_SPUR, COMPARE_RESPOND_IO].map(theirs)).toEqual(Array(5).fill("yes"));
     expect([COMPARE_MANYCHAT, COMPARE_INTERAKT, COMPARE_LINKDM, COMPARE_CREATORFLOW, COMPARE_AISENSY].map(theirs)).toEqual(
       Array(5).fill("not-found"),
     );
@@ -156,13 +159,13 @@ describe("the content rules (GR-37)", () => {
     expect(status(COMPARE_MANYCHAT, "Live comments, ads, entry links and QR codes")?.status).toBe("yes");
     expect(status(COMPARE_INTERAKT, "Bulk WhatsApp campaigns")?.status).toBe("soon");
     expect(status(COMPARE_INTERAKT, "Product catalogue")?.text).toMatch(/Shopify sync is coming soon/);
-    for (const page of [COMPARE_LINKDM, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR]) expect(status(page, "Broadcasts")?.status).toBe("soon");
+    for (const page of [COMPARE_LINKDM, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR, COMPARE_RESPOND_IO]) expect(status(page, "Broadcasts")?.status).toBe("soon");
     expect(status(COMPARE_WATI, "Catalogue and commerce")?.status).toBe("approval");
     expect(status(COMPARE_SPUR, "Shopify and catalogue")?.text).toMatch(/Shopify sync is coming soon/);
-    for (const page of [COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR]) {
+    for (const page of [COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR, COMPARE_RESPOND_IO]) {
       expect(status(page, "Meta's WhatsApp fees")?.text).toBe("You pay Meta directly through your own WhatsApp Business account. Amplychat adds no markup.");
     }
-    for (const page of [COMPARE_LINKDM, COMPARE_INSTANTDM, COMPARE_INRO, COMPARE_CREATORFLOW, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR]) {
+    for (const page of [COMPARE_LINKDM, COMPARE_INSTANTDM, COMPARE_INRO, COMPARE_CREATORFLOW, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR, COMPARE_RESPOND_IO]) {
       expect(status(page, "Channels")?.text).toMatch(/Facebook Pages with Messenger/);
     }
   });
@@ -217,14 +220,16 @@ describe("the trademark and no-affiliation note", () => {
     { name: "Wati", Component: ComparisonWati, page: COMPARE_WATI },
     { name: "AiSensy", Component: ComparisonAisensy, page: COMPARE_AISENSY },
     { name: "Spur", Component: ComparisonSpur, page: COMPARE_SPUR },
+    { name: "respond.io", Component: ComparisonRespondIo, page: COMPARE_RESPOND_IO },
   ];
 
   it.each(COMPETITOR_PAGES)("names $name, says we aren't affiliated and dates the check", ({ name, Component, page }) => {
     expect(page.competitor).toBe(name);
     // C-168: the MCP row's sources were read on 1 November 2026 where a vendor has its own MCP page.
     const mcpSourced = [COMPARE_MANYCHAT, COMPARE_INRO, COMPARE_WATI, COMPARE_SPUR].includes(page);
-    expect(latestChecked(page)).toBe(mcpSourced ? "2026-11-01" : "2026-10-29");
-    const day = mcpSourced ? "1 November 2026" : "29 October 2026";
+    const [checked, day] =
+      page === COMPARE_RESPOND_IO ? ["2026-12-24", "24 December 2026"] : mcpSourced ? ["2026-11-01", "1 November 2026"] : ["2026-10-29", "29 October 2026"];
+    expect(latestChecked(page)).toBe(checked);
     render(<Component />);
     const note = screen.getByText(new RegExp(`^${name} is a trademark of its owner`));
     expect(note).toHaveTextContent(
@@ -249,6 +254,7 @@ describe("the new comparisons (C-156)", () => {
     { Component: ComparisonWati, page: COMPARE_WATI, source: "Wati pricing", url: "https://www.wati.io/pricing/" },
     { Component: ComparisonAisensy, page: COMPARE_AISENSY, source: "AiSensy pricing", url: "https://www.aisensy.com/pricing" },
     { Component: ComparisonSpur, page: COMPARE_SPUR, source: "Spur pricing", url: "https://www.spurnow.com/en/pricing" },
+    { Component: ComparisonRespondIo, page: COMPARE_RESPOND_IO, source: "respond.io pricing", url: "https://respond.io/pricing" },
   ])("$page.path: a table, the vendor's own pages as sources, and a balanced choice", ({ Component, page, source, url }) => {
     render(<Component />);
     const name = page.competitor as string;
@@ -287,7 +293,7 @@ describe("the /compare hub (C-156)", () => {
     expect(listed).toContain(SWITCH_PAGE);
     for (const page of GTM_PAGES.filter((item) => item.competitor)) expect(listed).toContain(page);
     // C-168: the four comparisons with an MCP page of the vendor's were last checked on 1 November 2026.
-    expect(screen.getAllByText(/^Checked on (29 October|1 November) 2026$/)).toHaveLength(listed.length);
+    expect(screen.getAllByText(/^Checked on (29 October|1 November|24 December) 2026$/)).toHaveLength(listed.length);
     expect(screen.getAllByText("Checked on 1 November 2026")).toHaveLength(4);
     expect(screen.getByText(/Product names on these pages are trademarks of their owners/)).toBeInTheDocument();
     const note = within(screen.getByRole("region", { name: "Something out of date?" }));

@@ -1,6 +1,6 @@
 /**
  * The go-to-market pages' content (GR-37): Switch from Manychat, the comparisons (Manychat and
- * Interakt in GR-37; LinkDM, InstantDM, Inrō, CreatorFlow, Wati, AiSensy and Spur in C-156) and
+ * Interakt in GR-37; LinkDM, InstantDM, Inrō, CreatorFlow, Wati, AiSensy and Spur in C-156; respond.io in C-232) and
  * three feature pages, as data the pages render. The /compare hub lists the comparisons by group
  * (COMPARE_GROUPS). Rules for everything written here:
  *
@@ -100,8 +100,8 @@ const OURS_MCP: Cell = {
   text: "Claude, ChatGPT and Codex on every plan: read, draft, schedule posts and set up automations after a preview, within your plan's limits. AI apps can't send messages themselves.",
 };
 /** C-168: the MCP row was checked later than the rest of each table. */
-const mcpHonesty = (name: string) =>
-  `The MCP row was checked on 1 November 2026, on ${name}'s own pages and through a web search of them. "Not found" there means we didn't see an MCP server, not that ${name} has none.`;
+const mcpHonesty = (name: string, on = "1 November 2026") =>
+  `The MCP row was checked on ${on}, on ${name}'s own pages and through a web search of them. "Not found" there means we didn't see an MCP server, not that ${name} has none.`;
 
 // ---- Switch from Manychat
 
@@ -1276,6 +1276,7 @@ export const COMPARE_WATI: GtmPage = {
   related: [
     { label: "All comparisons", href: "/compare" },
     { label: "Amplychat vs Interakt", href: "/compare/interakt" },
+    { label: "Amplychat vs respond.io", href: "/compare/respond-io" },
     { label: "Plans and limits", href: "/pricing" },
   ],
 };
@@ -1539,6 +1540,148 @@ export const COMPARE_SPUR: GtmPage = {
   ],
 };
 
+// ---- Amplychat vs respond.io (C-232)
+
+export const COMPARE_RESPOND_IO: GtmPage = {
+  path: "/compare/respond-io",
+  competitor: "respond.io",
+  name: "Amplychat vs respond.io",
+  title: "respond.io alternative for small teams: Amplychat",
+  description:
+    "Amplychat and respond.io side by side: channels, AI agents, comment-to-DM, broadcasts, workflows, integrations, contact limits and pricing, with sources.",
+  eyebrow: "Compare",
+  h1: "respond.io vs Amplychat",
+  intro:
+    "respond.io is a messaging platform for larger sales and support teams, with many channels, workflows, calls and CRM integrations. As a respond.io alternative, Amplychat is for small businesses and creators who live on Instagram, WhatsApp and Facebook, with comment analysis, publishing and a Free plan.",
+  blocks: [
+    {
+      id: "choose",
+      title: "Which fits you",
+      items: [
+        {
+          // source: respond.io/help/channels (Telegram, TikTok, LINE, email and more), respond.io/whatsapp-business-api (broadcasts, Workflows and CRM integrations from Growth, Salesforce on Advanced), respond.io/pricing (10 users on Growth), read 2026-12-24
+          title: "respond.io may fit better if",
+          body: "you have a sales team of five or more, need channels such as TikTok, Telegram, LINE or email, send WhatsApp broadcasts today, or work from HubSpot or Salesforce.",
+        },
+        {
+          title: "Amplychat may fit better if",
+          body: "you're a small team, your customers come from Instagram posts and comments, and you want a Free plan, no charge per contact and your posts scheduled in the same app.",
+        },
+      ],
+    },
+  ],
+  compare: {
+    competitor: "respond.io",
+    caption: "Amplychat and respond.io feature by feature",
+    rows: [
+      {
+        feature: "Channels",
+        ours: OURS_CHANNELS,
+        // source: respond.io/help/channels, read 2026-12-24: WhatsApp, TikTok, Facebook Messenger, Instagram, Telegram, WeChat, LINE, Viber, Website Chat Widget, SMS, Email, RCS, VoIP and custom channels
+        theirs: { status: "yes", text: "WhatsApp, Instagram, Messenger, TikTok, Telegram, WeChat, LINE, Viber, web chat, SMS, RCS, email and calls." },
+      },
+      {
+        feature: "AI answers from your knowledge",
+        ours: OURS_AI,
+        // source: respond.io/ai-agents ("your website, product PDFs, Google Docs and CSV tables"; "sensitive topics or low-confidence replies trigger escalation") and respond.io/whatsapp-business-api (AI Agents start on Growth), read 2026-12-24
+        theirs: { status: "yes", text: "AI Agents that answer from your website, PDFs, Google Docs and CSV tables, and escalate sensitive or low-confidence replies. From Growth." },
+      },
+      {
+        feature: "Comment to DM",
+        ours: OURS_COMMENT_TO_DM,
+        // source: respond.io/help/instagram/instagram-auto-private-replies (posts, reels, ads and live stories) and respond.io/help/facebook-messenger/private-replies, read 2026-12-24
+        theirs: { status: "yes", text: "Automatic private replies to Instagram comments on posts, Reels, ads and Live, and to comments on Facebook Page posts." },
+      },
+      {
+        feature: "Broadcasts",
+        ours: OURS_BROADCASTS,
+        // source: respond.io/whatsapp-business-api ("AI Agents, broadcasts, Workflows and the CRM integrations start on Growth") and respond.io/help/broadcasts/broadcasts-overview (monthly plan limits), read 2026-12-24
+        theirs: { status: "yes", text: "From Growth, with a monthly limit on messages by plan." },
+      },
+      {
+        feature: "Flows",
+        ours: { status: "yes", text: "A step editor for Instagram and Facebook with quick replies, questions, branches, delays and a split.", href: "/automations" },
+        // source: respond.io/help/workflows/workflows-overview, read 2026-12-24: "available on the Growth plan and above"; "Each Workspace can have up to 150 Workflows"
+        theirs: { status: "yes", text: "A workflow builder from Growth, with up to 150 workflows in a workspace." },
+      },
+      {
+        feature: "Team inbox",
+        ours: OURS_TEAM,
+        // source: respond.io/pricing, read 2026-12-24: 5 users on Starter, 10 on Growth and Advanced, unlimited on Enterprise; additional users at a monthly price each
+        theirs: { status: "yes", text: "5 users on Starter, 10 on Growth and Advanced, with more at a monthly price per user." },
+      },
+      {
+        feature: "Integrations",
+        ours: OURS_INTEGRATIONS,
+        // source: respond.io/pricing (Zapier, Make and Developer API on Growth), respond.io/help/integrations/hubspot ("Growth plan and above") and /salesforce ("Advanced plan and above"), read 2026-12-24
+        theirs: { status: "yes", text: "Zapier, Make, HubSpot and an API from Growth. Salesforce from Advanced." },
+      },
+      {
+        feature: "Comment analysis per post",
+        ours: OURS_COMMENT_ANALYSIS,
+        // source: respond.io/pricing, the Instagram help pages and the changelog, read 2026-12-24: analysis of a post's comments not found
+        theirs: { status: "not-found" },
+      },
+      {
+        feature: "Publishing posts",
+        ours: OURS_PUBLISHING,
+        // source: respond.io/pricing, the Instagram help pages and the changelog, read 2026-12-24: publishing or scheduling posts not found
+        theirs: { status: "not-found" },
+      },
+      {
+        feature: "Meta's WhatsApp fees",
+        ours: OURS_META_FEES,
+        // source: respond.io/whatsapp-business-api, read 2026-12-24: "Respond.io charges no WhatsApp setup fees, hosting fees or message markups"
+        theirs: { status: "yes", text: "Meta's fees on top of the plan, with no markup and no setup fee." },
+      },
+      {
+        feature: "Use from Claude or ChatGPT (MCP)",
+        ours: OURS_MCP,
+        // source: respond.io/help/integrations/model-context-protocol-mcp, read 2026-12-24: a hosted server at mcp.respond.io/mcp with OAuth sign-in
+        theirs: { status: "yes", text: "A hosted MCP server with sign-in, for Claude, ChatGPT and other AI apps." },
+      },
+      {
+        feature: "Contacts",
+        ours: { status: "yes", text: "No limit on contacts and no charge for them, on every plan.", href: "/pricing" },
+        // source: respond.io/blog/respondio-pricing, read 2026-12-24: "Growth and Advanced include 1,000 Monthly Active Contacts by default"; "Starter plans offer unlimited Monthly Active Contacts"
+        theirs: { status: "yes", text: "No limit on Starter. Growth and Advanced include 1,000 monthly active contacts, and more cost extra." },
+      },
+      {
+        feature: "How it is priced",
+        ours: OURS_PRICE,
+        // source: respond.io/pricing (monthly 99, 199 and 349; yearly 948, 1908 and 3348; "Enjoy a free 7-day trial") and respond.io/blog/respondio-pricing, read 2026-12-24; a free plan wasn't on either page
+        theirs: { status: "yes", text: "Starter $99, Growth $199 and Advanced $349 a month, or $79, $159 and $279 a month billed yearly. A 7-day free trial." },
+      },
+    ],
+  },
+  honesty: [
+    "respond.io's column comes from respond.io's own pricing page, help centre and product pages, read on 24 December 2026. \"Not found\" means we didn't see it there, not that respond.io lacks it.",
+    "respond.io's prices, limits and plans change, so check respond.io before you decide.",
+    OURS_HONESTY,
+    mcpHonesty("respond.io", "24 December 2026"),
+  ],
+  sources: [
+    { label: "respond.io pricing", url: "https://respond.io/pricing", checked: "2026-12-24" },
+    { label: "respond.io: how its pricing works", url: "https://respond.io/blog/respondio-pricing", checked: "2026-12-24" },
+    { label: "respond.io help: channels", url: "https://respond.io/help/channels", checked: "2026-12-24" },
+    { label: "respond.io AI Agents", url: "https://respond.io/ai-agents", checked: "2026-12-24" },
+    { label: "respond.io help: Instagram auto private replies", url: "https://respond.io/help/instagram/instagram-auto-private-replies", checked: "2026-12-24" },
+    { label: "respond.io help: Facebook private replies", url: "https://respond.io/help/facebook-messenger/private-replies", checked: "2026-12-24" },
+    { label: "respond.io help: broadcasts", url: "https://respond.io/help/broadcasts/broadcasts-overview", checked: "2026-12-24" },
+    { label: "respond.io help: workflows", url: "https://respond.io/help/workflows/workflows-overview", checked: "2026-12-24" },
+    { label: "respond.io help: HubSpot", url: "https://respond.io/help/integrations/hubspot", checked: "2026-12-24" },
+    { label: "respond.io help: Salesforce", url: "https://respond.io/help/integrations/salesforce", checked: "2026-12-24" },
+    { label: "respond.io: WhatsApp Business API and its fees", url: "https://respond.io/whatsapp-business-api", checked: "2026-12-24" },
+    { label: "respond.io help: MCP", url: "https://respond.io/help/integrations/model-context-protocol-mcp", checked: "2026-12-24" },
+  ],
+  related: [
+    { label: "All comparisons", href: "/compare" },
+    { label: "Amplychat vs Wati", href: "/compare/wati" },
+    { label: "WhatsApp automation", href: "/whatsapp" },
+    { label: "Plans and limits", href: "/pricing" },
+  ],
+};
+
 // ---- Feature pages
 //
 // C-163: each feature page goes deeper (`feature`): what it does with a product scene, how it works
@@ -1735,14 +1878,14 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
 export const FEATURE_AI_INBOX: GtmPage = {
   path: "/features/ai-inbox",
   name: "The AI inbox",
-  title: "Shared inbox for Instagram DMs and WhatsApp",
+  title: "AI shared inbox: Instagram, WhatsApp, Facebook",
   description:
-    "One inbox for Instagram DMs, Messenger and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
+    "One social media inbox for Instagram DMs, Messenger and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
   eyebrow: "The AI inbox",
-  h1: "Shared inbox for Instagram DMs and WhatsApp",
+  h1: "AI shared inbox for Instagram, WhatsApp and Facebook",
   subtitle: "One inbox that answers from what you know",
   intro:
-    "A shared inbox where Instagram DMs, Messenger and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
+    "A unified social media inbox where Instagram DMs, Messenger and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
   blocks: [
     {
       id: "inside",
@@ -1884,6 +2027,7 @@ export const FEATURE_AI_INBOX: GtmPage = {
   sources: [META_IG_MESSAGING, META_WA_WINDOW],
   related: [
     { label: "Comment intelligence", href: "/features/comment-intelligence" },
+    { label: "WhatsApp automation", href: "/whatsapp" },
     { label: "The Instagram DM auto-reply guide", href: "/guides/instagram-dm-auto-replies" },
     { label: "How Amplychat works", href: "/how-it-works" },
     { label: "Amplychat vs Interakt", href: "/compare/interakt" },
@@ -2047,6 +2191,7 @@ export const GTM_PAGES: GtmPage[] = [
   COMPARE_WATI,
   COMPARE_AISENSY,
   COMPARE_SPUR,
+  COMPARE_RESPOND_IO,
   FEATURE_COMMENT_INTELLIGENCE,
   FEATURE_AI_INBOX,
   FEATURE_PUBLISHING,
@@ -2069,7 +2214,7 @@ export const COMPARE_GROUPS: { id: string; title: string; intro: string; pages: 
     id: "whatsapp-platforms",
     title: "WhatsApp platforms",
     intro: "WhatsApp Business platforms for broadcasts, support and selling in chat.",
-    pages: [COMPARE_INTERAKT, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR],
+    pages: [COMPARE_INTERAKT, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR, COMPARE_RESPOND_IO],
   },
 ];
 

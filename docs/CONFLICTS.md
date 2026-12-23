@@ -10878,3 +10878,24 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
   impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
 - **Unverified until real accounts are read:** see docs/verification.md row 54.
+## C-232: pages for the searches we had no page for (2026-12-24)
+
+The owner's keyword report asked for five new pages. Four of them would compete with a page we
+have (`/automations`, `/instagram/comment-to-dm`, `/features/ai-inbox`, and no `/instagram` hub,
+because `/automations` already answers "Instagram DM automation"). Built instead:
+
+- **`/whatsapp`** ("WhatsApp automation", "WhatsApp chatbot for small business"): what can be
+  automated on WhatsApp, as one more page of `automation-pages.tsx`. `/whatsapp/auto-reply` stays
+  the page about replies. It says plainly what isn't there: broadcasts (O-11), keyword automations
+  and button menus on WhatsApp, and coexistence. WhatsApp's own policy (read 2026-12-24) is the
+  source for "people must be able to reach a person".
+- **`/compare/respond-io`**: every cell from respond.io's own pages, read 2026-12-24. Its MCP row
+  has that date too, so `mcpHonesty` takes the date.
+- **`/features/ai-inbox`**: the title and h1 name AI and Facebook.
+- **`/glossary/quick-replies`**: an optional `examples` block on a glossary term, with messages and
+  buttons to copy. In Search Console (to 2026-12-20) "quick reply instagram examples" was at 23.8,
+  the nearest to page one of the searches with more than a few impressions.
+- **Fixed on the way:** the side panel of the WhatsApp pages said the Free plan includes them; it
+  now says Creator and Business (`plan-table.json` `whatsapp`).
+- **Not done:** `/compare/manychat-alternatives` doesn't list respond.io; coexistence itself (the
+  search with the most impressions) isn't supported, so its glossary page still says so.

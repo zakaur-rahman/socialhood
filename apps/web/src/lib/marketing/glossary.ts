@@ -36,6 +36,10 @@ export type GlossarySource = {
 
 export type GlossaryHandling = { status: Status; title: string; body: string };
 
+/** `buttons`: the quick replies under the message, each at most 20 characters (Meta cuts longer ones). */
+export type GlossaryExample = { title: string; text: string; buttons?: string[] };
+export type GlossaryExamples = { title: string; intro: string; groups: { title: string; items: GlossaryExample[] }[] };
+
 export type GlossaryTerm = {
   /** /glossary/{slug}: lowercase words and hyphens. */
   slug: string;
@@ -51,6 +55,8 @@ export type GlossaryTerm = {
   definition: string;
   /** The detail, a few short paragraphs from Meta's own docs. */
   detail: string[];
+  /** Wording a reader can copy, for a term people look up to find examples. Not counted in `termWords`. */
+  examples?: GlossaryExamples;
   /** How Amplychat handles it, true to the code today. */
   handling: GlossaryHandling[];
   /** Slugs of related terms. */
@@ -802,7 +808,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "quick-replies",
     term: "Quick replies",
     channel: "Instagram",
-    title: "What are quick replies on Instagram?",
+    title: "Instagram quick replies: meaning and examples",
     definition:
       "Quick replies are preset buttons under a business's Instagram message that the customer taps to answer, instead of typing.",
     detail: [
@@ -812,12 +818,45 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Keep the labels short and clear, and still handle typed answers, because people on a computer won't see the buttons.",
       "Quick replies suit one clear choice at a time: a size, a yes or no, a topic. For a link that should stay in the chat, use a link button instead. A short question above the buttons tells people what to pick and why.",
     ],
+    examples: {
+      title: "Quick reply examples to copy",
+      intro:
+        "People use “quick replies” for two things: the buttons this page describes, and short answers you save and send yourself. Here are examples of both. Change the words in [brackets] to yours.",
+      groups: [
+        {
+          title: "Quick reply messages with buttons",
+          items: [
+            { title: "Someone commented for a link", text: "Thanks for commenting! Shall I send you the link?", buttons: ["Yes, send it", "I have a question"] },
+            { title: "A first message", text: "Hi! What can we help you with?", buttons: ["Prices", "Delivery", "Book a visit", "Talk to a person"] },
+            { title: "Choosing a size", text: "Which size are you looking for?", buttons: ["S", "M", "L", "Not sure"] },
+            { title: "Booking", text: "Which time suits you this week?", buttons: ["Morning", "Afternoon", "Evening"] },
+            { title: "A serious buyer or not", text: "When do you need it by?", buttons: ["This week", "This month", "Just looking"] },
+          ],
+        },
+        {
+          title: "A saved answer you send yourself",
+          items: [
+            { title: "Price", text: "Thanks for asking! The [product] is [price], and delivery is [cost]. Shall I put one aside for you?" },
+            { title: "Delivery", text: "We deliver to [area] in [number] days. Send me your postcode and I'll check yours." },
+            { title: "In stock", text: "Yes, we have it in [size or colour] today. Would you like the link to order?" },
+            { title: "Opening hours", text: "We're open [days], [time] to [time], at [address]. You can also order here in the chat." },
+            { title: "A problem with an order", text: "I'm sorry about that. Send me your order number and a photo, and I'll look into it today." },
+          ],
+        },
+      ],
+    },
     handling: [
       // source: schemas/flows.py SendStep quick_replies (up to 13); platforms/instagram/adapter.py MAX_QUICK_REPLIES
       {
         status: "yes",
         title: "In every flow",
         body: "A flow message can offer quick replies, wait for the tap and go to that option's next step. Typed answers have their own path.",
+      },
+      // source: services/saved_replies.py ("/" shortcut, {first_name}); the composer and a flow's send step use them
+      {
+        status: "yes",
+        title: "Saved replies in the inbox",
+        body: "Save an answer once and type / and its shortcut to use it. It can fill in the customer's first name.",
       },
       // source: platforms/whatsapp/adapter.py (no reply buttons)
       {
@@ -829,7 +868,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     related: ["comment-to-dm", "private-replies", "ice-breakers"],
     learn: GUIDE_COMMENT_TO_DM,
     sources: [S.quickReplies],
-    updated: READ,
+    updated: "2026-12-24",
   },
   {
     slug: "story-mentions",

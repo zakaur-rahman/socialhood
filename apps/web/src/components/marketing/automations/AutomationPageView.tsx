@@ -233,7 +233,8 @@ export function AutomationPageView({ page }: { page: AutomationPage }) {
                   <dt>
                     <Sparkles size={16} strokeWidth={1.75} aria-hidden focusable="false" /> Plans
                   </dt>
-                  <dd>Free, Creator and Business</dd>
+                  {/* plan-table.json `whatsapp`: not on Free */}
+                  <dd>{page.channel === "whatsapp" ? "Creator and Business" : "Free, Creator and Business"}</dd>
                 </div>
                 <div>
                   <dt>
