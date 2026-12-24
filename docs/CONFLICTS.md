@@ -10879,6 +10879,18 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
   impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
 - **Unverified until real accounts are read:** see docs/verification.md row 54.
 
+## C-237: The Help box (owner, 2026-12-24)
+
+- **Why:** Help in the sidebar was a `mailto:` link, which does nothing for someone without an
+  email app, and a message didn't say who or where it came from.
+- **Decided:** Help opens a box: a question, a problem or an idea, and one text field.
+  `POST /v1/w/{wid}/help-messages` emails it to support@amplychat.com with Reply-To set to the
+  member, plus the workspace, plan and page (the box says so). Any member, 10 an hour per
+  workspace.
+- **Sent while the member waits,** not queued: a failure is said at once and the text stays in the
+  box. Nothing is stored or logged, so there is no table and nothing to delete later.
+- **Not built:** ratings, surveys, a public ideas board, attachments, or a page to read messages in.
+
 ## C-232: pages for the searches we had no page for (2026-12-24)
 
 The owner's keyword report asked for five new pages. Four of them would compete with a page we

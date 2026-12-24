@@ -24,7 +24,7 @@ function renderWithProviders(node: ReactNode) {
 }
 
 function renderSidebar(props: Partial<ComponentProps<typeof AppSidebar>> = {}) {
-  const all = { workspace: owner, collapsed: false, ...props };
+  const all = { workspace: owner, collapsed: false, onHelp: vi.fn(), ...props };
   const result = renderWithProviders(<AppSidebar {...all} />);
   return {
     ...result,
@@ -263,7 +263,7 @@ describe("collapse shortcut (Ctrl/⌘ [)", () => {
     const toggle = vi.fn();
     renderWithProviders(
       <>
-        <AppSidebar workspace={owner} collapsed={false} onToggleCollapsed={toggle} />
+        <AppSidebar onHelp={vi.fn()} workspace={owner} collapsed={false} onToggleCollapsed={toggle} />
         <input aria-label="Search" />
         <textarea aria-label="Reply" />
         <div contentEditable aria-label="Caption" role="textbox" suppressContentEditableWarning>
@@ -295,10 +295,10 @@ describe("collapse shortcut (Ctrl/⌘ [)", () => {
 
   it("does nothing where the sidebar cannot toggle (narrow screens, the drawer)", () => {
     const toggle = vi.fn();
-    const { rerender } = renderWithProviders(<AppSidebar workspace={owner} collapsed onToggleCollapsed={toggle} />);
+    const { rerender } = renderWithProviders(<AppSidebar onHelp={vi.fn()} workspace={owner} collapsed onToggleCollapsed={toggle} />);
     rerender(
       <TooltipProvider>
-        <AppSidebar workspace={owner} collapsed />
+        <AppSidebar onHelp={vi.fn()} workspace={owner} collapsed />
       </TooltipProvider>,
     );
     fireEvent.keyDown(document.body, { key: "[", ctrlKey: true });
@@ -326,7 +326,7 @@ describe("reconnecting notice", () => {
 describe("MobileNav (UX-SH-02)", () => {
   it("starts with the drawer closed and closes it when a link is tapped", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<MobileNav title="Home" workspace={owner} />);
+    renderWithProviders(<MobileNav onHelp={vi.fn()} title="Home" workspace={owner} />);
     expect(screen.getByText("Home", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
 
@@ -339,7 +339,7 @@ describe("MobileNav (UX-SH-02)", () => {
   });
 
   it("puts Ask Amplychat in the top bar, beside the menu (FR-AGT-01)", () => {
-    renderWithProviders(<MobileNav title="Home" workspace={owner} ask={<button type="button">Ask Amplychat</button>} />);
+    renderWithProviders(<MobileNav onHelp={vi.fn()} title="Home" workspace={owner} ask={<button type="button">Ask Amplychat</button>} />);
     const bar = screen.getByRole("banner");
     const buttons = within(bar).getAllByRole("button").map((button) => button.textContent || button.getAttribute("aria-label"));
     expect(buttons).toEqual(["Ask Amplychat", "Open menu"]);

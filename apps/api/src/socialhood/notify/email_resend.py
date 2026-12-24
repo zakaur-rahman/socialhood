@@ -2,7 +2,8 @@
 
 POST https://api.resend.com/emails with ``Authorization: Bearer {RESEND_API_KEY}`` and
 ``Idempotency-Key: {message.idempotency_key}`` (at most 256 characters, remembered 24 h); body
-{from: EMAIL_FROM, to: [to], subject, html, text, headers, tags: [{name, value}]} -> 200 {id}.
+{from: EMAIL_FROM, to: [to], reply_to, subject, html, text, headers, tags: [{name, value}]}
+-> 200 {id}.
 
 Errors come back as {statusCode, name, message}. Retryable (``EmailError(retryable=True)``):
 timeouts and network errors, 5xx, 429 ``rate_limit_exceeded`` and 409
@@ -46,6 +47,8 @@ class ResendEmailSender:
             "html": message.html,
             "text": message.text,
         }
+        if message.reply_to:
+            body["reply_to"] = message.reply_to
         if message.headers:
             body["headers"] = dict(message.headers)
         if message.tags:

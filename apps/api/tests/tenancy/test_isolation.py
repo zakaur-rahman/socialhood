@@ -434,6 +434,7 @@ EXAMPLE_BODIES.update(
         ("POST", "/v1/w/{wid}/hashtag-groups"): {"name": "Taken over", "hashtags": ["taken"]},
         ("PATCH", "/v1/w/{wid}/hashtag-groups/{hashtag_group_id}"): {"name": "Taken over"},
         ("POST", "/v1/w/{wid}/ai/caption"): {"brief": "New arrivals"},
+        ("POST", "/v1/w/{wid}/help-messages"): {"kind": "question", "message": "Hello"},
         ("POST", "/v1/w/{wid}/ai/hashtags"): {"caption": "New arrivals"},
     }
 )

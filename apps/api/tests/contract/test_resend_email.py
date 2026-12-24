@@ -100,6 +100,7 @@ async def test_no_headers_or_tags_are_left_out_of_the_body(
     body = json.loads(route.calls.last.request.content)
     assert "headers" not in body
     assert "tags" not in body
+    assert "reply_to" not in body
 
 
 @pytest.mark.parametrize(

@@ -22,6 +22,7 @@ class EmailMessage:
     idempotency_key: str
     headers: Mapping[str, str] = field(default_factory=dict)
     tags: Mapping[str, str] = field(default_factory=dict)  # e.g. {"template": "post_failed"}
+    reply_to: str | None = None  # an answer goes here instead of EMAIL_FROM
 
 
 @dataclass(frozen=True)
