@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AGE_LABEL, formatDuration, formatWatchTime } from "@/lib/analytics/format";
 import {
+  BREAKDOWN_TAB,
   BREAKDOWN_TITLE,
   ENGAGEMENT_BREAKDOWNS,
   formatPercent,
@@ -24,8 +25,9 @@ import {
   RATE_LABEL,
   rateVerdict,
   rowLabel,
+  SOURCE_BREAKDOWNS,
   statusNote,
-  VIEW_BREAKDOWNS,
+  VIEWING_BREAKDOWNS,
 } from "@/lib/analytics/insights";
 import { usePostInsights } from "@/lib/api/queries";
 import type { InsightBreakdown, PostDetail, PostInsights, SocialAccount } from "@/lib/api/types";
@@ -42,11 +44,10 @@ function tile(label: string, value: number | null | undefined, format: (n: numbe
   return value === null || value === undefined ? [] : [{ label, value: format(value), note }];
 }
 
-/** A titled card; `wide` takes the whole row. */
-function Section({ title, note, wide, children }: { title: string; note?: ReactNode; wide?: boolean; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <Card asChild className={cn(wide && "lg:col-span-2")}>
+    <Card asChild>
       <section aria-labelledby={id} className="space-y-4">
         <CardHeader>
           <CardTitle id={id}>{title}</CardTitle>
@@ -58,17 +59,36 @@ function Section({ title, note, wide, children }: { title: string; note?: ReactN
   );
 }
 
+/** By how many figures lead: they always fill the row, so none is left on a line of its own. */
+const LEAD_COLUMNS = ["", "", "grid-cols-2", "grid-cols-2 sm:grid-cols-3 max-sm:[&>*:last-child]:col-span-2", "grid-cols-2 lg:grid-cols-4"];
+
+/** The first four figures lead; the rest follow, smaller, in the same columns. */
 function Tiles({ tiles }: { tiles: Tile[] }) {
+  const lead = tiles.slice(0, 4);
+  const rest = tiles.slice(4);
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
-      {tiles.map((item) => (
-        <CardInset key={item.label} padding="compact">
-          <dt className="text-xs text-fg-secondary">{item.label}</dt>
-          <dd className={KPI}>{item.value}</dd>
-          {item.note ? <dd className="text-xs text-fg-secondary">{item.note}</dd> : null}
-        </CardInset>
-      ))}
-    </dl>
+    <div className="space-y-4">
+      <dl className={cn("grid gap-2", LEAD_COLUMNS[lead.length])}>
+        {lead.map((item) => (
+          <CardInset key={item.label} padding="compact">
+            <dt className="text-xs text-fg-secondary">{item.label}</dt>
+            <dd className={KPI}>{item.value}</dd>
+            {item.note ? <dd className="text-xs text-fg-secondary">{item.note}</dd> : null}
+          </CardInset>
+        ))}
+      </dl>
+      {rest.length ? (
+        <dl className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-4">
+          {rest.map((item) => (
+            <div key={item.label} className="px-3">
+              <dt className="text-xs text-fg-secondary">{item.label}</dt>
+              <dd className="text-base font-semibold tabular-nums">{item.value}</dd>
+              {item.note ? <dd className="text-xs text-fg-secondary">{item.note}</dd> : null}
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
   );
 }
 
@@ -101,6 +121,20 @@ function BreakdownSections({ insights, names, platform }: { insights: PostInsigh
   });
 }
 
+/** One card for breakdowns that answer the same question, one shown at a time. */
+function BreakdownGroup({ insights, names, platform }: { insights: PostInsights; names: InsightBreakdown["name"][]; platform?: string | null }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const found = names.flatMap((name) => insights.breakdowns.find((b) => b.name === name && b.of === "post") ?? []);
+  const shown = found.find((b) => b.name === picked) ?? found[0];
+  if (!shown) return null;
+  return (
+    <Section title={BREAKDOWN_TITLE[shown.name]}>
+      <Chips label="Show" value={shown.name} options={found.map(({ name }) => ({ value: name, label: BREAKDOWN_TAB[name] ?? BREAKDOWN_TITLE[name] }))} onChange={setPicked} />
+      <BreakdownBars breakdown={shown} platform={platform} />
+    </Section>
+  );
+}
+
 function ViewsOverTime({ insights, plural }: { insights: PostInsights; plural: string }) {
   const points = insights.views_over_time;
   const typical = points.some((p) => p.typical != null);
@@ -108,7 +142,6 @@ function ViewsOverTime({ insights, plural }: { insights: PostInsights; plural: s
   return (
     <Section
       title="Views over time"
-      wide
       note={
         typical
           ? `Total views since posting, against the middle of your last ${insights.typical_posts} ${plural}.`
@@ -119,7 +152,7 @@ function ViewsOverTime({ insights, plural }: { insights: PostInsights; plural: s
         label="Views over time"
         xName="Time after posting"
         beforeLabel={null}
-        height={220}
+        height={260}
         format={(n) => formatCount(Math.round(n))}
         points={points.map((p) => ({
           key: p.age,
@@ -263,7 +296,7 @@ function People({ insights, platform }: { insights: PostInsights; platform?: str
             : undefined
       }
     >
-      <div className="space-y-2">
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
         <Chips label="People" value={group.of} options={groups.map((g) => ({ value: g.of, label: g.label }))} onChange={setOf} />
         <Chips label="Split by" value={shown} options={names.map((n) => ({ value: n, label: BREAKDOWN_TITLE[n] }))} onChange={setName} />
       </div>
@@ -279,32 +312,44 @@ const COUNTS: { key: "likes" | "comments" | "shares" | "saves"; label: string; I
   { key: "saves", label: "Saves", Icon: Bookmark },
 ];
 
+/** The post the figures are about, with the tabs that split them. */
 function PostStrip({ post, insights, timeZone, now }: { post: PostDetail; insights: PostInsights; timeZone: string; now: Date }) {
   const { metrics, captured_at: read } = insights.performance;
   return (
     <Card className="flex flex-wrap items-center gap-4">
-      <PostThumb post={post} className="size-14 shrink-0 rounded-lg" />
-      <div className="min-w-0 flex-1 basis-48">
+      <PostThumb post={post} className="size-16 shrink-0 rounded-lg" />
+      <div className="min-w-0 flex-1 basis-48 space-y-1">
         <p className="truncate text-sm font-medium">{post.caption || mediaTypeLabel(post.media_type, post.permalink)}</p>
         <p className="text-xs text-fg-secondary">
           Posted {formatDayTime(post.posted_at, timeZone, now)}
-          {read ? ` · Read ${formatDayTime(read, timeZone, now)}` : null}
+          {read ? ` · Updated ${formatDayTime(read, timeZone, now)}` : null}
         </p>
+        <ul aria-label="Interactions" className="flex flex-wrap gap-x-4 gap-y-1">
+          {COUNTS.filter(({ key }) => metrics[key] != null).map(({ key, label, Icon }) => (
+            <li key={key} className="flex items-center gap-1 text-xs font-semibold tabular-nums">
+              <Icon className="size-3.5 text-fg-secondary" aria-hidden />
+              <span className="sr-only">{label}: </span>
+              {formatCount(metrics[key] as number)}
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul aria-label="Interactions" className="flex flex-wrap gap-x-6 gap-y-2">
-        {COUNTS.filter(({ key }) => metrics[key] != null).map(({ key, label, Icon }) => (
-          <li key={key} className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-            <Icon className="size-4 text-fg-secondary" aria-hidden />
-            <span className="sr-only">{label}: </span>
-            {formatCount(metrics[key] as number)}
-          </li>
-        ))}
-      </ul>
+      <TabsList aria-label="Insights" className="w-full lg:w-auto">
+        <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsTrigger value="engagement">Engagement</TabsTrigger>
+        <TabsTrigger value="audience">Audience</TabsTrigger>
+      </TabsList>
     </Card>
   );
 }
 
-const GRID = "grid gap-4 lg:grid-cols-2 lg:items-start";
+const PANEL = "flex flex-col gap-4";
+// Cards in a row share one height. What a platform doesn't give is left out, so a card left on its
+// own takes the whole row and a row with none is not there.
+const PAIRS = "grid gap-4 empty:hidden lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2";
+const THIRDS = "grid gap-4 empty:hidden xl:grid-cols-3 xl:[&>*:only-child]:col-span-3";
+const WIDE_FIRST = `${THIRDS} xl:[&>*:first-child:not(:only-child)]:col-span-2`;
+const WIDE_LAST = `${THIRDS} xl:[&>*:last-child:not(:only-child)]:col-span-2`;
 
 /**
  * C-234: everything the platform says about one post, laid out like its own insights page:
@@ -355,11 +400,11 @@ export function PostInsightsTab({
     ...tile("Views", metrics.views),
     ...tile("Viewers", metrics.reach),
     ...tile("Average watch time", seconds, formatDuration),
+    ...tile("Engagement rate", metrics.engagement_rate, formatPercent),
     ...tile("Average percent viewed", extra?.avg_view_percent, formatPercent),
     ...tile("Watch time", totals.watch_minutes ?? extra?.watch_minutes, formatWatchTime),
     ...tile(youtube ? "Subscribers gained" : "Follows", follows),
     ...tile("Engaged views", totals.engaged_views, formatCount, "Watched past the start"),
-    ...tile("Engagement rate", metrics.engagement_rate, formatPercent),
     ...tile("Views on Facebook", totals.facebook_views),
     ...tile("Plays", totals.first_plays, formatCount, "Without replays"),
     ...tile("Replays", totals.replays),
@@ -368,11 +413,13 @@ export function PostInsightsTab({
   ];
   const interactions = [
     ...tile("Likes", metrics.likes),
-    ...tile("Dislikes", totals.dislikes),
     ...tile("Comments", metrics.comments),
     ...tile("Shares", metrics.shares),
     ...tile("Saves", metrics.saves),
+    ...tile("Dislikes", totals.dislikes),
     ...tile("Added to playlists", totals.playlist_adds),
+    ...tile(youtube ? "Subscribers gained" : "Follows", follows),
+    ...tile("Subscribers lost", totals.unfollows),
     ...tile("Replies", extra?.replies),
     ...tile("Clicks", extra?.clicks),
     ...tile("Taps forward", extra?.taps_forward),
@@ -380,15 +427,11 @@ export function PostInsightsTab({
     ...tile("Swipes forward", extra?.swipes_forward),
     ...tile("Exits", extra?.exits),
   ];
-  const after = [
-    ...tile(youtube ? "Subscribers gained" : "Follows", follows),
-    ...tile("Subscribers lost", totals.unfollows),
-  ];
   const followers = insights.breakdowns.find((b) => b.name === "followers");
   const hasPeople = Boolean(followers) || insights.breakdowns.some((b) => PEOPLE_BREAKDOWNS.includes(b.name));
 
   return (
-    <div className="space-y-4" data-testid="post-insights-tab">
+    <Tabs defaultValue="overview" className="gap-4" data-testid="post-insights-tab">
       <PostStrip post={post} insights={insights} timeZone={timeZone} now={now} />
       {note ? (
         <Alert
@@ -407,26 +450,26 @@ export function PostInsightsTab({
           <AlertDescription>{note}</AlertDescription>
         </Alert>
       ) : null}
-      <Tabs defaultValue="overview" className="gap-4">
-        <TabsList aria-label="Insights" className="w-full md:w-auto md:self-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="engagement">Engagement</TabsTrigger>
-          <TabsTrigger value="audience">Audience</TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview" className={GRID}>
-          <Section title="Summary" wide>
-            {summary.length ? <Tiles tiles={summary} /> : <p className="text-sm text-fg-secondary">No figures yet. Amplychat reads the first ones 1 h after posting.</p>}
-          </Section>
+      <TabsContent value="overview" className={PANEL}>
+        <Section title="Summary">
+          {summary.length ? <Tiles tiles={summary} /> : <p className="text-sm text-fg-secondary">No figures yet. Amplychat reads the first ones 1 h after posting.</p>}
+        </Section>
+        <div className={WIDE_FIRST}>
           <ViewsOverTime insights={insights} plural={plural} />
           <Rates insights={insights} plural={plural} />
+        </div>
+        <div className={PAIRS}>
           <Retention insights={insights} seconds={seconds} platform={platform} />
           <ByDay insights={insights} title="Views each day" note="YouTube counts days in Pacific time and is about two days behind." keys={[{ key: "views", label: "Views" }]} />
-          <BreakdownSections insights={insights} names={VIEW_BREAKDOWNS} platform={platform} />
-        </TabsContent>
-        <TabsContent value="engagement" className={GRID}>
-          <Section title="Interactions" wide>
-            {interactions.length ? <Tiles tiles={interactions} /> : <p className="text-sm text-fg-secondary">No interactions yet.</p>}
-          </Section>
+          <BreakdownGroup insights={insights} names={SOURCE_BREAKDOWNS} platform={platform} />
+          <BreakdownGroup insights={insights} names={VIEWING_BREAKDOWNS} platform={platform} />
+        </div>
+      </TabsContent>
+      <TabsContent value="engagement" className={PANEL}>
+        <Section title="Interactions">
+          {interactions.length ? <Tiles tiles={interactions} /> : <p className="text-sm text-fg-secondary">No interactions yet.</p>}
+        </Section>
+        <div className={PAIRS}>
           <ByDay
             insights={insights}
             title="Interactions each day"
@@ -437,29 +480,26 @@ export function PostInsightsTab({
               { key: "shares", label: "Shares" },
             ]}
           />
-          {after.length ? (
-            <Section title="After watching">
-              <Tiles tiles={after} />
-            </Section>
-          ) : null}
           <BreakdownSections insights={insights} names={ENGAGEMENT_BREAKDOWNS} platform={platform} />
-        </TabsContent>
-        <TabsContent value="audience" className={GRID}>
+        </div>
+      </TabsContent>
+      <TabsContent value="audience" className={PANEL}>
+        <div className={WIDE_LAST}>
           {followers ? (
             <Section title={youtube ? "Subscribers and others" : BREAKDOWN_TITLE.followers} note="Shares of this post's views.">
               <BreakdownBars breakdown={followers} platform={platform} />
             </Section>
           ) : null}
           <People insights={insights} platform={platform} />
-          {hasPeople || note ? null : (
-            <Section title="Audience" wide>
-              <p className="max-w-[65ch] text-sm text-fg-secondary">
-                {platformName(platform)} hasn&apos;t given audience figures for this post. It needs enough viewers first, usually 100.
-              </p>
-            </Section>
-          )}
-        </TabsContent>
-      </Tabs>
-    </div>
+        </div>
+        {hasPeople || note ? null : (
+          <Section title="Audience">
+            <p className="max-w-[65ch] text-sm text-fg-secondary">
+              {platformName(platform)} hasn&apos;t given audience figures for this post. It needs enough viewers first, usually 100.
+            </p>
+          </Section>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }

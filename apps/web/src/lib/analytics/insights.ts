@@ -27,8 +27,21 @@ export const BREAKDOWN_TITLE: Record<BreakdownName, string> = {
   profile_actions: "What people did on your profile",
 };
 
-/** Overview and Engagement show these breakdowns, in this order; Audience shows the people. */
-export const VIEW_BREAKDOWNS: BreakdownName[] = ["sources", "search_terms", "external_sites", "playback", "devices", "systems", "ads", "distribution"];
+/** The short name on the control, for breakdowns that share a card. */
+export const BREAKDOWN_TAB: Partial<Record<BreakdownName, string>> = {
+  sources: "Sources",
+  search_terms: "Searches",
+  external_sites: "Sites and apps",
+  ads: "Ads",
+  distribution: "Shares",
+  playback: "Places",
+  devices: "Devices",
+  systems: "Systems",
+};
+
+/** Overview shows how people found the post and what they watched it on; Engagement what they did; Audience who they are. */
+export const SOURCE_BREAKDOWNS: BreakdownName[] = ["sources", "search_terms", "external_sites", "ads", "distribution"];
+export const VIEWING_BREAKDOWNS: BreakdownName[] = ["playback", "devices", "systems"];
 export const ENGAGEMENT_BREAKDOWNS: BreakdownName[] = ["reactions", "clicks", "shared_to", "profile_actions"];
 export const PEOPLE_BREAKDOWNS: BreakdownName[] = ["ages", "genders", "countries", "regions", "cities"];
 
@@ -118,10 +131,10 @@ export const RATE_LABEL: Record<RateComparison["rate"], string> = {
 export const RATE_HINT: Record<RateComparison["rate"], string> = {
   skip_rate: "Views that left in the first 3 seconds",
   avg_view_percent: "How much of the video people watch",
-  like_rate: "Likes for every 100 views",
-  comment_rate: "Comments for every 100 views",
-  share_rate: "Shares for every 100 views",
-  save_rate: "Saves for every 100 views",
+  like_rate: "Likes per 100 views",
+  comment_rate: "Comments per 100 views",
+  share_rate: "Shares per 100 views",
+  save_rate: "Saves per 100 views",
 };
 
 export type RateVerdict = { word: "Higher" | "Lower" | "Same"; good: boolean | null };
