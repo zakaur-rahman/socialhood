@@ -410,11 +410,11 @@ async def test_every_plan_makes_api_keys(shop: Shop) -> None:
 # ---------------------------------------------------------------- C-195 YouTube
 
 
-def test_one_youtube_channel_on_every_plan_counted_as_a_channel() -> None:
+def test_youtube_channels_per_plan_counted_as_a_channel() -> None:
     assert accounts_key("youtube") == "youtube_accounts"
     assert accounts_key("instagram") == "instagram_accounts"
     assert accounts_key("facebook") == "accounts_per_platform"
-    assert [accounts_limit(plan, "youtube") for plan in PLANS] == [1, 1, 1, 1]
+    assert [accounts_limit(plan, "youtube") for plan in PLANS] == [1, 1, 3, 3]
     assert "youtube" in CHANNEL_PLATFORMS
 
 

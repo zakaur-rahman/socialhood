@@ -14,7 +14,8 @@ nor storage sees the file.
 - **complete** (POST …/youtube-upload/complete): reads the video (videos.list, 1 unit) and checks
   it is the channel's and has the session's title, stores its id (``platform_media_id``), then
   schedules the post (the checklist, the monthly count) or, for "now", publishes it as Publish
-  now does.
+  now does. While another of the post's channels has no video yet the post stays a draft: the
+  last channel's upload schedules or publishes it (C-238).
 - **After an upload** every change to the post queues ``sync_youtube_video`` after the commit
   (``queue_sync``; never for a transaction that rolls back): the job compares what YouTube should
   hold (``desired``) with what it was last sent (``sent_metadata``) and calls videos.update (50
@@ -492,6 +493,20 @@ async def complete(
         or post.publish_at is None
         or (post.publish_at < env.now + MIN_SCHEDULE_LEAD)
     )
+    waiting = await session.scalar(
+        select(func.count())
+        .select_from(ScheduledPostTarget)
+        .where(
+            ScheduledPostTarget.scheduled_post_id == post.id,
+            ScheduledPostTarget.platform_media_id.is_(None),
+        )
+    )
+    if waiting:
+        if not now_mode:  # private without a time, so this channel doesn't go out alone
+            queue_sync(session, target)
+        post.updated_at = env.now
+        [partial] = await views.publish_updated(session, [post], deps=deps, now=env.now)
+        return partial, None
     out, handover = await posts.schedule_uploaded(session, post, env, now=now_mode)
     if not now_mode:
         queue_sync(session, target)  # a title or time changed while the file went up

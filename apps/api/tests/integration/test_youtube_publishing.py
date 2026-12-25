@@ -29,7 +29,7 @@ from socialhood.platforms.buckets import (
 )
 from socialhood.platforms.deps import deps_from
 from socialhood.platforms.errors import PlatformError
-from socialhood.platforms.youtube.fake import SESSION_PREFIX, FakeYouTube
+from socialhood.platforms.youtube.fake import CHANNEL, SESSION_PREFIX, FakeYouTube
 from socialhood.services.post_publishing import (
     publish,
     youtube_direct,
@@ -366,6 +366,33 @@ async def test_now_publishes_once_the_upload_is_done(tube: Tube) -> None:
     [job] = await jobs("publish_target")  # handed over as Publish now does
     target = await tube.target(post["id"])
     assert job["args"]["target_id"] == str(target["id"])
+
+
+@pytest.mark.parametrize("now", [False, True])
+async def test_the_last_channel_s_upload_schedules_the_post(tube: Tube, now: bool) -> None:
+    """C-238: with two channels the first upload leaves a draft; nothing goes out by halves."""
+    other = replace(CHANNEL, id="UCsecondChannel0000000002", title="Maple Cafe")
+    second = await make_channel(tube.engine, tube.shop.wid, channel_id=other.id)
+    at = None if now else later(hours=2)
+    post = await tube.draft(
+        targets=[{"social_account_id": c, "options": OPTIONS} for c in (tube.channel, second)],
+        **({} if at is None else {"publish_at": at}),
+    )
+    statuses = []
+    for account, channel in ((tube.channel, CHANNEL), (second, other)):
+        tube.fake.channel_list = [channel]  # the fake answers as this channel
+        opened = await tube.start(post["id"], target_id=str(account))
+        assert opened.status_code == 201, opened.text
+        video = tube.fake.finish_upload(opened.json()["upload_url"])
+        done = await tube.shop.call(
+            "POST",
+            f"/scheduled-posts/{post['id']}/youtube-upload/complete",
+            {"target_id": str(account), "video_id": video.id},
+        )
+        assert done.status_code == 200, done.text
+        statuses.append(done.json()["status"])
+        assert len(await jobs("publish_target")) == (2 if now and account == second else 0)
+    assert statuses == ["draft", "scheduled"]
 
 
 # ---------------------------------------------------------------- after the upload
