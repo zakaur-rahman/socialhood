@@ -10077,7 +10077,7 @@ features", then changed three rules. The audit report is kept outside the repo.
   - Feature switch `YOUTUBE_WORKSPACES`: empty is off everywhere, `*` on for all, otherwise a comma
     list of workspace slugs or ids. `WorkspaceOut` and `WorkspaceSummary` carry
     `features: ["youtube"]` where it is on; the YouTube connect routes answer 404 elsewhere.
-  - Plans (D1): one YouTube channel per workspace on every plan (`youtube_accounts` = 1); it counts
+  - Plans (D1; Business and Agency 3 since C-238): one YouTube channel per workspace on every plan (`youtube_accounts` = 1); it counts
     toward Free's 2 channels in total and the read-only rules (`CHANNEL_PLATFORMS`). A
     `youtube_accounts` usage meter shows where YouTube is on.
   - Disconnect revokes the grant with Google (best effort), after the normal disconnect.
@@ -10597,6 +10597,14 @@ WhatsApp contacts that have none (data only). A captured phone never qualified a
 email does), so lead stages don't change; "has a phone" filters now include WhatsApp contacts.
 Their profile picture stays empty: the Cloud API gives only the number and the profile name.
 
+## C-221: Instagram's login form without "Log in with Facebook" (2026-11-28)
+
+The owner's recording after C-219: Reconnect opened Instagram's login form (force_reauth worked),
+but "Log in with Facebook" on it went through `signupviafb` and landed on Instagram's profile list
+and then the feed, never back in Amplychat. The authorize URL now also sends
+`enable_fb_login=false` (Business Login docs: "If set to false, the Facebook Login option will be
+hidden"), so the username and password route, which returns to us, is the only one.
+
 ## C-223: production on AWS (Mumbai), deployed through ECR and Systems Manager (2026-11-29)
 
 The GCP free trial runs out around 7-8 Dec 2026 (₹3,484 left; GCP stops the VM unless the trial
@@ -10851,6 +10859,16 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
   show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
   thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.
 
+## C-238: Three YouTube channels on Business (owner, 2026-12-25)
+
+- **Decided:** `youtube_accounts` is 1 on Free and Creator and 3 on Business (replaces C-195 D1's
+  one channel everywhere). Agency is 3 too, so that it isn't below Business.
+- **Fixed with it:** a YouTube-only post to several channels could never be scheduled, because the
+  first channel's upload asked for the whole post to be ready. It now stays a draft (and private on
+  YouTube) until the last channel has its video. Try again sends only what is missing.
+- **Kept:** disconnecting a channel still revokes its grant with Google, as the privacy policy says.
+- **Watch:** all channels share the project's 10,000 units and 100 uploads a day.
+
 ## C-234: The Insights tab on a post (owner, 2026-12-24)
 
 - **Why:** the owner sent Instagram's own insights pages and asked for the same, with everything
@@ -10878,6 +10896,18 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
   impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
 - **Unverified until real accounts are read:** see docs/verification.md row 54.
+
+## C-237: The Help box (owner, 2026-12-24)
+
+- **Why:** Help in the sidebar was a `mailto:` link, which does nothing for someone without an
+  email app, and a message didn't say who or where it came from.
+- **Decided:** Help opens a box: a question, a problem or an idea, and one text field.
+  `POST /v1/w/{wid}/help-messages` emails it to support@amplychat.com with Reply-To set to the
+  member, plus the workspace, plan and page (the box says so). Any member, 10 an hour per
+  workspace.
+- **Sent while the member waits,** not queued: a failure is said at once and the text stays in the
+  box. Nothing is stored or logged, so there is no table and nothing to delete later.
+- **Not built:** ratings, surveys, a public ideas board, attachments, or a page to read messages in.
 
 ## C-232: pages for the searches we had no page for (2026-12-24)
 
@@ -10922,3 +10952,19 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   were unevenly spaced and collided on a phone. The last two are in the shared line chart.
 - **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
   weeks into one query each is the next step if it is slow with real data.
+
+## C-236: The Insights tab's layout (owner, 2026-12-24)
+
+- **Why:** the owner found the cards badly placed. Cards in a row had different heights, a card or
+  a figure was left alone beside an empty space, seven figures looked equally important, and up to
+  six near-identical bar cards followed each other.
+- **Decided:**
+  - **Rows are filled.** Cards side by side share one height, and a card left on its own takes the
+    whole row, because each platform gives a different set of parts (C-234).
+  - **Four figures lead;** the rest follow, smaller, in the same columns.
+  - **Breakdowns that answer one question share a card:** where views came from (sources, searches,
+    sites, ads, shares) and where it was watched (places, devices, systems), one shown at a time.
+  - **Rates sit beside views over time,** since they explain it.
+  - **The post card holds Overview, Engagement and Audience,** so there is one bar fewer on top.
+  - Follows and unfollows moved from their own card into Interactions.
+- Nothing the platforms give was removed.

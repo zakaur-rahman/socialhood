@@ -60,6 +60,23 @@ describe("a post's Insights tab (C-234)", () => {
     expect(region("Where views came from")).toHaveTextContent("YouTube search");
   });
 
+  it("keeps the breakdowns that answer one question in one card, one at a time", async () => {
+    const user = userEvent.setup();
+    setup(insights({ breakdowns: [
+      { name: "sources", of: "post", unit: "count", rows: [{ key: "SHORTS", value: 2000 }] },
+      { name: "search_terms", of: "post", unit: "count", rows: [{ key: "linen dress", value: 120 }] },
+      { name: "devices", of: "post", unit: "percent", rows: [{ key: "MOBILE", value: 88 }] },
+    ] }));
+    await screen.findByTestId("post-insights-tab");
+    expect(screen.queryByRole("region", { name: "YouTube searches that led here" })).toBeNull();
+    await user.click(screen.getByRole("radio", { name: "Searches" }));
+    expect(region("YouTube searches that led here")).toHaveTextContent("linen dress");
+    expect(screen.queryByRole("region", { name: "Where views came from" })).toBeNull();
+    // The only one of its kind needs no control.
+    expect(region("Devices")).toHaveTextContent("Mobile");
+    expect(screen.queryByRole("radio", { name: "Devices" })).toBeNull();
+  });
+
   it("a higher skip rate reads as bad and a higher like rate as good", async () => {
     setup(insights());
     await screen.findByTestId("post-insights-tab");

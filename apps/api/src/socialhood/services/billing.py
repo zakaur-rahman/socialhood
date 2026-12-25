@@ -255,7 +255,7 @@ async def billing_state(
             )
         )
     if youtube_enabled(settings, workspace.id, workspace.slug):
-        # C-195: one channel on every plan, its own limit even where the "channels" tile shows.
+        # C-195: its own limit even where the "channels" tile shows.
         meters.append(
             UsageMeter(
                 metric="youtube_accounts",

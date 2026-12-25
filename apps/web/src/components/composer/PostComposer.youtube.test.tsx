@@ -183,6 +183,48 @@ describe("PostComposer with YouTube (C-195)", () => {
     expect(await screen.findByTestId("youtube-banner")).toHaveTextContent("Scheduled on YouTube");
   });
 
+  it("sends the video to each channel, and Try again only to the one still without it (C-238)", async () => {
+    const user = userEvent.setup();
+    const uploader = vi.fn<Uploader>(async ({ uploadUrl }) => `vid-${uploadUrl.at(-1)}`);
+    const withVideo = (id: string, video: string | null) =>
+      target({
+        social_account_id: id,
+        options: answered,
+        youtube: { route: "direct", state: video ? "scheduled" : "waiting", video_id: video, upload_expires_at: null, url: null },
+      } as never);
+    let refuseSecond = true;
+    const { calls, state } = renderComposer({
+      initial: youtubeDraft(answered, { targets: [withVideo("y1", null), withVideo("y2", null)] }),
+      accounts: [channel, account({ ...channel, id: "y2", username: "maplecafe", display_name: "Maple Cafe" })],
+      uploader,
+      handlers: {
+        // Saving keeps the videos the channels already have.
+        "PUT /v1/w/:wid/scheduled-posts/:id": () => json(state.current),
+        "POST /v1/w/:wid/scheduled-posts/:id/youtube-upload": (call) => {
+          const id = (call.body as { target_id: string }).target_id;
+          if (id === "y2" && refuseSecond) {
+            refuseSecond = false;
+            return problem(503, "platform_unavailable", "YouTube didn't answer. Try again.");
+          }
+          return json({ target_id: id, upload_url: `https://www.googleapis.com/upload/${id}`, chunk_bytes: 8388608, expires_at: inTwoDays() });
+        },
+        "POST /v1/w/:wid/scheduled-posts/:id/youtube-upload/complete": (call) => {
+          const { target_id, video_id } = call.body as { target_id: string; video_id: string };
+          const targets = state.current.targets.map((item) => (item.social_account_id === target_id ? withVideo(target_id, video_id) : item));
+          state.current = { ...state.current, targets, status: target_id === "y2" ? "scheduled" : "draft" };
+          return json(state.current);
+        },
+      },
+    });
+    await user.upload(await screen.findByLabelText("Choose a video for YouTube"), new File(["0123456789"], "dawn.mp4", { type: "video/mp4" }));
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("Scheduled on YouTube")));
+    const completed = calls.filter((call) => call.path.endsWith("/youtube-upload/complete")).map((call) => (call.body as { target_id: string }).target_id);
+    expect(completed).toEqual(["y1", "y2"]);
+  });
+
   it("shows YouTube's daily limit in the YouTube box", async () => {
     const user = userEvent.setup();
     const uploader = vi.fn<Uploader>(async () => "never");

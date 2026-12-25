@@ -2595,6 +2595,28 @@ export interface paths {
         patch: operations["update_hashtag_group"];
         trace?: never;
     };
+    "/v1/w/{wid}/help-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Help Message
+         * @description Email a question, a problem or an idea to Amplychat's support, with the member's address
+         *     to reply to, the workspace, its plan and the page. 503 when it couldn't be sent, so the
+         *     member can try again.
+         */
+        post: operations["send_help_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/integrations/google-sheets": {
         parameters: {
             query?: never;
@@ -4809,8 +4831,8 @@ export interface paths {
         /**
          * Connect Youtube Channels
          * @description Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409
-         *     account_in_use when it is connected to another workspace, 402 over youtube_accounts (one per
-         *     workspace) or Free's channels in total (nothing is added, the nonce stays valid), 404 when it
+         *     account_in_use when it is connected to another workspace, 402 over youtube_accounts or
+         *     Free's channels in total (nothing is added, the nonce stays valid), 404 when it
          *     expired.
          */
         post: operations["connect_youtube_channels"];
@@ -9834,6 +9856,21 @@ export interface components {
             count: number;
             /** Exclude */
             exclude?: string[];
+        };
+        /** HelpMessage */
+        HelpMessage: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "question" | "problem" | "idea";
+            /** Message */
+            message: string;
+            /**
+             * Page
+             * @default
+             */
+            page: string;
         };
         /** IceBreaker */
         IceBreaker: {
@@ -21969,6 +22006,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HashtagGroup"];
                 };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_help_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation error */
             422: {

@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Route } from "next";
 
@@ -35,6 +35,7 @@ import { useCurrentWorkspace } from "@/lib/workspace";
 
 import { AppSidebar } from "./AppSidebar";
 import { BannerSlot, billingBanners, type Banner } from "./BannerSlot";
+import { HelpDialog } from "./HelpDialog";
 import { MobileNav } from "./MobileNav";
 import { ShellFrame, useSidebarState } from "./ShellFrame";
 import { NotificationsButton } from "./NotificationsButton";
@@ -81,6 +82,8 @@ export function AppShell({ children, banners = [] }: { children: ReactNode; bann
     updateWorkspace.mutate({ checklist_dismissed: false }, { onError: (error) => toastError(error) });
   };
 
+  const [helpOpen, setHelpOpen] = useState(false);
+
   const shared = {
     workspace,
     workspaces: workspaces.data,
@@ -91,6 +94,7 @@ export function AppShell({ children, banners = [] }: { children: ReactNode; bann
     commentsCount: commentCounts.data?.needs_reply ?? 0,
     knowledgeCount: counts.data?.knowledge_waiting ?? 0,
     reconnecting,
+    onHelp: () => setHelpOpen(true),
     // UI-058: the setup checklist comes back from the workspace menu (those who can change the workspace).
     onShowChecklist: workspace.role === "agent" ? undefined : showChecklist,
   };
@@ -120,6 +124,8 @@ export function AppShell({ children, banners = [] }: { children: ReactNode; bann
           <AskRoot />
           {/* F-15: any 402 opens the upgrade dialog (lib/api/provider.tsx). */}
           <UpgradeDialog />
+          {/* C-237: Help in the sidebar and the mobile drawer. */}
+          <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
           {/* TR-FE-09: the push service worker (production builds) and this device's subscription. */}
           <ServiceWorkerRegistrar />
           {/* Signing out removes this browser's push first, so a shared device stops getting alerts. */}

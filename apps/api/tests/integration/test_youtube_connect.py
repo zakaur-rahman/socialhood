@@ -1,9 +1,10 @@
 """C-195: connecting a YouTube channel - the feature switch, Google's consent with one scope, the
-parked code (X-1), the channel list, the connect, one channel per workspace on every plan, Free's
+parked code (X-1), the channel list, the connect, the channels each plan includes, Free's
 channels in total, revoking on disconnect, sandbox channels and the workspace's ``features``."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -293,7 +294,7 @@ async def test_a_channel_that_was_not_listed_is_refused(
 # ---------------------------------------------------------------- plans
 
 
-async def test_one_channel_per_workspace_even_on_business(
+async def test_creator_connects_one_channel_and_business_three(
     client: httpx.AsyncClient,
     clerk: Clerk,
     fake_youtube: FakeYouTube,
@@ -301,8 +302,9 @@ async def test_one_channel_per_workspace_even_on_business(
     queue: None,
 ) -> None:
     clerk_id, ws = await owner(client, clerk)
-    await set_plan(engine, ws["id"], "max")
-    fake_youtube.channel_list = [CHANNEL, OTHER]
+    await set_plan(engine, ws["id"], "pro")
+    more = [replace(OTHER, id=f"UCmoreChannel00000000000{n}", title=f"More {n}") for n in (3, 4)]
+    fake_youtube.channel_list = [CHANNEL, OTHER, *more]
     first = await nonce_for(client, clerk, clerk_id, ws["id"])
     second = await nonce_for(client, clerk, clerk_id, ws["id"])
     for nonce in (first, second):
@@ -331,6 +333,16 @@ async def test_one_channel_per_workspace_even_on_business(
     ).json()
     meters = {m["metric"]: m for m in billing["usage"]}
     assert (meters["youtube_accounts"]["used"], meters["youtube_accounts"]["limit"]) == (1, 1)
+
+    # C-238: Business takes three, and refuses a fourth.
+    await set_plan(engine, ws["id"], "max")
+    for extra, status in ((OTHER, 201), (more[0], 201), (more[1], 402)):
+        nonce = await nonce_for(client, clerk, clerk_id, ws["id"])
+        await list_channels(client, clerk, clerk_id, ws["id"], nonce)
+        added = await connect_channels(client, clerk, clerk_id, ws["id"], nonce, [extra.id])
+        assert added.status_code == status, added.text
+    assert added.json()["detail"] == "Your plan includes 3 YouTube accounts."
+    assert len(await rows(engine)) == 3
 
 
 async def test_youtube_counts_toward_frees_channels_in_total(

@@ -13112,6 +13112,38 @@
         "title": "HashtagSuggestionRequest",
         "type": "object"
       },
+      "HelpMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "question",
+              "problem",
+              "idea"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "page": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "HelpMessage",
+        "type": "object"
+      },
       "IceBreaker": {
         "properties": {
           "answer_with_ai": {
@@ -40833,6 +40865,63 @@
         ]
       }
     },
+    "/v1/w/{wid}/help-messages": {
+      "post": {
+        "description": "Email a question, a problem or an idea to Amplychat's support, with the member's address\nto reply to, the workspace, its plan and the page. 503 when it couldn't be sent, so the\nmember can try again.",
+        "operationId": "send_help_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Send Help Message",
+        "tags": [
+          "help"
+        ]
+      }
+    },
     "/v1/w/{wid}/integrations/google-sheets": {
       "delete": {
         "description": "Revoke Google's access and remove the connection and the rows still waiting.",
@@ -49442,7 +49531,7 @@
     },
     "/v1/w/{wid}/social-accounts/youtube/connect-channels": {
       "post": {
-        "description": "Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409\naccount_in_use when it is connected to another workspace, 402 over youtube_accounts (one per\nworkspace) or Free's channels in total (nothing is added, the nonce stays valid), 404 when it\nexpired.",
+        "description": "Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409\naccount_in_use when it is connected to another workspace, 402 over youtube_accounts or\nFree's channels in total (nothing is added, the nonce stays valid), 404 when it\nexpired.",
         "operationId": "connect_youtube_channels",
         "parameters": [
           {

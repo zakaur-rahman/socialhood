@@ -46,6 +46,8 @@ KNOWLEDGE_INGEST = Depends(per_workspace("knowledge_ingest"))
 # 200 an hour and 1000 a day per workspace: signatures for direct uploads.
 UPLOAD_SIGNATURE = Depends(per_workspace("upload_signature"))
 UPLOAD_SIGNATURE_DAY = Depends(per_workspace("upload_signature_day"))
+# 10 an hour per workspace: messages from the Help box to our support inbox.
+HELP = Depends(per_workspace("help"))
 # 30 a minute per IP: public OAuth callbacks.
 OAUTH_CALLBACK = Depends(per_ip("oauth_callback"))
 # 60 a minute per IP: the other routes without sign-in (webhooks excepted).

@@ -31,6 +31,7 @@ from socialhood.api.v1 import (
     events,
     facebook,
     google_sheets,
+    help,
     ice_breakers,
     integrations,
     knowledge,
@@ -108,6 +109,7 @@ ROUTERS: tuple[APIRouter, ...] = (
     connect.router,  # C-165 phase C: the AI app consent page
     analytics.router,
     reports.router,
+    help.router,  # C-237
     publishing.router,
     captions.router,
     agent.router,

@@ -38,5 +38,6 @@ export * from "./activity";
 export * from "./contacts";
 export * from "./leads";
 export * from "./reports";
+export * from "./help";
 export * from "./team";
 export * from "./assignment";

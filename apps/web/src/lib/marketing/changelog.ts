@@ -1,6 +1,6 @@
 /**
  * "What's new" (/changelog, C-156): what has shipped, newest first, in words a customer reads.
- * Built from the merged pull requests on develop (#13 to #328) and their CONFLICTS entries; only
+ * Built from the merged pull requests on develop (#13 to #333) and their CONFLICTS entries; only
  * features a customer can use or see, no infrastructure, tests or design-system work. A feature
  * that waits on a review, a listing or a Meta permission says so in `status`.
  *
@@ -38,6 +38,28 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-25",
+    title: "Three YouTube channels on Business",
+    area: "publishing",
+    body: "The Business plan now includes three YouTube channels. One post can send its video to several of them, and Try again sends it only to the channels that don't have it yet.",
+    status: "Opens to everyone after Google's review",
+    prs: [333],
+  },
+  {
+    date: "2026-12-25",
+    title: "Ask us for help from the dashboard",
+    area: "app",
+    body: "Help in the sidebar opens a small box for a question, a problem or an idea. Your message goes straight to our support inbox, and we reply by email.",
+    prs: [332],
+  },
+  {
+    date: "2026-12-25",
+    title: "Clearer post insights",
+    area: "publishing",
+    body: "The Insights tab puts the four figures that matter most first, and groups where views came from and where people watched into one card each.",
+    prs: [331],
+  },
   {
     date: "2026-12-24",
     title: "Insights for every post",
