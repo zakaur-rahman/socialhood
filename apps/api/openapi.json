@@ -49531,7 +49531,7 @@
     },
     "/v1/w/{wid}/social-accounts/youtube/connect-channels": {
       "post": {
-        "description": "Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409\naccount_in_use when it is connected to another workspace, 402 over youtube_accounts (one per\nworkspace) or Free's channels in total (nothing is added, the nonce stays valid), 404 when it\nexpired.",
+        "description": "Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409\naccount_in_use when it is connected to another workspace, 402 over youtube_accounts or\nFree's channels in total (nothing is added, the nonce stays valid), 404 when it\nexpired.",
         "operationId": "connect_youtube_channels",
         "parameters": [
           {
