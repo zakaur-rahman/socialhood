@@ -4809,8 +4809,8 @@ export interface paths {
         /**
          * Connect Youtube Channels
          * @description Connect the picked channel. 422 channel_ids for a channel that wasn't listed, 409
-         *     account_in_use when it is connected to another workspace, 402 over youtube_accounts (one per
-         *     workspace) or Free's channels in total (nothing is added, the nonce stays valid), 404 when it
+         *     account_in_use when it is connected to another workspace, 402 over youtube_accounts or
+         *     Free's channels in total (nothing is added, the nonce stays valid), 404 when it
          *     expired.
          */
         post: operations["connect_youtube_channels"];

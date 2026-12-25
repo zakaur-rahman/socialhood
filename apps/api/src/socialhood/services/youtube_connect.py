@@ -12,7 +12,7 @@ elsewhere every step answers 404.
    the same list.
 4. ``connect_channels``: connect the picked channel. ``platform_account_id`` is the channel id and
    the refresh token is the stored credential (``token_expires_at`` NULL: the adapter mints an
-   access token per use). One channel per workspace on every plan (``youtube_accounts``), and it
+   access token per use). The plan limits the channels (``youtube_accounts``), and each one
    counts toward Free's channels in total. The nonce is spent only once the channel is connected.
 
 Disconnecting revokes the grant with Google, best effort (``revoke``).

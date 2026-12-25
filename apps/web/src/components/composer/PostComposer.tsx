@@ -376,9 +376,10 @@ function Composer({
   const youtubeOnly = route === "direct";
   const youtubeOptions: YouTubeOptionValues =
     draft.targets.find((target) => target.options)?.options ?? DEFAULT_YOUTUBE_OPTIONS;
-  const storedYouTube = server.targets.find((target) => target.youtube?.route === "direct" && target.youtube.video_id)?.youtube ?? null;
+  const hasVideo = (target: (typeof server.targets)[number]) => target.youtube?.route === "direct" && Boolean(target.youtube.video_id);
+  const anyOnYouTube = server.targets.some(hasVideo);
   // The video is already on YouTube: edits go through the normal save, no file is needed.
-  const youtubeUploaded = Boolean(storedYouTube);
+  const youtubeUploaded = anyOnYouTube && server.targets.every((target) => platformOf(target.social_account_id) !== "youtube" || hasVideo(target));
   const youtubeChannel = selectedAccounts.find((account) => account.platform === "youtube");
   const ytUpload = useYouTubeUpload(youtubeUploader);
   // Try again repeats what failed: Schedule, or Publish now.
@@ -684,7 +685,8 @@ function Composer({
     const stored = queryClient.getQueryData<ScheduledPost>(composerKeys.post(wid, postId)) ?? server;
     let post: ScheduledPost | null = null;
     try {
-      for (const target of stored.targets.filter((item) => platformOf(item.social_account_id) === "youtube")) {
+      // Try again after some channels got the video sends it only to the others.
+      for (const target of stored.targets.filter((item) => platformOf(item.social_account_id) === "youtube" && !hasVideo(item))) {
         // The API names a YouTube target by its channel (YouTubeUploadStart.target_id).
         const targetId = target.social_account_id;
         const session = await startYouTube.mutateAsync({
@@ -906,7 +908,7 @@ function Composer({
                 />
               </Section>
             ) : null}
-            {route === "media" && youtubeUploaded ? (
+            {route === "media" && anyOnYouTube ? (
               <Alert tone="warning" icon={<AlertCircle />} data-testid="youtube-add-to-tray">
                 {youtubeCopy.addToTray}
               </Alert>
@@ -1200,7 +1202,7 @@ function Composer({
           <AlertDialogHeader>
             <AlertDialogTitle>Unschedule this post?</AlertDialogTitle>
             <AlertDialogDescription>
-              It won&apos;t publish until you schedule it again.{youtubeUploaded ? ` ${youtubeCopy.removedFromChannel}` : ""}
+              It won&apos;t publish until you schedule it again.{anyOnYouTube ? ` ${youtubeCopy.removedFromChannel}` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1219,7 +1221,7 @@ function Composer({
                 ? youtubeOnly
                   ? youtubeCopy.stillOnYouTube
                   : "It stays on Instagram and in Comments; only the Schedule copy is removed."
-                : `It won't be published, and it can't be restored.${youtubeUploaded ? ` ${youtubeCopy.removedFromChannel}` : ""}`}
+                : `It won't be published, and it can't be restored.${anyOnYouTube ? ` ${youtubeCopy.removedFromChannel}` : ""}`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -43,9 +43,9 @@ ENTITLEMENTS: dict[str, dict[Plan, Any]] = {
     # Instagram has its own limit (C-187): it is where people most often run a second account.
     # C-211 (2026-11-27): Creator 3 and Business 6 (were 2 and 4).
     "instagram_accounts": {"free": 1, "pro": 3, "max": 6, "agency": 10},
-    # YouTube (C-195, D1): one channel per workspace on every plan. It counts toward Free's
+    # YouTube (C-195, C-238): Business 3 channels, one below it. It counts toward Free's
     # channels_total like the others.
-    "youtube_accounts": {"free": 1, "pro": 1, "max": 1, "agency": 1},
+    "youtube_accounts": {"free": 1, "pro": 1, "max": 3, "agency": 3},
     # Channels in total across Instagram, Facebook, WhatsApp, YouTube and the website chat: Free
     # has 2 of them; the paid plans have no total beyond the per-platform limit.
     "channels_total": {"free": 2, "pro": None, "max": None, "agency": None},

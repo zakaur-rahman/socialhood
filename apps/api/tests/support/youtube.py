@@ -114,13 +114,14 @@ async def make_channel(
     *,
     refresh: str = "test",
     scopes: list[str] | None = None,
+    channel_id: str = CHANNEL.id,
 ) -> uuid.UUID:
     """The fake's channel, connected with a refresh token the fake accepts (no connect flow)."""
     with workspace_scope(uuid.UUID(str(workspace_id))):
         async with AsyncSession(engine, expire_on_commit=False) as session:
             acct = SocialAccount(
                 platform="youtube",
-                platform_account_id=CHANNEL.id,
+                platform_account_id=channel_id,
                 username=CHANNEL.handle,
                 display_name=CHANNEL.title,
                 status="active",

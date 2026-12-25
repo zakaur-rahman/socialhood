@@ -10077,7 +10077,7 @@ features", then changed three rules. The audit report is kept outside the repo.
   - Feature switch `YOUTUBE_WORKSPACES`: empty is off everywhere, `*` on for all, otherwise a comma
     list of workspace slugs or ids. `WorkspaceOut` and `WorkspaceSummary` carry
     `features: ["youtube"]` where it is on; the YouTube connect routes answer 404 elsewhere.
-  - Plans (D1): one YouTube channel per workspace on every plan (`youtube_accounts` = 1); it counts
+  - Plans (D1; Business and Agency 3 since C-238): one YouTube channel per workspace on every plan (`youtube_accounts` = 1); it counts
     toward Free's 2 channels in total and the read-only rules (`CHANNEL_PLATFORMS`). A
     `youtube_accounts` usage meter shows where YouTube is on.
   - Disconnect revokes the grant with Google (best effort), after the normal disconnect.
@@ -10850,6 +10850,16 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Left as they are:** at 1 h and 6 h only likes and comments are recorded, so the other figures
   show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
   thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.
+
+## C-238: Three YouTube channels on Business (owner, 2026-12-25)
+
+- **Decided:** `youtube_accounts` is 1 on Free and Creator and 3 on Business (replaces C-195 D1's
+  one channel everywhere). Agency is 3 too, so that it isn't below Business.
+- **Fixed with it:** a YouTube-only post to several channels could never be scheduled, because the
+  first channel's upload asked for the whole post to be ready. It now stays a draft (and private on
+  YouTube) until the last channel has its video. Try again sends only what is missing.
+- **Kept:** disconnecting a channel still revokes its grant with Google, as the privacy policy says.
+- **Watch:** all channels share the project's 10,000 units and 100 uploads a day.
 
 ## C-234: The Insights tab on a post (owner, 2026-12-24)
 
