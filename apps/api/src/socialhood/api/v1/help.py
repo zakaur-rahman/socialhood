@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from socialhood.api import ratelimit
-from socialhood.auth.deps import AnyMember, Session
+from socialhood.auth.deps import CanSelf, Session
 from socialhood.schemas.help import HelpMessage
 from socialhood.services import help as help_service
 
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/v1/w/{wid}", tags=["help"])
     dependencies=[ratelimit.HELP],
 )
 async def send_help_message(
-    request: Request, body: HelpMessage, ctx: AnyMember, session: Session
+    request: Request, body: HelpMessage, ctx: CanSelf, session: Session
 ) -> None:
     """Email a question, a problem or an idea to Amplychat's support, with the member's address
     to reply to, the workspace, its plan and the page. 503 when it couldn't be sent, so the

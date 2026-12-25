@@ -24,7 +24,8 @@ from socialhood.models.identity import Role
 
 class Permission(StrEnum):
     # Agent tier
-    SELF = "self.preferences"  # the caller's own notification settings and read marks
+    # the caller's own notification settings and read marks, and the Help box (C-237)
+    SELF = "self.preferences"
     REPLY = "inbox.reply"  # send and schedule messages, reply to comments, AI help in a thread
     TAG = "contacts.tag"  # tag contacts, edit a contact, set a lead stage
     ASSIGN = "conversations.assign"  # change a conversation's status and assignment
