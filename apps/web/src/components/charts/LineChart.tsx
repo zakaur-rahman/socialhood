@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { ChartLegend } from "./ChartLegend";
 import { ChartTable } from "./ChartTable";
 import { ChartTooltip } from "./ChartTooltip";
-import { seriesStyle } from "./palette";
+import { MAX_SERIES, seriesStyle } from "./palette";
 import { nearestIndex, niceScale, runsOf, xPercent, yPercent } from "./scale";
 
 export type LineSeries = {
@@ -17,6 +17,8 @@ export type LineSeries = {
   color: number;
   /** One value per x; null is a gap (nothing is drawn through it or put in its place). */
   values: (number | null | undefined)[];
+  /** Something to compare with ("Your typical Reel"), not an entity: dashed, neutral, and joined across its gaps. */
+  reference?: boolean;
 };
 
 export type LinePoint = {
@@ -42,8 +44,10 @@ type Props = {
   height?: number;
   /** Less chrome for a tile: the first and last x label only, no legend. */
   compact?: boolean;
-  /** The words for a tooltip note on the point before ("Week before"). */
-  beforeLabel?: string;
+  /** The words for a tooltip note on the point before ("Week before"); null leaves the note out. */
+  beforeLabel?: string | null;
+  /** What an x is, as the table's first heading. */
+  xName?: string;
   /** Show the legend (default: two or more series, and not compact). */
   legend?: boolean;
   className?: string;
@@ -58,14 +62,14 @@ type Props = {
  * screen-reader table and the plot has a text label. Marks are placed in percentages, so it fills
  * any width.
  */
-export function LineChart({ label, points, series, format, tickFormat, fixedTop, height = 160, compact = false, beforeLabel = "Before", legend, className }: Props) {
+export function LineChart({ label, points, series, format, tickFormat, fixedTop, height = 160, compact = false, beforeLabel = "Before", xName = "Week", legend, className }: Props) {
   const id = useId();
   const [active, setActive] = useState<number | null>(null);
   const count = points.length;
   if (count === 0 || series.length === 0) return null;
 
   const known = series.flatMap((s) => s.values).filter((v): v is number => v !== null && v !== undefined);
-  const scale = niceScale(Math.max(0, ...known), fixedTop, compact ? 2 : 4);
+  const scale = niceScale(Math.max(0, ...known), fixedTop, compact ? 2 : 4, known.every(Number.isInteger));
   const showLegend = legend ?? (!compact && series.length > 1);
   const ticks = compact ? [scale.ticks[0], scale.ticks[scale.ticks.length - 1]] : scale.ticks;
   const axis = tickFormat ?? format;
@@ -82,9 +86,9 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
     return {
       key: s.key,
       label: s.label,
-      color: s.color,
+      color: colorOf(s),
       value: value === null || value === undefined ? "No data" : format(value),
-      note: before === null || before === undefined ? undefined : `${beforeLabel}: ${format(before)}`,
+      note: beforeLabel === null || before === null || before === undefined ? undefined : `${beforeLabel}: ${format(before)}`,
     };
   });
   const activeX = active === null ? 0 : xPercent(active, count);
@@ -136,7 +140,7 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
             ))}
             <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
               {series.map((s) =>
-                runsOf(s.values, scale.top).map((run, index) =>
+                (s.reference ? [runsOf(s.values, scale.top).flat()] : runsOf(s.values, scale.top)).map((run, index) =>
                   run.length > 1 ? (
                     <polyline
                       key={`${s.key}-${index}`}
@@ -148,7 +152,8 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
                       vectorEffect="non-scaling-stroke"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className={seriesStyle(s.color).line}
+                      strokeDasharray={s.reference ? "4 5" : undefined}
+                      className={seriesStyle(colorOf(s)).line}
                     />
                   ) : null,
                 ),
@@ -157,7 +162,7 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
             {active !== null ? (
               <div aria-hidden data-testid="chart-crosshair" className="absolute inset-y-0 w-px bg-line-strong" style={{ left: `${activeX}%` }} />
             ) : null}
-            {series.map((s) => (
+            {series.filter((s) => !s.reference || active !== null).map((s) => (
               <Dots key={s.key} series={s} count={count} top={scale.top} active={active} />
             ))}
             {active !== null ? (
@@ -186,11 +191,11 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
           </div>
         </div>
       </div>
-      {showLegend ? <ChartLegend items={series.map((s) => ({ key: s.key, label: s.label, color: s.color }))} /> : null}
+      {showLegend ? <ChartLegend items={series.map((s) => ({ key: s.key, label: s.label, color: colorOf(s) }))} /> : null}
       <div id={`${id}-table`}>
         <ChartTable
           caption={label}
-          columns={["Week", ...series.map((s) => s.label)]}
+          columns={[xName, ...series.map((s) => s.label)]}
           rows={points.map((point, index) => ({
             key: point.key,
             cells: [point.title ?? point.label, ...series.map((s) => (s.values[index] === null || s.values[index] === undefined ? "No data" : format(s.values[index] as number)))],
@@ -199,6 +204,11 @@ export function LineChart({ label, points, series, format, tickFormat, fixedTop,
       </div>
     </figure>
   );
+}
+
+/** A reference line takes the neutral, never a hue. */
+function colorOf(series: LineSeries): number {
+  return series.reference ? MAX_SERIES : series.color;
 }
 
 /**
@@ -211,6 +221,7 @@ function Dots({ series, count, top, active }: { series: LineSeries; count: numbe
   const known = series.values.filter((v) => v !== null && v !== undefined).length;
   series.values.forEach((value, index) => {
     if (value === null || value === undefined) return;
+    if (series.reference && index !== active) return;
     const alone = (index === 0 || series.values[index - 1] == null) && (index === count - 1 || series.values[index + 1] == null);
     const lastKnown = index === lastIndex(series.values);
     const firstKnown = index === series.values.findIndex((v) => v !== null && v !== undefined);
@@ -223,7 +234,7 @@ function Dots({ series, count, top, active }: { series: LineSeries; count: numbe
           key={index}
           aria-hidden
           data-testid={index === active ? "series-active" : index === lastIndex(series.values) ? "series-last" : "series-dot"}
-          className={cn("absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-panel", seriesStyle(series.color).bg)}
+          className={cn("absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-panel", seriesStyle(colorOf(series)).bg)}
           style={{ left: `${xPercent(index, count)}%`, top: `${yPercent(series.values[index] as number, top)}%` }}
         />
       ))}
@@ -236,9 +247,14 @@ function lastIndex(values: (number | null | undefined)[]): number {
   return -1;
 }
 
-/** Which x labels to print: the ends and a few between, never so many they collide. */
+/**
+ * Which x labels to print: the last and a few before it, never so many they collide. With few
+ * points they are evenly spaced back from the last; with many, rounding hides any unevenness and
+ * both ends are kept.
+ */
 export function labelIndexes(count: number, most = 5): number[] {
   if (count <= most) return Array.from({ length: count }, (_, i) => i);
   const step = (count - 1) / (most - 1);
+  if (step < 4) return Array.from({ length: count }, (_, i) => i).filter((i) => (count - 1 - i) % Math.ceil(step) === 0);
   return Array.from(new Set(Array.from({ length: most }, (_, i) => Math.round(i * step))));
 }

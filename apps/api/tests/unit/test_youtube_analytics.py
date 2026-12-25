@@ -8,14 +8,18 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
+import httpx
+
 from socialhood.models.connections import SocialAccount
 from socialhood.platforms.deps import PlatformDeps
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.adapter import YouTubeAdapter
 from socialhood.platforms.youtube.analytics import (
     DayReport,
+    HttpYouTubeAnalytics,
     VideoReport,
     day_report,
+    pacific_day,
     video_report,
 )
 from socialhood.platforms.youtube.fake import CHANNEL, REFRESH_PREFIX, FakeYouTube
@@ -26,7 +30,7 @@ from socialhood.security.crypto import TokenCipher, new_key
 KEY = new_key()
 
 
-def body(names: list[str], *rows: list[float]) -> dict[str, Any]:
+def body(names: list[str], *rows: list[Any]) -> dict[str, Any]:
     return {"columnHeaders": [{"name": n} for n in names], "rows": list(rows)}
 
 
@@ -138,3 +142,68 @@ async def test_the_account_day_adds_watch_time_and_subscriber_change() -> None:
     assert full.metrics() == {"views": 10, "watch_minutes": 7, "follows": 2, "unfollows": 1}
     assert basic.followers_count == 1200
     assert basic.metrics() == {}
+
+
+# ---------------------------------------------------------------- a post's Insights (C-234)
+
+
+def google(request: httpx.Request) -> httpx.Response:
+    asked = request.url.params
+    dimension = asked.get("dimensions", "")
+    answers = {
+        "": body(["engagedViews", "averageViewDuration", "dislikes"], [90, 31.4, 0]),
+        "day": body(["day", "views", "likes"], ["2026-09-01", 40, 3], ["2026-09-02", 60, 2]),
+        "elapsedVideoTimeRatio": body(
+            ["elapsedVideoTimeRatio", "audienceWatchRatio", "relativeRetentionPerformance"],
+            [0.02, 0.9, 0.5],
+            [0.01, 1.2, 0.7],
+        ),
+        "ageGroup": body(["ageGroup", "viewerPercentage"], ["age18-24", 70.5], ["age65-", 29.5]),
+        "subscribedStatus": body(
+            ["subscribedStatus", "views"], ["SUBSCRIBED", 20], ["UNSUBSCRIBED", 80]
+        ),
+    }
+    if dimension == "insightTrafficSourceDetail" and asked["filters"].endswith("YT_SEARCH"):
+        assert (asked["sort"], asked["maxResults"]) == ("-views", "10")
+        return httpx.Response(200, json=body([dimension, "views"], ["linen dress", 12]))
+    if dimension == "gender":  # one report refused: that part is left out
+        return httpx.Response(403, json={"error": {"errors": [{"reason": "forbidden"}]}})
+    if dimension == "country":  # one down for now: read again soon
+        return httpx.Response(503, json={})
+    return httpx.Response(200, json=answers.get(dimension, {"rows": []}))
+
+
+async def test_a_videos_details_are_every_report_it_answers() -> None:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(google)) as http:
+        api = HttpYouTubeAnalytics(PlatformDeps(http, TokenCipher([KEY]), SimpleNamespace()))  # type: ignore[arg-type]
+        got = await api.details("t", "v1", since=date(2026, 9, 1), until=date(2026, 9, 4))
+    assert got.totals == {"engaged_views": 90, "avg_view_seconds": 31, "dislikes": 0}
+    assert [(d.day.day, d.views, d.likes, d.shares) for d in got.days] == [
+        (1, 40, 3, None),
+        (2, 60, 2, None),
+    ]
+    assert (got.retention, got.retention_rank) == ([120, 90], 60)
+    assert {b.name: b.values for b in got.breakdowns} == {
+        "followers": {"followers": 20, "others": 80},
+        "ages": {"18-24": 70.5, "65+": 29.5},
+        "search_terms": {"linen dress": 12},
+    }
+    assert got.partial
+
+
+async def test_details_wait_for_the_scope_and_the_lag() -> None:
+    fake = FakeYouTube()
+    now = datetime.now(UTC)
+    with use_youtube(fake):
+        no_scope = await adapter().get_media_details(
+            channel([SCOPE]), "v1", media_type="video", posted_at=now - timedelta(days=9)
+        )
+        young = await adapter().get_media_details(
+            channel([SCOPE, ANALYTICS_SCOPE]), "v1", media_type="video", posted_at=now
+        )
+    assert (no_scope.missing, young.missing) == ("permission", "too_early")
+    assert fake.named("analytics_details") == []
+
+
+def test_days_are_counted_in_pacific_time() -> None:
+    assert pacific_day(datetime(2026, 9, 2, 3, tzinfo=UTC)) == date(2026, 9, 1)

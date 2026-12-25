@@ -50,12 +50,12 @@ function sections(): LegalSection[] {
             is not our subprocessor.
           </li>
           <li>
-            <strong>Dodo Payments</strong>, once paid plans open. As merchant of record it runs checkout, takes payments,
+            <strong>Dodo Payments</strong>. As merchant of record it runs checkout, takes payments,
             charges tax and issues invoices, and it decides how it handles payment data under its own{" "}
             <a href="https://dodopayments.com/privacy-policy" rel="noopener noreferrer">
               privacy policy
             </a>
-            . Paid plans aren&apos;t on sale yet, so no payment data is sent today.
+            .
           </li>
           <li>
             <strong>Services a business connects</strong>, such as Razorpay, Shopify, Google Sheets, Zapier and its own
@@ -65,9 +65,6 @@ function sections(): LegalSection[] {
           <li>
             <strong>Browser push services</strong> (for example Google, Apple, Mozilla and Microsoft) deliver the phone and
             desktop notifications you turn on. Each notification is encrypted so only your device can read it.
-          </li>
-          <li>
-            <strong>Grafana Cloud</strong> receives service health metrics. They contain no personal data.
           </li>
         </ul>
       ),

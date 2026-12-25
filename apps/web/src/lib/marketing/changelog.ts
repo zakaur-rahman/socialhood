@@ -1,8 +1,8 @@
 /**
  * "What's new" (/changelog, C-156): what has shipped, newest first, in words a customer reads.
- * Built from the merged pull requests on develop (#13 to #238) and their CONFLICTS entries; only
+ * Built from the merged pull requests on develop (#13 to #328) and their CONFLICTS entries; only
  * features a customer can use or see, no infrastructure, tests or design-system work. A feature
- * that waits on Meta or a listing says so in `status`.
+ * that waits on a review, a listing or a Meta permission says so in `status`.
  *
  * To add an entry: put it at the top with the date it merged (ISO), a short title, its area and one
  * or two plain sentences. The page groups entries by month.
@@ -38,6 +38,69 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-24",
+    title: "Insights for every post",
+    area: "publishing",
+    body: "Each post has an Insights tab with an overview, engagement and audience: views over time against your typical post, how long people watched, where views came from and who watched. It shows what YouTube, Instagram and Facebook each make available.",
+    prs: [328],
+  },
+  {
+    date: "2026-12-24",
+    title: "Live figures on a post",
+    area: "publishing",
+    body: "Opening a post shows its numbers right now. You can also see how it was doing 1, 6, 12 or 24 hours, or a week, after posting.",
+    prs: [326],
+  },
+  {
+    date: "2026-12-24",
+    title: "A shorter Needs reply list",
+    area: "inbox",
+    body: "Praise and emoji comments no longer wait under Needs reply. Replies you make in the Instagram, Facebook or YouTube app now count as replied.",
+    prs: [326],
+  },
+  {
+    date: "2026-12-24",
+    title: "A faster weekly report",
+    area: "app",
+    body: "The weekly report opens faster, and moving between weeks is close to instant. It also fixes an error some workspaces saw when opening it.",
+    prs: [327],
+  },
+  {
+    date: "2026-12-22",
+    title: "Ask Amplychat can make changes",
+    area: "ai",
+    body: "Switch Ask to Read and write in Settings, and it can prepare posts, automations and knowledge for you. Nothing changes until you approve it, except saving a draft post.",
+    prs: [323],
+  },
+  {
+    date: "2026-12-18",
+    title: "Approve posts before they go out",
+    area: "publishing",
+    body: "In workspace settings, choose Post automatically or Approve before posting. With approval on, posts from team members who can't publish on their own wait until someone who can approves them or sends them back with a note.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-18",
+    title: "A brand profile drafted from your website",
+    area: "ai",
+    body: "On the Knowledge page, Amplychat can draft your brand voice from your website and recent captions. You pick which parts of the draft to use. It uses AI credits.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-18",
+    title: "Setup guides for Claude and ChatGPT",
+    area: "ai",
+    body: "New pages show, step by step, how to connect Amplychat to Claude or to ChatGPT.",
+    prs: [316],
+  },
+  {
+    date: "2026-12-17",
+    title: "Approved by Meta",
+    area: "app",
+    body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Instagram Live comments, chats from ads and post insights.",
+    prs: [311],
+  },
   {
     date: "2026-11-27",
     title: "More Instagram accounts on Creator and Business",
@@ -86,6 +149,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "A clearer AI menu in the Human Agent window",
     area: "inbox",
     body: "When a conversation is in Meta's Human Agent window, the AI menu explains that only replies you send go out.",
+    status: "Not available yet: the Human Agent tag needs Meta's approval first",
     prs: [225],
   },
   {
@@ -107,6 +171,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Human Agent replies are always yours",
     area: "inbox",
     body: "After 24 hours, an AI draft goes into the reply box for you to check and send, as Meta's Human Agent rules require, instead of going out in one click.",
+    status: "Not available yet: the Human Agent tag needs Meta's approval first",
     prs: [221],
   },
   {
@@ -135,7 +200,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Four plans and six-month billing",
     area: "app",
     body: "Free, Creator at $15, Business at $30 and Agency at $70 a month. Paying every six months saves 10% on Creator, 15% on Business and 25% on Agency.",
-    status: "Paid plans aren't on sale yet",
+    status: "Agency isn't on sale yet",
     prs: [203, 206, 209, 210],
   },
   {
@@ -262,7 +327,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Facebook Pages",
     area: "inbox",
     body: "Messenger chats, Page comments and Page publishing in the same app.",
-    status: "With Meta's approval",
     prs: [145],
   },
   {
@@ -298,7 +362,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Entry links, QR codes, ads and Live comments",
     area: "automations",
     body: "Links and QR codes that open a chat, and triggers for chats that start from an ad and for comments during an Instagram Live.",
-    status: "With Meta's approval",
     prs: [138, 139],
   },
   {

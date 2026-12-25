@@ -6,8 +6,9 @@ has fewer stored comments than Instagram's ``comments_count``. On connect that i
 comments; on the 6-hourly sync it is a post whose webhooks were missed (TR-WH-08).
 
 The job reads each such post's comments through the adapter's ``list_comments``, page by page, up
-to 200 per post (replies included), and takes each through the webhook intake
-(services/automations/comments) with ``backfill=True``: the account's own comments are skipped,
+to 200 per post (replies included), and takes each, oldest first, through the webhook intake
+(services/automations/comments) with ``backfill=True``: the account's own comments are not stored
+(its replies mark the comments they answer, C-233),
 contacts are stored by the commenter's IGSID and each comment is inserted once (ON CONFLICT DO
 NOTHING), so running it again, or a webhook for the same comment, stores nothing new. No automation
 runs on a backfilled comment. Each post commits on its own; its comment stats are recounted and
@@ -105,7 +106,8 @@ async def _read(
         if not page.next_cursor or not page.comments:
             break
         cursor = page.next_cursor
-    return collected[:MAX_PER_POST]
+    # Oldest first: a reply is taken after the comment it answers.
+    return sorted(collected[:MAX_PER_POST], key=lambda c: c.occurred_at)
 
 
 async def backfill_comments(

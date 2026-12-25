@@ -225,25 +225,10 @@ class BaselineQuery:
     same_format: bool = True
 
 
-async def compare_post(
-    session: AsyncSession,
-    view: View,
-    post_id: uuid.UUID,
-    baseline: BaselineQuery | None = None,
-    age: AgeName | None = None,
-) -> PostComparison:
-    """The post against its account's earlier posts at the same age (TR-AGT-05)."""
-    baseline = baseline or BaselineQuery()
-    if baseline.kind == "range" and (baseline.since is None or baseline.until is None):
-        raise ApiError(
-            "validation_error",
-            "A range baseline needs a start and an end date.",
-            errors=[FieldError("since", "Pick the dates to compare with.")],
-        )
-    post = await load_post(session, post_id)
-    snaps = (await snapshots_for(session, [post.id])).get(post.id, {})
-    performance, found = await _performance(session, view, post, snaps, age)
-
+async def earlier_posts(
+    session: AsyncSession, view: View, post: MediaItem, baseline: BaselineQuery
+) -> tuple[list[MediaItem], date | None, date | None]:
+    """The account's posts the baseline names, newest first, and a range's days."""
     story = post.media_type == MediaType.STORY
     statement = select(MediaItem).where(
         MediaItem.social_account_id == post.social_account_id,
@@ -265,7 +250,29 @@ async def compare_post(
         statement = statement.where(
             MediaItem.posted_at >= span.start, MediaItem.posted_at < span.end
         ).limit(MAX_RANGE_POSTS)
-    candidates = list((await session.scalars(statement.order_by(*order))).all())
+    return list((await session.scalars(statement.order_by(*order))).all()), since, until
+
+
+async def compare_post(
+    session: AsyncSession,
+    view: View,
+    post_id: uuid.UUID,
+    baseline: BaselineQuery | None = None,
+    age: AgeName | None = None,
+) -> PostComparison:
+    """The post against its account's earlier posts at the same age (TR-AGT-05)."""
+    baseline = baseline or BaselineQuery()
+    if baseline.kind == "range" and (baseline.since is None or baseline.until is None):
+        raise ApiError(
+            "validation_error",
+            "A range baseline needs a start and an end date.",
+            errors=[FieldError("since", "Pick the dates to compare with.")],
+        )
+    post = await load_post(session, post_id)
+    snaps = (await snapshots_for(session, [post.id])).get(post.id, {})
+    performance, found = await _performance(session, view, post, snaps, age)
+
+    candidates, since, until = await earlier_posts(session, view, post, baseline)
     candidate_snaps = await snapshots_for(session, [c.id for c in candidates])
 
     compared: list[tuple[MediaItem, Figures]] = []

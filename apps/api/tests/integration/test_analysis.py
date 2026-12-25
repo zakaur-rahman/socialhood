@@ -157,7 +157,7 @@ async def test_the_analysis_is_stored_clamped_and_cached_on_the_conversation(
     assert row["topics"] == ["late delivery", "refund", "packaging"]
     assert (row["needs_human"], row["needs_human_reason"]) == (True, "refund")
     assert (row["model"], row["input_tokens"], row["output_tokens"]) == (
-        "gemini-3.5-flash-lite",
+        "moonshotai.kimi-k2.5",
         100,
         20,
     )

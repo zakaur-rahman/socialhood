@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Building2, Link2, ListChecks } from "lucide-react";
+import { Bot, Building2, CalendarCheck, Link2, ListChecks } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DeleteWorkspace } from "@/components/workspace/DeleteWorkspace";
 import { DEFAULT_AUTOMATION_DISCLOSURE as DEFAULT_DISCLOSURE } from "@/lib/ai/format";
 import { ApiError } from "@/lib/api/errors";
@@ -45,6 +46,7 @@ const schema = z.object({
   reply_language: z.string().min(1),
   disclosure_on: z.boolean(),
   automation_disclosure: z.string().trim().max(DISCLOSURE_MAX, `Use ${DISCLOSURE_MAX} characters or fewer.`),
+  posts_need_approval: z.boolean(),
 }).refine((values) => !values.disclosure_on || values.automation_disclosure.length > 0, {
   path: ["automation_disclosure"],
   message: "Enter the line to add, or turn the disclosure off.",
@@ -126,6 +128,7 @@ function WorkspaceForm({ workspace, canEdit }: { workspace: Workspace; canEdit: 
   const disclosureOn = useWatch({ control: form.control, name: "disclosure_on" });
   const disclosure = useWatch({ control: form.control, name: "automation_disclosure" });
   const name = useWatch({ control: form.control, name: "name" });
+  const postsNeedApproval = useWatch({ control: form.control, name: "posts_need_approval" });
 
   const onSubmit = form.handleSubmit((values) => {
     setSaveError(null);
@@ -134,6 +137,7 @@ function WorkspaceForm({ workspace, canEdit }: { workspace: Workspace; canEdit: 
     for (const key of ["name", "slug", "timezone", "reply_language"] as const) {
       if (dirty[key]) changes[key] = values[key];
     }
+    if (dirty.posts_need_approval) changes.posts_need_approval = values.posts_need_approval;
     if (dirty.disclosure_on || dirty.automation_disclosure) {
       changes.automation_disclosure = values.disclosure_on ? values.automation_disclosure : null;
     }
@@ -317,6 +321,43 @@ function WorkspaceForm({ workspace, canEdit }: { workspace: Workspace; canEdit: 
                 )}
               </FieldGroup>
             </SettingsCard>
+            {/* GR-48: owner feedback asked for a choice of two, not an on/off switch. */}
+            <SettingsCard
+              id="posting"
+              icon={<CalendarCheck />}
+              title="Posting"
+              description="Whether posts that team members schedule go out on their own."
+              className="mt-6"
+            >
+              <Field id="posts_need_approval" disabled={!canEdit}>
+                <FieldLabel id="posts-need-approval-label">When an agent schedules a post</FieldLabel>
+                <Controller
+                  control={form.control}
+                  name="posts_need_approval"
+                  render={({ field }) => (
+                    <ToggleGroup
+                      size="xl"
+                      value={field.value ? "approve" : "auto"}
+                      onValueChange={(value: string) => {
+                        if (value) field.onChange(value === "approve");
+                      }}
+                      disabled={!canEdit}
+                      aria-labelledby="posts-need-approval-label"
+                      aria-describedby="posts-need-approval-hint"
+                      className="w-full sm:w-auto"
+                    >
+                      <ToggleGroupItem value="auto">Post automatically</ToggleGroupItem>
+                      <ToggleGroupItem value="approve">Approve before posting</ToggleGroupItem>
+                    </ToggleGroup>
+                  )}
+                />
+                <FieldDescription id="posts-need-approval-hint">
+                  {postsNeedApproval
+                    ? "Posts that team members schedule wait until an owner or admin approves them."
+                    : "Owners and admins schedule posts. Agents can write posts only when approval is on."}
+                </FieldDescription>
+              </Field>
+            </SettingsCard>
           </form>
           <DeleteWorkspace />
         </div>
@@ -404,6 +445,7 @@ function formValues(workspace: Workspace): Values {
     reply_language: workspace.reply_language,
     disclosure_on: !!workspace.automation_disclosure,
     automation_disclosure: workspace.automation_disclosure ?? "",
+    posts_need_approval: workspace.posts_need_approval ?? false,
   };
 }
 

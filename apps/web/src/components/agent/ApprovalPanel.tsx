@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleSlash, Clock, Users, X, Zap } from "lucide-react";
+import { BookOpen, CalendarClock, Check, CircleSlash, Clock, Image as ImageIcon, Users, X, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DisabledReason } from "@/components/ui/disabled-reason";
 import { workspaceHref } from "@/lib/agent/routes";
 import { useApproveAgentApproval, useRejectAgentApproval } from "@/lib/api/queries";
-import type { AgentApproval } from "@/lib/api/types";
+import type { AgentApproval, ApprovalOutcome } from "@/lib/api/types";
 import { errorMessage } from "@/lib/copy";
 import { formatDayTime } from "@/lib/tz";
 import type { Tone } from "@/lib/ui/tone";
@@ -25,15 +25,34 @@ const STATUS: Record<AgentApproval["status"], { label: string; tone: Tone }> = {
   superseded: { label: "Replaced", tone: "neutral" },
 };
 
-/** The kind of thing a proposal makes, for its icon. */
+/** The kind of thing a proposal makes, for its icon (GR-36's tools and C-231's MCP tools). */
 export function ProposalIcon({ tool }: { tool: string }) {
-  const Icon = tool === "propose_segment" ? Users : Zap;
+  const Icon =
+    tool === "propose_segment"
+      ? Users
+      : tool.endsWith("_post")
+        ? CalendarClock
+        : tool === "add_knowledge"
+          ? BookOpen
+          : tool === "import_media_from_url" || tool === "prepare_youtube_upload"
+            ? ImageIcon
+            : Zap;
   return (
     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-fg" aria-hidden>
       <Icon className="size-4" />
     </span>
   );
 }
+
+/** The button to the approved result, by what it made. */
+const OPEN_LABEL: Record<NonNullable<ApprovalOutcome["resource_kind"]> | "none", string> = {
+  automation: "Open the automation",
+  segment: "Open the segment",
+  post: "Open the post",
+  knowledge: "Open knowledge",
+  media: "Open the media library",
+  none: "Open",
+};
 
 /** What happened to a decided proposal, in plain words. */
 function decidedLine(approval: AgentApproval, timeZone: string, now: Date): string | null {
@@ -147,7 +166,7 @@ export function ApprovalPanel({
             router.push(workspaceHref(slug, route));
           }}
         >
-          {approval.outcome?.resource_kind === "segment" ? "Open the segment" : "Open the automation"}
+          {OPEN_LABEL[approval.outcome?.resource_kind ?? "none"]}
         </Button>
       ) : null}
     </div>

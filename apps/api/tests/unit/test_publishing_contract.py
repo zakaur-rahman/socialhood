@@ -60,6 +60,8 @@ P7_ROUTES = {
     "publish_post_now": ("post", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/publish-now"),
     "reschedule_post": ("post", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/reschedule"),
     "queue_post": ("post", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/queue"),
+    "approve_post": ("post", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve"),  # GR-48
+    "send_back_post": ("post", "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back"),
     "duplicate_scheduled_post": (
         "post",
         "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/duplicate",

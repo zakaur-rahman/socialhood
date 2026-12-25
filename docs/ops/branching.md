@@ -194,9 +194,9 @@ available (see "Plan check" above); leave it unset otherwise.
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `ci.yml` (CI) | pull requests into `develop` or `main`; pushes to `develop` and `main` | the four required checks. A newer push to the same branch or pull request cancels the older run. |
+| `ci.yml` (CI) | pull requests into `develop` or `main`; pushes to `main` | the four required checks. `api` and `web` run only when their files changed (a `changes` job decides; skipped counts as passed). A newer push to the same branch or pull request cancels the older run. |
 | `production.yml` (Production) | CI finishing green on a push to `main`; "Run workflow" on `main` (optional tag: deploy that SHA without building, a rollback) | builds and pushes both images to Artifact Registry (C-147), waits for approval in `production`, then deploys the tested commit to the VM over SSH (C-145) |
-| `e2e-nightly.yml` (E2E nightly) | 21:30 UTC on `develop`; "Run workflow" on any branch | the Playwright suite against a local sandbox stack ([testing-e2e.md](../testing-e2e.md)) |
+| `e2e-nightly.yml` (E2E nightly) | Sundays 21:30 UTC on `develop` (weekly, to save Actions minutes); "Run workflow" on any branch | the Playwright suite against a local sandbox stack ([testing-e2e.md](../testing-e2e.md)) |
 | `ops.yml` (Ops) | pull requests and pushes to `develop` and `main` that touch `infra/prometheus/` | the alert rules and their tests |
 
 The API tests run in parallel in CI (`pytest -n 4 -m "not serial"`, each worker on its own

@@ -48,8 +48,17 @@ describe("the glossary terms (C-163)", () => {
     expect(term.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("quick replies has examples to copy, each button short enough to show whole", () => {
+    const groups = findTerm("quick-replies")!.examples!.groups;
+    const items = groups.flatMap((group) => group.items);
+    const buttons = items.flatMap((item) => item.buttons ?? []);
+    expect(items.length).toBeGreaterThanOrEqual(8);
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) expect(button.length, button).toBeLessThanOrEqual(20);
+  });
+
   it("makes no ranking claims, no requests and no fake proof", () => {
-    const text = GLOSSARY.flatMap((term) => [term.title, term.definition, ...term.detail, ...term.handling.flatMap((item) => [item.title, item.body])]).join("\n");
+    const text = GLOSSARY.flatMap((term) => [term.title, term.definition, ...term.detail, ...term.handling.flatMap((item) => [item.title, item.body]), JSON.stringify(term.examples ?? "")]).join("\n");
     expect(text).not.toMatch(/\bbest\b|#1|number one|\bplease\b|testimonial|\brated\b/i);
     expect(text).not.toMatch(/\bHindi\b|Hinglish/);
   });

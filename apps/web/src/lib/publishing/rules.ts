@@ -458,6 +458,7 @@ export const STATUS_LABEL: Record<ScheduledPostStatus, string> = {
   partially_published: "Partly published",
   failed: "Failed",
   canceled: "Cancelled",
+  pending_approval: "Waiting for approval",
 };
 
 export const STATUS_TONE: Record<ScheduledPostStatus, Tone> = {
@@ -468,11 +469,12 @@ export const STATUS_TONE: Record<ScheduledPostStatus, Tone> = {
   partially_published: "warning",
   failed: "danger",
   canceled: "neutral",
+  pending_approval: "warning",
 };
 
 /** Draft and scheduled posts can be edited; once publishing starts the composer is read-only. */
 export function isEditable(status: ScheduledPostStatus): boolean {
-  return status === "draft" || status === "scheduled";
+  return status === "draft" || status === "scheduled" || status === "pending_approval";
 }
 
 // ---- Instagram extras (FR-PUB-07, C-134; Meta's IG User Media references, checked 2026-10-25)

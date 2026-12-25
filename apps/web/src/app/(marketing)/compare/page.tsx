@@ -53,7 +53,7 @@ export default function ComparePage() {
           <p className={SECTION_EYEBROW}>Compare</p>
           <h1 className="h-page">How {SITE_NAME} compares</h1>
           <p className="lede">
-            {SITE_NAME} puts Instagram, WhatsApp and website chat in one inbox, with AI that answers from your own knowledge and
+            {SITE_NAME} puts Instagram, Facebook, WhatsApp and website chat in one inbox, with AI that answers from your own knowledge and
             hands the rest to a person, comment analysis and publishing. Here is how it sits next to other tools, including where
             they are stronger.
           </p>

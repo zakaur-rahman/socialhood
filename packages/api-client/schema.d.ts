@@ -338,7 +338,10 @@ export interface paths {
         get: operations["get_agent_policy"];
         /**
          * Update Agent Policy
-         * @description R2: replace the policy (owners and admins). 409 for ``autonomous`` until R3.
+         * @description Replace the policy (owners and admins). ``read_only``: Ask only reads and prepares.
+         *     ``copilot``: Ask can also make the changes an AI app can make over MCP (posts, automations,
+         *     knowledge, media), and each one waits for a member's approval (C-231). 409 for the modes
+         *     that run changes by themselves (``supervised``, ``autonomous``): they aren't built.
          */
         put: operations["update_agent_policy"];
         post?: never;
@@ -595,6 +598,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/ai-settings/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Ai Settings
+         * @description GR-49: the brand voice drafted from the crawled website and recent Instagram and Facebook
+         *     captions; nothing is saved. 409 conflict when there's neither; caption_generation credits
+         *     (402 when used up, 503 when the model can't answer).
+         */
+        post: operations["suggest_ai_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/ai/caption": {
         parameters: {
             query?: never;
@@ -678,6 +703,49 @@ export interface paths {
          *     with feed posts.
          */
         get: operations["compare_post"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{wid}/analytics/posts/{post_id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post Insights
+         * @description Everything the platform gives about one post: the figures now, views over time and rates
+         *     against earlier posts, how long people watched, where views came from and who watched. The
+         *     platform's own parts are read at most once an hour per post.
+         */
+        get: operations["get_post_insights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{wid}/analytics/posts/{post_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post Live Performance
+         * @description The post's figures right now, read from the platform (at most once a minute per post). When
+         *     it can't be read, the latest stored figures; ``captured_at`` says when they were read.
+         */
+        get: operations["get_post_live_performance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4114,6 +4182,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Post
+         * @description GR-48: approve a post waiting for approval. It is scheduled as /schedule does (422 with
+         *     every failing field, 402 quota_exceeded) at its own time, at ``publish_at``, or published
+         *     now with ``now``. Its own time, once less than 1 minute away, is 409 conflict: give a new
+         *     time or ``now``. 409 when the post isn't waiting. The author is notified.
+         */
+        post: operations["approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/collaborators/refresh": {
         parameters: {
             query?: never;
@@ -4241,6 +4332,27 @@ export interface paths {
          *     scheduled post takes the new time the same way.
          */
         post: operations["schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Back Post
+         * @description GR-48: send a waiting post back to its author as a draft (keeping its time) with an
+         *     optional note shown on the draft. 409 when the post isn't waiting. The author is notified.
+         */
+        post: operations["send_back_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4725,14 +4837,16 @@ export interface paths {
          *     - Disconnect (no ``delete_data``, no ``confirm``): the token is deleted at once, webhooks stop
          *       and automations pause; what was stored stays.
          *     - Disconnect and delete data (``delete_data=true&confirm=<handle or number>``): disconnects
-         *       the same way, then every row, file and cached key of the account is purged in the
-         *       background. Knowledge, workspace settings, billing and other accounts are kept.
+         *       the same way, then 15 days later every row, file and cached key of the account is purged
+         *       in the background (C-214: reconnecting before ``deletion_due_at`` cancels it and keeps the
+         *       data). Knowledge, workspace settings, billing and other accounts are kept.
          *     - Remove (``confirm=<handle or number>`` alone): the same purge, for a disconnected or sandbox
          *       account; 409 for a live one (disconnect first, or use Disconnect and delete data).
          *
          *     ``confirm`` is the account's handle (with or without "@") or number, else its name; a
-         *     mismatch is 422 on ``confirm``. While the purge runs the account is listed with ``deleting``
-         *     true; it is gone from the list once done (a ``resync`` event follows).
+         *     mismatch is 422 on ``confirm``. Until the purge has run the account is listed with
+         *     ``deleting`` true and its ``deletion_due_at``; it is gone from the list once done (a
+         *     ``resync`` event follows).
          */
         delete: operations["disconnect_social_account"];
         options?: never;
@@ -5625,7 +5739,7 @@ export interface components {
          */
         AgentRun: {
             /** Action Cards */
-            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"])[];
+            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"] | components["schemas"]["ChangeAction"])[];
             /** Answer */
             answer?: string | null;
             /** Answer Refs */
@@ -5694,7 +5808,7 @@ export interface components {
          */
         AgentRunDetail: {
             /** Action Cards */
-            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"])[];
+            action_cards: (components["schemas"]["ScheduleMessageAction"] | components["schemas"]["CommentReplyAction"] | components["schemas"]["AutomationDraftAction"] | components["schemas"]["FlowProposalAction"] | components["schemas"]["SegmentProposalAction"] | components["schemas"]["ChangeAction"])[];
             /** Answer */
             answer?: string | null;
             /** Answer Refs */
@@ -6310,11 +6424,25 @@ export interface components {
             /** Resource Id */
             resource_id?: string | null;
             /** Resource Kind */
-            resource_kind?: ("automation" | "segment") | null;
+            resource_kind?: ("automation" | "segment" | "post" | "knowledge" | "media") | null;
             /** Route */
             route?: string | null;
             /** Summary */
             summary: string;
+        };
+        /**
+         * ApproveRequest
+         * @description POST …/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),
+         *     or ``now`` to publish at once. A kept time that has passed is 409 conflict.
+         */
+        ApproveRequest: {
+            /**
+             * Now
+             * @default false
+             */
+            now: boolean;
+            /** Publish At */
+            publish_at?: string | null;
         };
         /**
          * AskStep
@@ -7195,6 +7323,35 @@ export interface components {
              */
             type: "branch";
         };
+        /** BrandProfileSources */
+        BrandProfileSources: {
+            /** Post Captions */
+            post_captions: number;
+            /** Website Pages */
+            website_pages: number;
+        };
+        /**
+         * BrandProfileSuggestion
+         * @description POST …/ai-settings/suggestion (GR-49): a drafted brand profile, not saved. A field the
+         *     AI couldn't tell is null (or an empty list).
+         */
+        BrandProfileSuggestion: {
+            /** Business Description */
+            business_description?: string | null;
+            /** Business Name */
+            business_name?: string | null;
+            /** Do List */
+            do_list?: string[];
+            /** Dont List */
+            dont_list?: string[];
+            /** Emoji Policy */
+            emoji_policy?: ("none" | "light" | "lots") | null;
+            /** Sign Off */
+            sign_off?: string | null;
+            sources: components["schemas"]["BrandProfileSources"];
+            /** Tone */
+            tone?: ("friendly" | "professional" | "playful" | "concise") | null;
+        };
         /**
          * BreakdownMetric
          * @description One account's count for the week against the week before, with a weekly series. A value
@@ -7231,6 +7388,13 @@ export interface components {
             unit: "count" | "percent" | "seconds";
             /** Value */
             value?: number | null;
+        };
+        /** BreakdownRow */
+        BreakdownRow: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
         };
         /** Broadcast */
         Broadcast: {
@@ -7693,6 +7857,33 @@ export interface components {
             import_row_cap: number;
             /** Product Cap */
             product_cap: number;
+        };
+        /**
+         * ChangeAction
+         * @description C-231: a change made with one of the MCP tools (agent/mcp_bridge.py). With ``approval_id``
+         *     it waits for a member's approval, like a proposal, and nothing has changed. Without one it
+         *     was saved at once (a draft post) and ``route`` opens it.
+         */
+        ChangeAction: {
+            /** Approval Id */
+            approval_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change";
+            /** Label */
+            label: string;
+            /** Lines */
+            lines: string[];
+            /** Note */
+            note?: string | null;
+            /** Route */
+            route: string;
+            /** Title */
+            title: string;
+            /** Tool */
+            tool: string;
         };
         /** Checklist */
         Checklist: {
@@ -9172,6 +9363,8 @@ export interface components {
             follows?: number | null;
             /** Replies */
             replies?: number | null;
+            /** Skip Rate */
+            skip_rate?: number | null;
             /** Swipes Forward */
             swipes_forward?: number | null;
             /** Taps Back */
@@ -9763,6 +9956,80 @@ export interface components {
             needs_you: number;
             /** Unread */
             unread: number;
+        };
+        /**
+         * InsightBreakdown
+         * @description One figure split by a dimension, largest first (ages in order). ``of`` says whose figures
+         *     they are: the post's, or the whole account's (Instagram gives no viewers per post).
+         */
+        InsightBreakdown: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "sources" | "search_terms" | "external_sites" | "playback" | "devices" | "systems" | "followers" | "ads" | "distribution" | "ages" | "genders" | "countries" | "regions" | "cities" | "reactions" | "clicks" | "shared_to" | "profile_actions";
+            /**
+             * Of
+             * @enum {string}
+             */
+            of: "post" | "followers" | "reached" | "engaged";
+            /** Rows */
+            rows: components["schemas"]["BreakdownRow"][];
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "percent" | "count";
+        };
+        /** InsightDay */
+        InsightDay: {
+            /** Comments */
+            comments?: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Follows */
+            follows?: number | null;
+            /** Likes */
+            likes?: number | null;
+            /** Shares */
+            shares?: number | null;
+            /** Views */
+            views?: number | null;
+            /** Watch Minutes */
+            watch_minutes?: number | null;
+        };
+        /**
+         * InsightTotals
+         * @description Totals only some platforms give, as they are now. None: not given for this post.
+         */
+        InsightTotals: {
+            /** Avg View Seconds */
+            avg_view_seconds?: number | null;
+            /** Dislikes */
+            dislikes?: number | null;
+            /** Engaged Views */
+            engaged_views?: number | null;
+            /** Facebook Views */
+            facebook_views?: number | null;
+            /** First Plays */
+            first_plays?: number | null;
+            /** Follows */
+            follows?: number | null;
+            /** Organic Views */
+            organic_views?: number | null;
+            /** Paid Views */
+            paid_views?: number | null;
+            /** Playlist Adds */
+            playlist_adds?: number | null;
+            /** Replays */
+            replays?: number | null;
+            /** Unfollows */
+            unfollows?: number | null;
+            /** Watch Minutes */
+            watch_minutes?: number | null;
         };
         /**
          * InstagramConnectComplete
@@ -11557,7 +11824,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             baseline: components["schemas"]["Baseline"];
             /** Baseline Size */
             baseline_size: number;
@@ -11614,6 +11881,43 @@ export interface components {
             /** Topics */
             topics: components["schemas"]["PostTopic"][];
         };
+        /**
+         * PostInsights
+         * @description GET …/analytics/posts/{post_id}/insights (C-234): everything the platform gives about one
+         *     post. A part it doesn't give is empty, never estimated.
+         *
+         *     ``status`` is about the parts read from the platform when the page opens (totals, days,
+         *     retention, breakdowns): ``permission`` (access not granted), ``too_early`` (YouTube gives them
+         *     about two days after publishing) or ``unavailable`` (it can't be read now).
+         */
+        PostInsights: {
+            /** Breakdowns */
+            breakdowns: components["schemas"]["InsightBreakdown"][];
+            /** Days */
+            days: components["schemas"]["InsightDay"][];
+            performance: components["schemas"]["PostPerformance"];
+            /** Rates */
+            rates: components["schemas"]["RateComparison"][];
+            /**
+             * Rates Age
+             * @enum {string}
+             */
+            rates_age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            /** Retention */
+            retention: number[];
+            /** Retention Rank */
+            retention_rank?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "permission" | "too_early" | "unavailable";
+            totals: components["schemas"]["InsightTotals"];
+            /** Typical Posts */
+            typical_posts: number;
+            /** Views Over Time */
+            views_over_time: components["schemas"]["ViewsPoint"][];
+        };
         /** PostList */
         PostList: {
             /** Items */
@@ -11655,7 +11959,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             /** Captured At */
             captured_at?: string | null;
             extra_metrics?: components["schemas"]["ExtraMetrics"] | null;
@@ -11677,7 +11981,7 @@ export interface components {
              */
             posted_at: string;
             /** Requested Age */
-            requested_age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+            requested_age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
         };
         /**
          * PostRef
@@ -12268,6 +12572,22 @@ export interface components {
             source: string;
             /** Verified */
             verified: boolean;
+        };
+        /**
+         * RateComparison
+         * @description A rate in % (likes, comments, shares and saves are per view) against the median of the
+         *     earlier posts at the same age.
+         */
+        RateComparison: {
+            /**
+             * Rate
+             * @enum {string}
+             */
+            rate: "like_rate" | "comment_rate" | "share_rate" | "save_rate" | "skip_rate" | "avg_view_percent";
+            /** Typical */
+            typical?: number | null;
+            /** Value */
+            value: number;
         };
         /** RazorpayConnect */
         RazorpayConnect: {
@@ -12892,6 +13212,12 @@ export interface components {
             published_at?: string | null;
             /** Ready */
             ready: boolean;
+            /** Review Note */
+            review_note?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id?: string | null;
             /**
              * Share To Feed
              * @default true
@@ -12901,7 +13227,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled";
+            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled" | "pending_approval";
             /** Targets */
             targets: components["schemas"]["ScheduledPostTarget"][];
             /** Thumbnail Url */
@@ -13004,11 +13330,17 @@ export interface components {
             publish_at?: string | null;
             /** Published At */
             published_at?: string | null;
+            /** Review Note */
+            review_note?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id?: string | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled";
+            status: "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed" | "canceled" | "pending_approval";
             /** Targets */
             targets: components["schemas"]["ScheduledPostTarget"][];
             /** Thumbnail Url */
@@ -13131,6 +13463,14 @@ export interface components {
             route: string;
             /** Title */
             title: string;
+        };
+        /**
+         * SendBackRequest
+         * @description POST …/send-back (GR-48): an optional note the author sees on the draft.
+         */
+        SendBackRequest: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * SendMessage
@@ -13699,6 +14039,8 @@ export interface components {
              * @default false
              */
             deleting: boolean;
+            /** Deletion Due At */
+            deletion_due_at?: string | null;
             /** Display Name */
             display_name?: string | null;
             /**
@@ -14233,7 +14575,7 @@ export interface components {
              * Age
              * @enum {string}
              */
-            age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             post: components["schemas"]["PostSummary"];
             /** Value */
             value: number;
@@ -14257,7 +14599,7 @@ export interface components {
              * Requested Age
              * @enum {string}
              */
-            requested_age: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+            requested_age: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
             /**
              * Since
              * Format: date
@@ -14492,6 +14834,21 @@ export interface components {
             stock?: number | null;
             /** Title */
             title: string;
+        };
+        /**
+         * ViewsPoint
+         * @description Total views by an age. ``typical`` is the median of the account's earlier posts of the
+         *     format at that age (from MIN_COMPARABLE_POSTS of them).
+         */
+        ViewsPoint: {
+            /** Age */
+            age: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | "now";
+            /** Hours */
+            hours: number;
+            /** Typical */
+            typical?: number | null;
+            /** Views */
+            views?: number | null;
         };
         /**
          * VisualPeriod
@@ -14972,6 +15329,11 @@ export interface components {
              * @enum {string}
              */
             plan: "free" | "pro" | "max" | "agency";
+            /**
+             * Posts Need Approval
+             * @default false
+             */
+            posts_need_approval: boolean;
             /** Reply Language */
             reply_language: string;
             /**
@@ -14997,6 +15359,8 @@ export interface components {
             checklist_dismissed?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Posts Need Approval */
+            posts_need_approval?: boolean | null;
             /** Reply Language */
             reply_language?: string | null;
             /** Slug */
@@ -16623,6 +16987,46 @@ export interface operations {
             };
         };
     };
+    suggest_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandProfileSuggestion"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     generate_caption: {
         parameters: {
             query?: never;
@@ -16764,7 +17168,7 @@ export interface operations {
                 n?: number;
                 since?: string | null;
                 until?: string | null;
-                age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+                age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
                 same_format?: boolean;
             };
             header?: never;
@@ -16805,10 +17209,92 @@ export interface operations {
             };
         };
     };
+    get_post_insights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostInsights"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_post_live_performance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostPerformance"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     get_post_performance: {
         parameters: {
             query?: {
-                age?: ("1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
+                age?: ("1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime") | null;
             };
             header?: never;
             path: {
@@ -16900,7 +17386,7 @@ export interface operations {
                 since?: string | null;
                 until?: string | null;
                 n?: number;
-                age?: "1h" | "6h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
+                age?: "1h" | "6h" | "12h" | "23h" | "24h" | "72h" | "7d" | "30d" | "lifetime";
                 account_id?: string | null;
             };
             header?: never;
@@ -25368,7 +25854,7 @@ export interface operations {
     list_scheduled_posts: {
         parameters: {
             query?: {
-                view?: "scheduled" | "drafts" | "published" | "failed";
+                view?: "scheduled" | "drafts" | "published" | "failed" | "pending";
                 account_ids?: string[] | null;
                 cursor?: string | null;
                 limit?: number;
@@ -25623,6 +26109,51 @@ export interface operations {
             };
         };
     };
+    approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledPost"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     refresh_post_collaborators: {
         parameters: {
             query?: never;
@@ -25845,6 +26376,51 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledPost"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduled_post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBackRequest"];
             };
         };
         responses: {

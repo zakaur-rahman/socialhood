@@ -294,15 +294,25 @@ body:has(.site) {
     /* Each phrase of the headline stays whole; the display step, capped by the column ("Every
        comment." is about 7.3em wide in Geist 700). */
     & .h1 .phrase { white-space: nowrap; }
-    & .hero-copy .h1 { font-size: min(var(--fs-display), 13cqi); }
-    & .hero-tag { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-6); font-size: var(--fs-label); line-height: var(--lh-label); color: var(--s-text-2); }
-    & .hero-tag .chan-dots { flex: none; }
-    & .hero-sub { font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text-2); max-width: 44ch; margin: 0 0 var(--space-8); }
+    /* The headline leads the column, a step up on a wide screen. The tagline, first in the h1's markup
+       (SEO finding 11), shows under it as the line that says what the product is. */
+    & .hero-copy .h1 { display: flex; flex-direction: column; font-size: min(max(var(--fs-display), 5.6vw), 13cqi); margin-bottom: var(--space-3); }
+    & .hero-tag { order: 1; display: flex; align-items: flex-start; gap: var(--space-3); margin: var(--space-6) 0 0; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text); }
+    /* The dots sit on the tagline's first line, however it wraps. */
+    & .hero-tag .chan-dots { flex: none; margin-top: calc((1lh - 8px) / 2); }
+    & .hero-sub { font-size: var(--fs-body); line-height: var(--lh-body); color: var(--s-text-2); max-width: 52ch; margin: 0 0 var(--space-8); }
     & .hero-sub b { color: var(--s-text); font-weight: 600; }
     & .ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); }
     & .facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-6) 0 0; padding: 0; list-style: none; font-size: var(--fs-label); color: var(--s-text-2); }
     & .facts li { display: inline-flex; align-items: center; gap: var(--space-2); }
     & .facts svg { color: var(--ok); }
+    /* A fact that is also a link (the hero's MCP announcement, C-168). */
+    & .facts-link { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--s-line-control); transition: color var(--dur-quick) var(--ease); }
+    & .facts-link svg { color: inherit; transition: transform var(--dur-fast) var(--ease); }
+    @media (hover: hover) {
+      & .facts-link:hover { color: var(--s-text); }
+      & .facts-link:hover svg { transform: translateX(var(--dist-micro)); }
+    }
 
     & .stage { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); }
     /* The inbox's frame (sheet, edge, drop, channel line) is a layer of its own under the messages, so
@@ -414,7 +424,7 @@ body:has(.site) {
          content fills the frame instead of floating in it. */
       @media (width >= 1600px) and (height >= 1000px) { /* site-md: a large screen */
         & .hero { --hero-zoom: 1.12; }
-        & .hero-copy .h1 { font-size: min(max(var(--fs-display), 7vh), 13cqi); }
+        & .hero-copy .h1 { font-size: min(max(var(--fs-display), 5.6vw, 7vh), 13cqi); }
         & .stage { zoom: var(--hero-zoom); }
       }
     }
@@ -634,17 +644,27 @@ body:has(.site) {
        features as equal-height cards in two columns; an odd group's last card spans both. */
     & .fgroup { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 2.15fr); gap: var(--space-6) var(--space-12); margin-top: var(--space-12); }
     & .fgroup > h3 { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); margin: 0; padding-top: var(--space-6); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--tr-h3); font-weight: 700; }
-    & .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-    & .fgrid.odd > :last-child { grid-column: 1 / -1; }
+    /* A group's features are rows, in the security list's manner: no box, one rule between rows. Each
+       row reads across: the feature, what it does, and what the Free plan includes of it. */
+    & .fgrid { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--s-line); }
     & .fcard {
-      position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; gap: var(--space-3) var(--space-4); padding: var(--space-6) var(--space-8) var(--space-8);
-      background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--r-lg); transition: border-color var(--dur-quick) var(--ease);
+      position: relative; display: grid; grid-template-columns: 40px minmax(0, 14rem) minmax(0, 1fr) minmax(0, 10rem); align-items: start; gap: var(--space-2) var(--space-6);
+      padding-block: var(--space-6); border-top: 1px solid var(--s-line);
     }
     /* The icon sits beside the title (not stacked above it), and the text hangs under the title. */
-    & .fcard > .ico { grid-column: 1; align-self: center; }
-    & .fcard > :not(.ico) { grid-column: 2; }
-    @media (width >= 1024px) { & .fcard h4 { min-block-size: calc(2 * var(--lh-title)); } }
-    & .fcard h4 { align-self: center; margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
+    & .fcard > .ico { grid-column: 1; grid-row: 1; }
+    & .fcard > h4 { grid-column: 2; grid-row: 1; padding-top: var(--space-2); }
+    & .fcard > p { grid-column: 3; }
+    & .fcard > .ffree { grid-column: 4; grid-row: 1; padding-top: var(--space-2); text-align: right; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); font-weight: 600; color: var(--s-text); }
+    & .ffree span { display: block; font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: 500; color: var(--s-text-3); }
+    /* A narrower list: what Free includes moves under the description. */
+    @media (width < 1200px) {
+      & .fcard { grid-template-columns: 40px minmax(0, 12rem) minmax(0, 1fr); }
+      & .fcard > .ffree { grid-column: 3; grid-row: auto; padding-top: 0; text-align: left; }
+      & .ffree span { display: inline; }
+      & .ffree span::after { content: ":"; }
+    }
+    & .fcard h4 { margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
     & .fcard p { margin: 0; color: var(--s-text-2); font-size: var(--fs-body); line-height: var(--lh-body); max-width: 60ch; }
     & .fcard .note-line { font-size: var(--fs-body-sm); color: var(--s-text-3); }
     /* A linked card is one link (the title's ::after covers the card); its arrow nudges on hover. */
@@ -721,13 +741,13 @@ body:has(.site) {
         opacity var(--dur-very-slow) var(--ease) calc(var(--n, 0) * var(--dur-stagger)), translate var(--dur-very-slow) var(--ease) calc(var(--n, 0) * var(--dur-stagger));
     }
     @media (hover: hover) {
-      & :is(.feat-lead, .fcard, .crow, .pay, .aud-card):hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: var(--s-line-control); }
-      & :is(.fcard.is-link, .aud-card):hover { transform: translateY(-3px); }
+      & :is(.feat-lead, .crow, .pay, .aud-card):hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: var(--s-line-control); }
+      & .aud-card:hover { transform: translateY(-3px); }
       & :is(.fcard, .crow, .pay):hover .ico { transform: translateY(-1px) scale(1.06); }
       & :is(.fcard, .crow, .pay):hover .ico:not(.ico-ai, .ico-mark) { color: var(--s-text); }
-      & :is(.fcard.is-link, .aud-card):hover:active { transform: translateY(-2px); }
+      & .aud-card:hover:active { transform: translateY(-2px); }
     }
-    & :is(.fcard.is-link, .aud-card):active { transform: translateY(1px); }
+    & .aud-card:active { transform: translateY(1px); }
     /* The rise's stagger along a row: 40 ms a card (the stagger token), 120 ms at most. */
     & :is(.fgrid, .aud, .steps) > :nth-child(2), & .chan > :nth-child(4n + 2) { --n: 1; }
     & .steps > :nth-child(3), & .chan > :nth-child(4n + 3) { --n: 2; }
@@ -878,6 +898,16 @@ body:has(.site) {
        never breaks. */
     & .close .close-h { font-weight: 700; font-size: min(var(--fs-display), 11cqi); line-height: var(--lh-display); letter-spacing: var(--tr-display); margin: 0 auto; max-width: 22ch; }
     & .close-h em { font-style: normal; color: var(--close-accent); white-space: nowrap; }
+    /* The heading's two lines slide up out of their masks as it scrolls in, the second a beat after
+       the first. Only where the browser has scroll timelines and motion is allowed: elsewhere the
+       spans stay inline and the heading is as it was. The mask's foot is let out for the descenders. */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        & .close-h .ln { display: block; overflow: clip; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+        & .close-h .ln > span { display: block; animation: site-line linear both; animation-timing-function: var(--ease); animation-timeline: view(); animation-range: entry 0% cover 28%; }
+        & .close-h .ln + .ln > span { animation-range: entry 30% cover 36%; }
+      }
+    }
     & .close .close-p { font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text-2); margin: var(--space-6) auto 0; max-width: 52ch; }
     & .close-ctas { justify-content: center; margin-top: var(--space-8); }
     & .close .btn { min-height: 52px; padding-inline: var(--space-6); transition: background-color var(--dur-quick) var(--ease), border-color var(--dur-quick) var(--ease), color var(--dur-quick) var(--ease), transform var(--dur-quick) var(--ease), box-shadow var(--dur-fast) var(--ease); }
@@ -975,7 +1005,6 @@ body:has(.site) {
       & .nav-in { gap: var(--space-3); }
       & .nav .btn { min-height: 44px; }
       & .aud { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-      & .fgrid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
     }
     @media (width > 760px) { /* site-nav */
       & .menu-panel, & .menu-scrim { display: none; }
@@ -992,16 +1021,15 @@ body:has(.site) {
       /* The phone's calls to action: one full-width button, then a text link. */
       & .hero-ctas { flex-direction: column; align-items: stretch; gap: var(--space-1); }
       & .hero-ctas .btn-line { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--s-line-control); }
-      & .hero-tag { align-items: flex-start; }
-      & .hero-tag .chan-dots { margin-top: var(--space-2); }
       & .note { padding-inline: var(--space-4); --spread: 0.5; }
       & .conn { --chan-cols: 1; }
       & .chan { gap: var(--space-4); }
       & .pay > span { grid-column: 1; }
       & .spec-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
       & .pay { row-gap: var(--space-2); }
-      & .fcard { padding: var(--space-6); }
-      & .fcard > p:not(.ico) { grid-column: 1 / -1; }
+      & .fcard { grid-template-columns: 40px minmax(0, 1fr); padding-block: var(--space-5); }
+      & .fcard > h4 { grid-column: 2; }
+      & .fcard > p, & .fcard > .ffree { grid-column: 1 / -1; }
       & details.credits { padding-inline: var(--space-6); }
       & .aud-card { padding: var(--space-8) var(--space-6) var(--space-6); }
       & .qa { padding-inline: var(--space-4); }
@@ -1044,6 +1072,8 @@ body:has(.site) {
 @keyframes site-fade { from { opacity: 0; } }
 /* A card rising into place as it scrolls in (C-157 motion). */
 @keyframes site-rise { from { opacity: 0; translate: 0 var(--dist-medium, 12px); } }
+/* A heading's line slides up out of its mask (the close's heading). */
+@keyframes site-line { from { translate: 0 105%; } }
 @keyframes site-swap { from { opacity: 0; transform: translateX(calc(-1 * var(--dist-micro, 4px))); filter: blur(var(--blur-small, 2px)); } to { opacity: 1; transform: none; filter: none; } }
 
 /* ==== C-159 shared ==== */
@@ -1144,7 +1174,6 @@ body:has(.site) {
     }
     & .guide .g-back svg { transition: transform var(--dur-fast) var(--ease); }
     & .guide .g-h1 { max-width: 24ch; }
-    & .guide .g-lede { max-width: 60ch; }
     & .guide .g-meta {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5);
       margin-top: var(--space-8); padding-block: var(--space-4); border-block: 1px solid var(--s-line);
@@ -1212,11 +1241,10 @@ body:has(.site) {
     & .guide .g-shot img { width: min(100%, 20rem); height: auto; border: 1px solid var(--s-line); border-radius: var(--r-lg); box-shadow: var(--shadow-lift); }
     & .guide .g-shot figcaption { margin-top: var(--space-3); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--s-text-3); }
 
-    /* ---- the body: reading type at 17 to 19 px, 1.7 leading, a 68ch measure; blocks break out to the column */
+    /* ---- the body: reading type at 17 to 19 px, 1.7 leading; text fills the column (owner: no empty strip beside it) */
     & .gprose { font-size: var(--fs-lede); line-height: 1.7; color: var(--s-text); }
     & .gprose > * { margin: 0; }
     & .gprose > * + * { margin-top: var(--space-6); }
-    & .gprose > :is(p, ul, ol:not(.g-steps, .g-check), h2, h3, blockquote, table) { max-width: 68ch; }
     & .gprose > :is(.g-pair, .g-steps, .g-check, .callout) { margin-block: var(--space-8); }
     & .gprose h2 {
       position: relative; margin-top: var(--space-16); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--tr-h3);
@@ -1290,7 +1318,7 @@ body:has(.site) {
     & .guide .g-qa dt { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 600; color: var(--s-text); }
     & .guide .g-qa .ico { width: 32px; height: 32px; }
     & .guide .g-qa .ico svg { width: 18px; height: 18px; }
-    & .guide .g-qa dd { margin: var(--space-2) 0 0; padding-left: calc(32px + var(--space-3)); max-width: 68ch; font-size: var(--fs-body); line-height: 1.65; color: var(--s-text-2); }
+    & .guide .g-qa dd { margin: var(--space-2) 0 0; padding-left: calc(32px + var(--space-3)); font-size: var(--fs-body); line-height: 1.65; color: var(--s-text-2); }
 
     /* ---- after the article: other guides and related pages, on the deeper paper */
     & .guide .g-next { padding-block: var(--space-section-tight); background: var(--s-surface-2); }
@@ -1732,7 +1760,7 @@ body:has(.site) {
     }
     & .legal-sum-h { display: contents; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--s-text); }
     & .legal-sum-h .ico { grid-row: 1 / span 2; background: var(--s-surface-2); }
-    & .legal-sum-b { grid-column: 2; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text); max-width: 60ch; }
+    & .legal-sum-b { grid-column: 2; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--s-text); }
     & .legal-sum-b p { margin: 0; }
     & .legal-sum-b p + p { margin-top: var(--space-4); }
     & .legal-sum-b strong { font-weight: 600; }
@@ -1741,7 +1769,7 @@ body:has(.site) {
     /* ---- the contents (TocNav, C-159 shared): sticky beside the text, its own scroll when it is taller than the screen */
     & .legal-side .toc { position: sticky; top: calc(var(--nav-h) + var(--space-8)); max-height: calc(100dvh - var(--nav-h) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
-    /* ---- the reading column: measure 64ch for text (about 75 characters); tables and callouts take the column's width */
+    /* ---- the reading column: text, tables and callouts all take the column's full width (owner: no empty strip on the right) */
     & .lprose { color: var(--s-text-2); font-size: var(--fs-body); line-height: 1.7; }
     & .lprose > * + * { margin-top: var(--space-16); }
     & .lprose h2 {
@@ -1751,7 +1779,6 @@ body:has(.site) {
     }
     & .lsec-n { flex: none; color: var(--s-text-3); font-variant-numeric: tabular-nums; font-weight: 600; }
     & .lprose h3 { margin: var(--space-10) 0 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; color: var(--s-text); scroll-margin-top: calc(var(--nav-h) + var(--space-8)); }
-    & .lprose :is(p, ul, ol) { max-width: 64ch; }
     & .lprose p { margin: var(--space-4) 0 0; }
     & .lprose :is(h2, h3) + :is(p, ul, ol) { margin-top: var(--space-3); }
     & .lprose ul { margin: var(--space-4) 0 0; padding-left: var(--space-6); list-style: none; display: grid; gap: var(--space-2); }
@@ -1791,8 +1818,6 @@ body:has(.site) {
     & .lfact dt .ico { grid-column: 1; grid-row: 1 / span 2; align-self: start; background: var(--s-surface-2); }
     & .lfact dt span { grid-column: 2; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--s-text-3); }
     & .lfact dd { grid-column: 2; margin: 0; font-size: var(--fs-body); line-height: var(--lh-body-sm); color: var(--s-text); font-weight: 500; overflow-wrap: anywhere; }
-
-    & .lprose .callout { max-width: 72ch; }
 
     @media (width <= 1060px) { /* site-wide: one column; the summary, then the contents, then the text */
       & .legal-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sum" "side" "prose"; }
@@ -2699,6 +2724,17 @@ body:has(.site) {
     }
     & .gl-hcard h3 { margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
     & .gl-hcard p { margin: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); color: var(--s-text-2); }
+    /* Examples to copy (C-232): what it's for beside the words, the buttons as chips under them. */
+    & .gl-exs { margin-top: var(--space-10); }
+    & .gl-exs h3 { margin: 0 0 var(--space-3); font-size: var(--fs-title); line-height: var(--lh-title); letter-spacing: var(--tr-title); font-weight: 600; }
+    & .gl-exs dl { margin: 0; border-top: 1px solid var(--s-line); }
+    & .gl-exs dl > div { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: var(--space-2) var(--space-6); padding: var(--space-4) 0; border-bottom: 1px solid var(--s-line); }
+    & .gl-exs dt { font-size: var(--fs-body-sm); line-height: var(--lh-body); color: var(--s-text-2); }
+    & .gl-exs dd { margin: 0; }
+    & .gl-exs dd p { margin: 0; line-height: var(--lh-body); color: var(--s-text); }
+    & .gl-exs dd ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+    & .gl-exs dd li { padding: var(--space-1) var(--space-3); border: 1px solid var(--s-line-control); border-radius: var(--r-sm); font-size: var(--fs-label); font-weight: 500; color: var(--s-text); }
+    @media (width < 640px) { & .gl-exs dl > div { grid-template-columns: minmax(0, 1fr); } }
     & .gl-related { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .gl-side { min-width: 0; }
     & .gl-side-in { display: grid; gap: var(--space-5); }
@@ -2926,7 +2962,7 @@ body:has(.site) {
 /* ==== end C-165 mcp page ==== */
 
 /* ==== C-168 mcp highlight ==== */
-/* The MCP highlight (C-168): the hero's "New" link to /mcp, the landing's "Your AI assistant" band
+/* The MCP highlight (C-168): the hero's link to /mcp (a fact in its row, above), the landing's "Your AI assistant" band
    (AiApps.tsx: the copy and four points beside an example chat in the landing's scene language,
    `data-ui`), and the /features bento's extra small cell. Tokens only; no existing rule is edited.
    Motion: the chat is server-rendered in its final state; landing-motion.ts (aiApps) arms it
@@ -2934,24 +2970,6 @@ body:has(.site) {
    label swap inside one box, so nothing moves the layout). Reduced motion: the final state stands. */
 @layer components {
   .site {
-    /* ---- hero: one announcement above the eyebrow, a quiet pill-in-a-pill link */
-    & .hero-new { margin: 0 0 var(--space-5); }
-    & .hero-new-link {
-      display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-      border: 1px solid var(--s-line); border-radius: 999px; background: var(--s-surface); color: var(--s-text); text-decoration: none;
-      font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500;
-      transition: border-color var(--dur-quick) var(--ease), background-color var(--dur-quick) var(--ease);
-    }
-    & .hero-new-pill {
-      display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 var(--space-2); border-radius: 999px;
-      background: var(--iris-soft); color: var(--iris-ink); font-size: var(--fs-micro); font-weight: 600;
-    }
-    & .hero-new-arrow { flex: none; color: var(--s-text-3); transition: transform var(--dur-fast) var(--ease), color var(--dur-quick) var(--ease); }
-    @media (hover: hover) {
-      & .hero-new-link:hover { border-color: var(--s-line-control); }
-      & .hero-new-link:hover .hero-new-arrow { transform: translateX(var(--dist-micro)); color: var(--s-text); }
-    }
-    & .hero-new-link:active { transform: translateY(1px); }
 
     /* ---- a question with a page that says more (C-168, the MCP question): the link follows the answer. */
     & .qa p:has(+ .qa-more) { padding-bottom: var(--space-3); }
@@ -3036,10 +3054,9 @@ body:has(.site) {
       & .mh { grid-template-columns: minmax(0, 1fr); gap: var(--space-head); }
     }
     @media (width <= 760px) { /* site-nav: touch targets */
-      & .hero-new-link { min-height: 44px; }
+      & .facts-link { min-height: 44px; }
     }
     @media (width <= 520px) { /* site-sm */
-      & .hero-new-link { font-size: var(--fs-caption); line-height: var(--lh-caption); }
       & .mh-chat { padding: var(--space-4); }
       & .mh-me { max-width: 92%; }
       & .mh-card { padding: var(--space-3); }

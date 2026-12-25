@@ -78,7 +78,7 @@ tests:
   # AI errors: a model id the provider rejects, from minute 11.
   - interval: 1m
     input_series:
-      - series: 'socialhood_ai_calls_total{feature="message_analysis",model="gemini-3.5-flash-lite",outcome="ok"}'
+      - series: 'socialhood_ai_calls_total{feature="message_analysis",model="moonshotai.kimi-k2.5",outcome="ok"}'
         values: "0+50x40"
       - series: 'socialhood_ai_calls_total{feature="message_analysis",model="bad-model",outcome="error"}'
         values: "0x10 5+5x30"

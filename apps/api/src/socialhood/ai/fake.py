@@ -1,5 +1,5 @@
-"""A deterministic AI provider for tests and for running the app without a Gemini key
-(``AI_PROVIDER=fake``; TR-AI-01).
+"""A deterministic AI provider for tests and for running the app without AWS
+credentials (``AI_PROVIDER=fake``; TR-AI-01).
 
 - ``generate_json`` / ``generate_text`` return what a test queued for the task with ``respond``
   (a value, a callable of the call, or an ``AIError`` to raise), else the task's default. The

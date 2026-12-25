@@ -13,8 +13,8 @@ import pydantic_ai
 import pydantic_ai.models
 import pytest
 from pydantic import BaseModel, ValidationError
-from pydantic_ai.models.google import GoogleModel
-from pydantic_ai.providers.google import GoogleProvider
+from pydantic_ai.models.bedrock import BedrockConverseModel
+from pydantic_ai.providers.bedrock import BedrockProvider
 
 from socialhood.agent import tools
 from socialhood.agent.plan import Condition, Plan, Ref, Step
@@ -77,7 +77,7 @@ PA_ROUTES = {
     "cancel_agent_run": ("post", "/v1/w/{wid}/agent/runs/{run_id}/cancel", None),
     "list_agent_threads": ("get", "/v1/w/{wid}/agent/threads", None),
     "get_agent_policy": ("get", "/v1/w/{wid}/agent/policy", None),
-    "update_agent_policy": ("put", "/v1/w/{wid}/agent/policy", "R2"),
+    "update_agent_policy": ("put", "/v1/w/{wid}/agent/policy", None),  # built in C-231
     "list_agent_approvals": ("get", "/v1/w/{wid}/agent/approvals", None),
     "approve_agent_approval": (
         "post",
@@ -302,8 +302,8 @@ def test_a_plan_is_typed_data() -> None:
 
 def test_pydantic_ai_is_installed_and_no_test_reaches_a_model() -> None:
     assert pydantic_ai.__version__
-    assert GoogleModel.__name__ == "GoogleModel"
-    assert GoogleProvider.__name__ == "GoogleProvider"
+    assert BedrockConverseModel.__name__ == "BedrockConverseModel"
+    assert BedrockProvider.__name__ == "BedrockProvider"
     for name in ("DeferredToolRequests", "DeferredToolResults", "ToolApproved", "ToolDenied"):
         assert hasattr(pydantic_ai, name)
     assert pydantic_ai.models.ALLOW_MODEL_REQUESTS is False

@@ -18,16 +18,15 @@ const email = LEGAL.contactEmail;
 const mail = <a href={`mailto:${email}`}>{email}</a>;
 
 // Grounded in the built system: BUILD_SPEC §5.9, C-056 and C-067 (retention and deletion),
-// C-049/C-053 (email and push), C-057 (Sentry scrubbing), C-145 (one GCP VM in asia-southeast1,
+// C-049/C-053 (email and push), C-057 (Sentry scrubbing), C-145 (one server in AWS Mumbai,
 // nightly backups kept at most 30 days: infra/vm/backup.sh), C-149 (billing and Sentry off until
 // configured), FR-PRV-01/02 and SEC-11/12, the growth-plan integrations (C-103 Sheets, C-116 Shopify,
 // C-120 Razorpay, GR-28 website chat, GR-29 Facebook Pages) and the purge jobs (jobs/tasks/purge.py).
 // C-144 checked it against Meta's Platform Terms §4, the DPDP Act and Rules, and Google's API
 // Services User Data Policy. C-156 added the GDPR mechanics (roles, legal bases, transfers, rights by
-// region), the CCPA section, the shared subprocessor list (lib/subprocessors.ts) and the Gemini
-// paid-tier facts (ai/gemini.py uses an API key on the Gemini Developer API, not Vertex AI; Google's
-// Gemini API Additional Terms, effective 2026-03-23, read 2026-10-29). NOT reviewed by a lawyer (no
-// lawyer budget, C-156).
+// region), the CCPA section and the shared subprocessor list (lib/subprocessors.ts). The AI runs on
+// Amazon Bedrock (AWS, Mumbai, with cross-region inference). NOT reviewed by a lawyer (no lawyer
+// budget, C-156).
 function sections(): LegalSection[] {
   const operator = operatorName(LEGAL);
   const where = publicLocation();
@@ -40,8 +39,8 @@ function sections(): LegalSection[] {
           <p>
             {N} is run by {operator} (&quot;we&quot;, &quot;us&quot;), a sole proprietorship registered in India and based
             in {where}. This policy explains how we handle personal data when you visit our website, when you use the {N}{" "}
-            app, and when you message or comment on a business or creator that uses {N}, on Instagram, Facebook, WhatsApp
-            or a website chat.
+            app, and when you message or comment on a business or creator that uses {N}, on Instagram, Facebook, WhatsApp,
+            YouTube or a website chat.
           </p>
           <LegalFacts />
           <h3>Our role</h3>
@@ -53,7 +52,7 @@ function sections(): LegalSection[] {
             </li>
             <li>
               <strong>Your customers&apos; and followers&apos; data</strong> (the messages, comments, contacts and profiles
-              that arrive from Instagram, Facebook, WhatsApp and website chat, or that a business adds): the business or
+              that arrive from Instagram, Facebook, WhatsApp, YouTube and website chat, or that a business adds): the business or
               creator that connected the account decides why it is processed, and is its controller (and Data Fiduciary).
               We process it on their behalf and on their instructions, as their <strong>processor</strong> (Data
               Processor), under our <Link href="/dpa">Data Processing Agreement</Link>.
@@ -75,7 +74,8 @@ function sections(): LegalSection[] {
           <p>
             Your name, email address and profile photo, through our sign-in provider Clerk (including Google sign-in if you
             use it). Your workspace&apos;s name, time zone, members and their roles, your settings and your notification
-            choices.
+            choices. If you signed up from a link with campaign tags (<code>utm_source</code>, <code>utm_medium</code>,{" "}
+            <code>utm_campaign</code>), those tags, saved with your account so we can see which posts bring sign-ups.
           </p>
           <h3>The accounts you connect</h3>
           <p>
@@ -106,7 +106,7 @@ function sections(): LegalSection[] {
             address they choose to give, their answer to any marketing consent question (with the words shown and the
             time), the page&apos;s address, and their IP address, which we use only to limit abuse. Once the visitor
             opens the chat, it keeps a random visitor ID in their browser so the conversation continues on their next
-            visit. Replies may come from Google&apos;s AI (see <a href="#ai">AI features and Google Gemini</a>), and the
+            visit. Replies may come from our AI (see <a href="#ai">AI features and Amazon Bedrock</a>), and the
             chat says so, with a link to the business&apos;s privacy notice.
           </p>
           <h3>Contacts, orders and consent</h3>
@@ -119,8 +119,8 @@ function sections(): LegalSection[] {
           <p>
             Your knowledge base (text, the content of web pages you link, and files you upload), product catalogue,
             automations, sequences, scheduled posts and messages, captions, and the photos and videos you upload. {N} can
-            also show your posts&apos; and account&apos;s insights, such as reach and saves, but only if you grant Meta&apos;s
-            insights permission; we don&apos;t ask for it today.
+            also show your posts&apos; and account&apos;s insights, such as reach, views and saves. These are totals Meta
+            gives us when you grant its insights permission, not data about the individual people who saw a post.
           </p>
           <h3>What the AI produces</h3>
           <p>
@@ -129,13 +129,20 @@ function sections(): LegalSection[] {
           </p>
           <h3>Billing</h3>
           <p>
-            Your plan and subscription status. Paid plans aren&apos;t on sale yet. When they are, card and other payment
-            details go to Dodo Payments, which runs checkout; we never see or store full card numbers.
+            Your plan and subscription status. Card and other payment details go to Dodo Payments, which runs checkout; we
+            never see or store full card numbers.
           </p>
           <h3>Technical data</h3>
           <p>
             IP addresses and request details, used to keep the service secure and limit abuse; error reports; records of
             AI credit use; and, if you turn on phone notifications, your browser&apos;s push subscription.
+          </p>
+          <h3>How you use the app</h3>
+          <p>
+            Inside the signed-in app we record which pages you open and which buttons you use, errors and actions that fail,
+            and replays of the page layout with every piece of text and everything you type hidden. These are tied to your
+            account ID and workspace ID, never your name, email address or phone number, and never the messages or comments
+            on screen. We use PostHog for this, in the EU, without cookies. It doesn&apos;t run on the public website.
           </p>
         </>
       ),
@@ -189,6 +196,11 @@ function sections(): LegalSection[] {
                   <td>Our legitimate interest in a secure, working service for everyone (Art. 6(1)(f))</td>
                 </tr>
                 <tr>
+                  <td>See how the app is used and which features fail, so we can fix and improve them</td>
+                  <td>Account and workspace IDs, pages and clicks in the app, error reports, layout replays with all text hidden</td>
+                  <td>Our legitimate interest in a working, improving service (Art. 6(1)(f)); you can object</td>
+                </tr>
+                <tr>
                   <td>Meet our legal obligations, and establish or defend legal claims</td>
                   <td>What the obligation or claim needs</td>
                   <td>Legal obligation (Art. 6(1)(c)); legitimate interest (Art. 6(1)(f))</td>
@@ -220,13 +232,16 @@ function sections(): LegalSection[] {
             <li>
               <strong>Instagram:</strong> the account&apos;s ID, username, name and profile picture; direct messages,
               including replies to and mentions in stories, with their photos, videos, voice notes, stickers and reactions;
-              comments and replies on posts and Reels; the posts {N} publishes for the account; and, for the people who
+              comments and replies on posts and Reels; the posts {N} publishes for the account; the account&apos;s and its
+              posts&apos; insights (totals such as reach, views, likes, comments, shares, saves, profile visits and
+              follows); and, for the people who
               message or comment, their name, username, profile picture, whether they follow the account, and the ad or
               link a chat started from.
             </li>
             <li>
-              <strong>Facebook Pages</strong> (with Meta&apos;s approval): the Page&apos;s ID and name; Messenger messages
-              to the Page; comments on the Page&apos;s posts; and the name and profile picture Meta shares for the people
+              <strong>Facebook Pages:</strong> the Page&apos;s ID and name; Messenger messages to the Page; comments on the
+              Page&apos;s posts; the posts {N} publishes to the Page; its followers and its posts&apos; insights (totals
+              such as views, reach, clicks and shares); and the name and profile picture Meta shares for the people
               who write.
             </li>
             <li>
@@ -251,8 +266,9 @@ function sections(): LegalSection[] {
               What was already stored stays in the workspace until the business deletes it.
             </li>
             <li>
-              Deleting an account&apos;s data (Delete account and data, in Connections), deleting the
-              workspace, or a deletion request through Instagram or Facebook removes everything stored for the account
+              Deleting an account&apos;s data (Delete account and data, in Connections) disconnects it at once and
+              removes everything stored for it 15 days later, unless the business reconnects it before then. Deleting the
+              workspace, or a deletion request through Instagram or Facebook, removes everything stored for the account
               within 24 hours. Raw events from Meta are deleted after 30 days in any case.
             </li>
             <li>
@@ -269,25 +285,25 @@ function sections(): LegalSection[] {
     },
     {
       id: "ai",
-      title: "AI features and Google Gemini",
+      title: "AI features and Amazon Bedrock",
       body: (
         <>
           <p>
-            {N}&apos;s AI features use Google&apos;s Gemini API: analysing messages and comments, drafting and sending
+            {N}&apos;s AI features run on Amazon Bedrock, a service of Amazon Web Services (AWS), in its Asia Pacific (Mumbai) region: analysing messages and comments, drafting and sending
             replies, summaries, captions and hashtags, searching your knowledge base, and answering Ask {N} questions.
             Replies are drafted from the business&apos;s own knowledge base and the conversation. For each task we send
-            Google the text it needs, such as a message with the recent conversation and the relevant parts of the knowledge
-            base, and Google returns the result.
+            AWS the text it needs, such as a message with the recent conversation and the relevant parts of the knowledge
+            base, and the model returns the result. The models are Kimi K2.5 and Amazon Titan Text Embeddings. AWS runs
+            them, and the companies that made them don&apos;t receive your data. Some requests may be processed in other AWS
+            Asia Pacific regions.
           </p>
           <p>
-            We use the Gemini API as a paid service. Under{" "}
-            <a href="https://ai.google.dev/gemini-api/terms" rel="noopener noreferrer">
-              Google&apos;s terms for the paid Gemini API
+            Under{" "}
+            <a href="https://aws.amazon.com/service-terms/" rel="noopener noreferrer">
+              AWS&apos;s terms for Amazon Bedrock
             </a>
-            , Google doesn&apos;t use what we send, or what it returns, to improve its products. Google says it keeps
-            prompts and responses for a limited time only to detect misuse of its terms and for any disclosures the law
-            requires, and may store or cache them briefly in any country where it has facilities. We don&apos;t use your
-            data to train AI models either.
+            , AWS doesn&apos;t store what we send, or what it returns, to train AI models, and doesn&apos;t share it with
+            the model providers. We don&apos;t use your data to train AI models either.
           </p>
           <ul>
             <li>
@@ -296,14 +312,18 @@ function sections(): LegalSection[] {
               person). Auto sends without a person reviewing the reply, and only if the business turns it on.
             </li>
             <li>
-              With AI analysis turned off for an account, its messages and comments aren&apos;t sent to Google for analysis
+              With AI analysis turned off for an account, its messages and comments aren&apos;t sent to AWS for analysis
               or summaries. Features you use on purpose, like a suggested reply or Ask {N}, still send the text they need.
             </li>
             <li>
               New workspaces add a short line, &quot;Sent by an automated assistant&quot;, to the messages their automations
               and Auto mode send. A business can change or remove it (Settings → Workspace).
             </li>
-            <li>Ask {N} reads your workspace&apos;s data to answer. It never sends, changes or deletes anything.</li>
+            <li>
+              Ask {N} reads your workspace&apos;s data to answer. It never sends, changes or deletes anything by itself:
+              it can prepare drafts, and suggest an automation (saved switched off) or a contact segment, which is saved
+              only if a member approves it.
+            </li>
           </ul>
           <h3>Automated decisions</h3>
           <p>
@@ -421,7 +441,7 @@ function sections(): LegalSection[] {
               Google Privacy Policy
             </a>
             . Disconnecting the channel in {N} revokes our access with Google and deletes the token at once; deleting its
-            data removes everything else we stored for it within 24 hours. You can also remove {N}&apos;s access at any
+            data removes everything else we stored for it 15 days later, unless you reconnect the channel first. You can also remove {N}&apos;s access at any
             time on Google&apos;s{" "}
             <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">
               third-party connections page
@@ -462,8 +482,7 @@ function sections(): LegalSection[] {
           <SubprocessorTable />
           <p>
             Browser push services (for example Google, Apple, Mozilla and Microsoft) deliver the notifications you turn on,
-            encrypted so only your device can read them. Service health metrics go to Grafana Cloud and contain no personal
-            data. Once paid plans open, Dodo Payments handles payments as merchant of record, under its own privacy policy.
+            encrypted so only your device can read them. Once paid plans open, Dodo Payments handles payments as merchant of record, under its own privacy policy.
           </p>
           <p>
             <strong>Tools a business connects.</strong> A business can connect its own accounts with other services. We then
@@ -519,9 +538,9 @@ function sections(): LegalSection[] {
       body: (
         <>
           <p>
-            We are in India. The website, the app, our API, database, background jobs and backups run on Google Cloud in
-            Singapore (asia-southeast1). Some of our subprocessors process data in other countries, mainly the United
-            States, and Google may process AI requests wherever it has facilities. Each one&apos;s location is on the{" "}
+            We are in India. The website, the app, our API, database, background jobs and backups run on AWS in
+            Mumbai. Some of our subprocessors process data in other countries, mainly the United
+            States, and AWS may process some AI requests in other Asia Pacific regions. Each one&apos;s location is on the{" "}
             <Link href="/subprocessors">subprocessors page</Link>.
           </p>
           <ul>
@@ -575,8 +594,9 @@ function sections(): LegalSection[] {
                     message files
                   </td>
                   <td>
-                    Until the business deletes that account&apos;s data (or Meta asks us to), then permanently removed within
-                    24 hours, usually within minutes.
+                    Until the business deletes that account&apos;s data, then permanently removed 15 days later unless the
+                    business reconnects the account first. When Meta asks us to delete it, within 24 hours, usually within
+                    minutes.
                   </td>
                 </tr>
                 <tr>
@@ -671,16 +691,17 @@ function sections(): LegalSection[] {
             <li>
               <strong>Delete an account&apos;s data</strong> (Connections, owners and admins: Delete account and
               data, in the account&apos;s menu). The account is disconnected at once, then everything
-              stored for it is permanently deleted within 24 hours: its conversations and messages with their AI analysis
+              stored for it is permanently deleted 15 days later: its conversations and messages with their AI analysis
               and suggested replies, its contacts, its comments, its posts and their statistics, the automations and
               scheduled messages and posts for it, the photos and files received or sent in its messages, and the account
-              itself. The workspace&apos;s knowledge base, settings, members and billing, and its other accounts, are kept.
+              itself. Reconnecting the account within those 15 days cancels the deletion and keeps its data. The
+              workspace&apos;s knowledge base, settings, members and billing, and its other accounts, are kept.
             </li>
             <li>
               <strong>Remove {N} from Instagram or Facebook.</strong> Removing {N} in your Instagram or Facebook settings
               disconnects the account. If you also ask for your data to be deleted, Meta sends us your request: we
               disconnect every account connected with your login, in every workspace, and delete each one&apos;s data as
-              described above, along with the raw events Meta sent us for it. You get a confirmation code you can check on
+              described above, within 24 hours rather than after 15 days, along with the raw events Meta sent us for it. You get a confirmation code you can check on
               our <Link href="/data-deletion">data deletion page</Link>; it shows the request as completed once every
               account&apos;s data is gone.
             </li>
@@ -785,7 +806,11 @@ function sections(): LegalSection[] {
           a few view preferences and the website chat&apos;s visitor ID in local storage. We don&apos;t use advertising or
           tracking cookies, so there is no cookie banner. On the public website we count visits with Umami, which sets no
           cookie: it records the page, the referring site, the browser and device type and the country (from the IP
-          address, which isn&apos;t kept), so we can see which pages people read. Every item, what it&apos;s for and how long
+          address, which isn&apos;t kept), so we can see which pages people read. If you came from a link with campaign tags (such as{" "}
+          <code>utm_source=linkedin</code>), the sign-up link carries them and we save them with your new account, so we can
+          see which posts bring sign-ups; nothing is stored in your browser for this. In the signed-in app, PostHog records how
+          the app is used and what fails (see <a href="#what-we-collect">What we collect</a>); it keeps its state in
+          memory only, so it sets no cookie and stores nothing in your browser. Every item, what it&apos;s for and how long
           it lasts is on our <Link href="/cookies">cookies page</Link>.
         </p>
       ),

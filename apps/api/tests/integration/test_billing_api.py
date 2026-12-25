@@ -529,7 +529,7 @@ async def test_readyz_says_whether_billing_and_sentry_are_on(
     app: FastAPI, client: httpx.AsyncClient
 ) -> None:
     ready = (await client.get("/readyz")).json()
-    assert ready["features"] == {"billing": "on", "sentry": "off"}
+    assert ready["features"] == {"billing": "on", "sentry": "off", "posthog": "off"}
     billing_off(app)
     ready = (await client.get("/readyz")).json()
     assert ready["status"] == "ready"

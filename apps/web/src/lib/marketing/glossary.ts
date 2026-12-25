@@ -36,6 +36,10 @@ export type GlossarySource = {
 
 export type GlossaryHandling = { status: Status; title: string; body: string };
 
+/** `buttons`: the quick replies under the message, each at most 20 characters (Meta cuts longer ones). */
+export type GlossaryExample = { title: string; text: string; buttons?: string[] };
+export type GlossaryExamples = { title: string; intro: string; groups: { title: string; items: GlossaryExample[] }[] };
+
 export type GlossaryTerm = {
   /** /glossary/{slug}: lowercase words and hyphens. */
   slug: string;
@@ -51,6 +55,8 @@ export type GlossaryTerm = {
   definition: string;
   /** The detail, a few short paragraphs from Meta's own docs. */
   detail: string[];
+  /** Wording a reader can copy, for a term people look up to find examples. Not counted in `termWords`. */
+  examples?: GlossaryExamples;
   /** How Amplychat handles it, true to the code today. */
   handling: GlossaryHandling[];
   /** Slugs of related terms. */
@@ -209,9 +215,9 @@ export const GLOSSARY: GlossaryTerm[] = [
     handling: [
       // source: services/reply_window.py (HUMAN_AGENT_WINDOW, may_send only for kind "human"); settings.py ig_human_agent_enabled default False; platforms/instagram/adapter.py MESSAGE_TAG
       {
-        status: "approval",
-        title: "Built for replies you write yourself",
-        body: "After 24 hours a reply you type is sent with the tag for up to 7 days, and the inbox shows the time left. It is switched on once Meta approves the tag for Amplychat.",
+        status: "no",
+        title: "Not available yet",
+        body: "Amplychat's replies on Instagram and Messenger follow the 24-hour window. Replies after that aren't available yet.",
       },
       {
         status: "yes",
@@ -752,11 +758,11 @@ export const GLOSSARY: GlossaryTerm[] = [
         title: "Tap first, and a follow nudge that never gates",
         body: "The DM can ask for a tap before the link. A separate invitation to follow never holds the link back.",
       },
-      // source: gtm-pages.ts SWITCH_PAGE (Live comments built, wait on Meta); lib/marketing/plan-table.json active_automations 3/50/unlimited
+      // source: models/automations.py CommentSurface.LIVE (GR-10); lib/marketing/plan-table.json active_automations 3/50/unlimited
       {
-        status: "approval",
+        status: "yes",
         title: "Live comments",
-        body: "Comment automations on Lives are built and reach your account once Meta's approval for Amplychat is complete. Free includes 3 active automations.",
+        body: "Comment automations can answer comments on your Lives too. Free includes 3 active automations.",
       },
     ],
     related: ["private-replies", "quick-replies", "story-mentions"],
@@ -802,7 +808,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "quick-replies",
     term: "Quick replies",
     channel: "Instagram",
-    title: "What are quick replies on Instagram?",
+    title: "Instagram quick replies: meaning and examples",
     definition:
       "Quick replies are preset buttons under a business's Instagram message that the customer taps to answer, instead of typing.",
     detail: [
@@ -812,12 +818,45 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Keep the labels short and clear, and still handle typed answers, because people on a computer won't see the buttons.",
       "Quick replies suit one clear choice at a time: a size, a yes or no, a topic. For a link that should stay in the chat, use a link button instead. A short question above the buttons tells people what to pick and why.",
     ],
+    examples: {
+      title: "Quick reply examples to copy",
+      intro:
+        "People use “quick replies” for two things: the buttons this page describes, and short answers you save and send yourself. Here are examples of both. Change the words in [brackets] to yours.",
+      groups: [
+        {
+          title: "Quick reply messages with buttons",
+          items: [
+            { title: "Someone commented for a link", text: "Thanks for commenting! Shall I send you the link?", buttons: ["Yes, send it", "I have a question"] },
+            { title: "A first message", text: "Hi! What can we help you with?", buttons: ["Prices", "Delivery", "Book a visit", "Talk to a person"] },
+            { title: "Choosing a size", text: "Which size are you looking for?", buttons: ["S", "M", "L", "Not sure"] },
+            { title: "Booking", text: "Which time suits you this week?", buttons: ["Morning", "Afternoon", "Evening"] },
+            { title: "A serious buyer or not", text: "When do you need it by?", buttons: ["This week", "This month", "Just looking"] },
+          ],
+        },
+        {
+          title: "A saved answer you send yourself",
+          items: [
+            { title: "Price", text: "Thanks for asking! The [product] is [price], and delivery is [cost]. Shall I put one aside for you?" },
+            { title: "Delivery", text: "We deliver to [area] in [number] days. Send me your postcode and I'll check yours." },
+            { title: "In stock", text: "Yes, we have it in [size or colour] today. Would you like the link to order?" },
+            { title: "Opening hours", text: "We're open [days], [time] to [time], at [address]. You can also order here in the chat." },
+            { title: "A problem with an order", text: "I'm sorry about that. Send me your order number and a photo, and I'll look into it today." },
+          ],
+        },
+      ],
+    },
     handling: [
       // source: schemas/flows.py SendStep quick_replies (up to 13); platforms/instagram/adapter.py MAX_QUICK_REPLIES
       {
         status: "yes",
         title: "In every flow",
         body: "A flow message can offer quick replies, wait for the tap and go to that option's next step. Typed answers have their own path.",
+      },
+      // source: services/saved_replies.py ("/" shortcut, {first_name}); the composer and a flow's send step use them
+      {
+        status: "yes",
+        title: "Saved replies in the inbox",
+        body: "Save an answer once and type / and its shortcut to use it. It can fill in the customer's first name.",
       },
       // source: platforms/whatsapp/adapter.py (no reply buttons)
       {
@@ -829,7 +868,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     related: ["comment-to-dm", "private-replies", "ice-breakers"],
     learn: GUIDE_COMMENT_TO_DM,
     sources: [S.quickReplies],
-    updated: READ,
+    updated: "2026-12-24",
   },
   {
     slug: "story-mentions",
@@ -888,16 +927,16 @@ export const GLOSSARY: GlossaryTerm[] = [
         title: "Instagram Login",
         body: "You connect with your Instagram login. Amplychat asks for messages, comments and publishing; it doesn't need a Facebook Page.",
       },
-      // source: settings.py ig_request_insights_scope default False (C-155)
+      // source: platforms/instagram/oauth.py INSIGHTS_SCOPE (IG_REQUEST_INSIGHTS_SCOPE on in production), platforms/instagram/insights.py
       {
-        status: "approval",
+        status: "yes",
         title: "Post insights",
-        body: "Post insights follow Meta's approval, so Amplychat doesn't ask for them yet.",
+        body: "Amplychat also asks for insights, so your posts show figures such as reach, views and saves.",
       },
       {
         status: "yes",
-        title: "Instagram, WhatsApp and website chat in one inbox",
-        body: "Instagram DMs and comments sit next to WhatsApp and website chat, with AI replies from your own knowledge.",
+        title: "Instagram, Facebook, WhatsApp and website chat in one inbox",
+        body: "Instagram DMs and comments sit next to Messenger, Page comments, WhatsApp and website chat, with AI replies from your own knowledge.",
       },
     ],
     related: ["instagram-professional-account", "meta-app-review", "24-hour-messaging-window"],
@@ -952,20 +991,20 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Meta's docs say an app must complete App Review before it can request permissions with Advanced Access from any user. An app that serves many businesses needs that access; an app a business builds only for itself doesn't.",
       // source: Messenger message tags (read through a search engine's copy, 2026-10-31): the human agent tag needs approval
       "Some features need their own approval, such as the human agent tag. Until a permission is approved, Meta doesn't send the app those events or let it act for other accounts.",
-      "This is why messaging tools say some features wait on Meta: the code can be ready before Meta has approved it.",
+      "This is why a messaging tool can have a feature built that Meta hasn't approved yet.",
       "Review looks at how the app uses each permission, usually through a screen recording and written steps, and it can take more than one round. Until then, the app works only with accounts its developer owns or manages.",
     ],
     handling: [
-      // source: app/(marketing)/ai-info/page.tsx and safety/page.tsx (App Review pending); gtm-pages.ts statuses
+      // source: Meta App Review result, 2026-12-17 (owner): all requested permissions approved except Human Agent
       {
-        status: "approval",
-        title: "Amplychat's review is in progress",
-        body: "Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Features that need it are marked With Meta's approval across the site.",
+        status: "yes",
+        title: "Amplychat's app is approved",
+        body: "Meta approved Amplychat's app for Instagram, Facebook Pages and WhatsApp, including comments, Live comments, chats from ads and post insights. Each business still connects its own accounts through Meta's own login.",
       },
       {
-        status: "approval",
-        title: "Facebook Pages and Messenger",
-        body: "Built and waiting on Meta's approval, like Live comments, chats from ads and post insights.",
+        status: "no",
+        title: "The human agent tag",
+        body: "Amplychat doesn't offer the human agent tag yet, so a reply after the 24-hour window has to wait until the customer writes again.",
       },
     ],
     related: ["instagram-messaging-api", "human-agent-tag", "business-verification"],

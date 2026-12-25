@@ -3,8 +3,10 @@
 for each live YouTube channel, and this reads the channel's comment threads newest first.
 
 - Up to MAX_PAGES pages of ``commentThreads.list`` (100 threads each, 1 unit a page) go through
-  the comment intake (services/automations/comments.py), which skips the channel's own comments
-  and stores each comment once. The poll stops at the first page that stored nothing new.
+  the comment intake (services/automations/comments.py), which stores each comment once and marks
+  the comments the channel answered on YouTube. The poll stops at the first page that stored
+  nothing new; once an hour (REREAD_EVERY_S) it reads on through the last 7 days' threads, so
+  replies made on YouTube to older threads are found too (C-233).
 - The first poll of a channel (no comment of it stored yet) is a backfill: stored the same way, no
   events, the posts recounted at the end of each page. Later polls are live: comment.created,
   post.updated and the post's total, like a webhook. No automation ever runs on a YouTube comment.
@@ -14,8 +16,8 @@ for each live YouTube channel, and this reads the channel's comment threads newe
 - The sandbox channel's stateless comments are read per stored video
   (platforms/youtube/comments.SandboxComments).
 
-shortcut: threads come newest thread first, so a new reply on an old thread is missed until the
-6-hourly media sync's per-post backfill reads that video; poll per video if replies matter more.
+shortcut: YouTube includes only a few replies with a thread, so a reply deep in a long thread is
+missed; read comments.list per thread if that matters.
 """
 
 from __future__ import annotations
@@ -44,12 +46,14 @@ from socialhood.repositories import comment_analyses as stats
 from socialhood.repositories import comments as comments_repo
 from socialhood.repositories import social_accounts as accounts
 from socialhood.services.comments import views
+from socialhood.services.comments.queries import NEEDS_REPLY_WINDOW
 
 log = get_logger(__name__)
 
 MAX_PAGES = 5
 LIVE = (AccountStatus.ACTIVE, AccountStatus.ERROR)
 SANDBOX_VIDEOS = 25
+REREAD_EVERY_S = 3500  # just under an hour, so the fourth 15-minute poll reads on again
 
 
 @dataclass(frozen=True)
@@ -106,6 +110,7 @@ async def poll_account(
             else [(acct.platform_account_id, None)]
         )
         pages = stored = 0
+        reread = bool(await redis.set(f"ytreread:{account_id}", 1, nx=True, ex=REREAD_EVERY_S))
         for channel_id, video_id in sources:
             cursor: str | None = None
             for _ in range(MAX_PAGES):
@@ -125,7 +130,11 @@ async def poll_account(
                 pages += 1
                 new = await _store(sessionmaker, redis, deps, acct, page.comments, now, backfill)
                 stored += new
-                if not new or not page.next_cursor:
+                recent = reread and any(
+                    c.parent_id is None and c.occurred_at > now - NEEDS_REPLY_WINDOW
+                    for c in page.comments
+                )
+                if not (new or recent) or not page.next_cursor:
                     break
                 cursor = page.next_cursor
     log.info("youtube_comments_polled", account_id=str(account_id), pages=pages, stored=stored)
@@ -168,7 +177,8 @@ async def _store(
     new = 0
     async with sessionmaker() as session:
         posts: set[uuid.UUID] = set()
-        for comment in comments:
+        # Oldest first: a reply is taken after the comment it answers.
+        for comment in sorted(comments, key=lambda c: c.occurred_at):
             taken = await intake(
                 session, acct, comment, deps=lambda: deps, now=now, backfill=backfill
             )

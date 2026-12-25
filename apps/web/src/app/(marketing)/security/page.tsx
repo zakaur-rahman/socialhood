@@ -100,7 +100,7 @@ export default function SecurityPage() {
                 items={[
                   <>The {SITE_NAME} website and the signed-in app on the same domain.</>,
                   <>The {SITE_NAME} API and the website chat widget it serves.</>,
-                  <>How we handle your workspace&apos;s data and your connected Instagram and WhatsApp accounts.</>,
+                  <>How we handle your workspace&apos;s data and your connected Instagram, Facebook and WhatsApp accounts.</>,
                 ]}
               />
             </section>
@@ -112,7 +112,7 @@ export default function SecurityPage() {
                 icon={CircleMinus}
                 items={[
                   <>
-                    Services we use but don&apos;t run, such as Clerk, Meta, Google Cloud, Cloudinary, Sentry and Dodo Payments.
+                    Services we use but don&apos;t run, such as Clerk, Meta, AWS, Cloudinary, Sentry and Dodo Payments.
                     Report those to the provider.
                   </>,
                   <>Denial of service, load testing, spam and social engineering of our team or customers.</>,

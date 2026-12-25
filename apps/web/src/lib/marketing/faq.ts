@@ -28,7 +28,7 @@ export const FAQ_BAN_RISK: FaqItem = {
 export const FAQ_ACCOUNT_LOGIN: FaqItem = {
   question: "Do I have to share my Instagram password?",
   answer:
-    "No. You connect with Instagram's own login, and WhatsApp with Meta's sign-up window, and choose what to allow there. Amplychat receives an access token, which it stores encrypted, never your password. You can disconnect an account at any time.",
+    "No. You connect Instagram with Instagram's own login, Facebook Pages with Facebook's login, and WhatsApp with Meta's sign-up window, and choose what to allow there. Amplychat receives an access token, which it stores encrypted, never your password. You can disconnect an account at any time.",
 };
 
 export const FAQ_PROFESSIONAL: FaqItem = {
@@ -90,7 +90,7 @@ export const FAQ_ACCOUNTS: FaqItem = {
 export const FAQ_24_HOURS: FaqItem = {
   question: "Why can't I message a customer who wrote to me days ago?",
   answer:
-    "Instagram only allows businesses to message a customer within 24 hours of the customer's last message. Once they write again, you can reply. Amplychat shows when this window closes.",
+    "Instagram and Messenger only allow businesses to message a customer within 24 hours of the customer's last message. Once they write again, you can reply. Amplychat shows when this window closes.",
 };
 
 export const FAQ_FOLLOW_GATE: FaqItem = {
@@ -158,7 +158,7 @@ export const FAQ_GROUPS: { id: string; title: string; items: FaqItem[] }[] = [
   { id: "the-ai", title: "The AI", items: [FAQ_AUTO_REPLY, FAQ_MADE_UP, FAQ_ROBOTIC, FAQ_TAKEOVER] },
   {
     id: "instagram-and-whatsapp",
-    title: "Instagram and WhatsApp",
+    title: "Instagram, Facebook and WhatsApp",
     items: [FAQ_PROFESSIONAL, FAQ_ACCOUNT_LOGIN, FAQ_ACCOUNTS, FAQ_24_HOURS, FAQ_BAN_RISK, FAQ_FOLLOW_GATE, FAQ_POSTS],
   },
   { id: "plans", title: "Plans and billing", items: [FAQ_FREE_LIMIT, FAQ_CREDITS, FAQ_WHATSAPP_FEES, FAQ_CANCEL] },

@@ -1,13 +1,10 @@
 import {
   Building2,
-  ChartLine,
   CircleX,
   Hourglass,
   Mail,
-  ShieldOff,
   ShoppingCart,
   Sparkles,
-  Sprout,
   Tag,
   UserCheck,
   UserX,
@@ -50,9 +47,10 @@ function planState(card: PlanCard | undefined): string {
 const tone = { live: "var(--ok)", waiting: "var(--wait-mark)", yours: "var(--iris)" } as const;
 
 const CLAIMS = [
-  <>that it is a Meta Business Partner, or certified, endorsed or approved by Meta;</>,
+  // C-228: Meta approved the app's permissions (true, said on the site); that isn't a partnership.
+  <>that it is a Meta Business Partner, or certified or endorsed by Meta (Meta approved its app&apos;s permissions, nothing more);</>,
   <>that it is SOC 2, ISO 27001, HIPAA or otherwise certified;</>,
-  <>that it has a given number of users, customers or messages, or any uptime figure;</>,
+  <>that it has a given number of users, customers or messages, or that it guarantees any uptime;</>,
   <>that it guarantees an account will never be restricted or banned;</>,
   <>that it can require a follow before sending a link, or message people who haven&apos;t written first;</>,
   <>that it includes or resells WhatsApp message charges;</>,
@@ -114,9 +112,9 @@ export default async function AiInfoPage() {
           <p className="fact-lead-h">{SITE_DESCRIPTION}</p>
           <p>
             It is a web app (installable from the browser, no app store app). It reads and answers Instagram DMs and comments,
-            WhatsApp messages and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
+            Facebook Page messages and comments, WhatsApp messages and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
             knowledge, handing anything it can&apos;t answer to a person; runs comment-to-DM and DM keyword automations;
-            schedules Instagram posts, carousels, Reels and Stories; analyses comments; and answers questions about the
+            schedules Instagram and Facebook posts, carousels, Reels and Stories; analyses comments; and answers questions about the
             workspace&apos;s own data (Ask {SITE_NAME}, which never sends or changes anything by itself).
           </p>
         </div>
@@ -126,7 +124,7 @@ export default async function AiInfoPage() {
         <ul className="fgrid">
           <InfoCard icon={UserCheck}>
             <p>
-              <strong>For:</strong> small businesses and shops that sell or answer customers on Instagram and WhatsApp, and
+              <strong>For:</strong> small businesses and shops that sell or answer customers on Instagram, Facebook and WhatsApp, and
               creators who run link drops, freebies or bookings through comments and DMs. Global, in English.
             </p>
           </InfoCard>
@@ -192,23 +190,14 @@ export default async function AiInfoPage() {
 
       <InfoBand id="limits" title="Honest limits">
         <ul className="fgrid">
-          <InfoCard icon={Sprout}>
-            <p>{SITE_NAME} is new. It has no public customer count, reviews or testimonials.</p>
-          </InfoCard>
           <InfoCard icon={Hourglass}>
             <p>
-              Meta App Review for {SITE_NAME}&apos;s app is pending. Some features, including Live comments, chats from ads,
-              entry links and Facebook Pages, work only once Meta approves them.
+              Replies on Instagram and Messenger go out only within 24 hours of the customer&apos;s last message. The
+              human agent tag, which lets a person reply for up to 7 days, isn&apos;t available yet.
             </p>
-          </InfoCard>
-          <InfoCard icon={ChartLine}>
-            <p>Instagram post insights need a Meta permission the app doesn&apos;t request yet.</p>
           </InfoCard>
           <InfoCard icon={ShoppingCart}>
             <p>Shopify sync arrives with the Shopify app listing. WhatsApp broadcasts are coming soon.</p>
-          </InfoCard>
-          <InfoCard icon={ShieldOff}>
-            <p>No SOC 2, ISO 27001 or other certification, and no Meta partner badge. No uptime figure is published.</p>
           </InfoCard>
           <InfoCard icon={Sparkles} iconClassName="ico-ai">
             <p>The AI answers only from the business&apos;s knowledge and conversation, and can still be wrong.</p>

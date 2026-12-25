@@ -161,6 +161,7 @@ function Body() {
       </ul>
       <Callout tone="note" title="What to know before you decide">
         <ul>
+          <li>WhatsApp is part of the Creator and Business plans. The Free plan doesn&apos;t include it.</li>
           <li>
             Meta bills WhatsApp messaging fees to your business directly. {N}&apos;s plans don&apos;t include them and add
             nothing on top.
@@ -171,7 +172,6 @@ function Body() {
           <li>
             Product messages from your WhatsApp catalogue need your own Meta catalogue and Meta&apos;s approval.
           </li>
-          <li>Connecting WhatsApp depends on Meta&apos;s approval of {N}&apos;s app.</li>
         </ul>
       </Callout>
       <p>
@@ -190,7 +190,7 @@ export const WHATSAPP_API_VS_APP: Guide = {
     "The WhatsApp Business app and the API compared for small businesses and creators: costs, templates, the 24-hour window, teams, and when to switch.",
   h1: "WhatsApp Business API vs the WhatsApp Business app: what small businesses need",
   published: "2026-10-28",
-  updated: "2026-10-31",
+  updated: "2026-12-18",
   readingMinutes: 5,
   author: GUIDE_AUTHOR,
   tags: ["WhatsApp"],
@@ -214,6 +214,7 @@ export const WHATSAPP_API_VS_APP: Guide = {
     },
   ],
   related: [
+    { label: "WhatsApp automation in Amplychat", href: "/whatsapp" },
     { label: "WhatsApp auto-reply in Amplychat", href: "/whatsapp/auto-reply" },
     { label: "The AI inbox", href: "/features/ai-inbox" },
     // C-163: the matching audience page beside the comparison (the SEO audit's internal-linking finding).

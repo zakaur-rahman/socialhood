@@ -18,6 +18,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
+import { PLATFORM_LOGO_RING } from "@/components/connections/PlatformGlyph";
 import { YouTubeGlyph } from "@/components/connections/YouTubeGlyph";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,7 @@ import type { ScheduledPostSummary, SocialAccount } from "@/lib/api/types";
 import { formatCount } from "@/lib/automations/format";
 import { plural } from "@/lib/copy";
 import { initial } from "@/lib/inbox/format";
-import { captionLine, POST_STATUS, youtubeStatus } from "@/lib/schedule/format";
+import { captionLine, POST_STATUS, UNKNOWN_ACCOUNT_COLOR, youtubeStatus } from "@/lib/schedule/format";
 import { IDENTITY_FILL } from "@/lib/ui/identity";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +44,17 @@ import { accountColor, useSchedule } from "./schedule-context";
 const THUMB_SIZE = { 24: "size-6 rounded-sm", 40: "size-10 rounded-md", 48: "size-12 rounded-lg" } as const;
 
 /**
- * The post's first image with the account's ring colour (UX-SCR-04), or a calm placeholder by
- * format when there is no media yet.
+ * The ring says which platform the account is on (owner, 2026-12-22, C-230): with more accounts
+ * than identities, identity rings repeated and told nothing. Neutral for an account the page
+ * doesn't know, or a disconnected one.
+ */
+function platformRing(account: SocialAccount | undefined): string {
+  return account && account.status !== "disconnected" ? PLATFORM_LOGO_RING[account.platform] : UNKNOWN_ACCOUNT_COLOR.ring;
+}
+
+/**
+ * The post's first image in its first account's platform ring (UX-SCR-04, C-230), or a calm
+ * placeholder by format when there is no media yet.
  */
 export function PostThumbnail({
   post,
@@ -57,7 +67,7 @@ export function PostThumbnail({
 }) {
   const schedule = useSchedule();
   const [failed, setFailed] = useState(false);
-  const color = accountColor(schedule, post.targets[0]?.social_account_id);
+  const ring = platformRing(schedule.accounts.get(post.targets[0]?.social_account_id ?? ""));
   // A video uploaded straight to YouTube has no thumbnail of ours: YouTube's mark stands in.
   const youtube = isYouTubePost(post, schedule.accounts);
   const Icon = post.format === "reel" ? Clapperboard : post.format === "carousel" ? GalleryHorizontal : ImageOff;
@@ -66,7 +76,7 @@ export function PostThumbnail({
       className={cn(
         "relative grid shrink-0 place-items-center overflow-hidden bg-field ring-2 ring-offset-1 ring-offset-panel",
         THUMB_SIZE[size],
-        color.ring,
+        ring,
         className,
       )}
     >
@@ -90,7 +100,7 @@ export function PostThumbnail({
 }
 
 /**
- * The account's picture in its identity ring (UX-SCR-04), or its initial on the same identity's
+ * The account's picture in its platform's ring (C-230), or its initial on its identity's
  * gradient (lib/ui/identity, D-13). The initial is decorative: the name is beside the avatar, or
  * on the button or group that holds it.
  */
@@ -102,7 +112,7 @@ export function AccountAvatar({ account, accountId, size = 20 }: { account?: Soc
     <Avatar
       className={cn(
         "ring-2 ring-offset-1 ring-offset-panel",
-        color.ring,
+        platformRing(account),
         size === 20 ? "size-5" : size === 28 ? "size-7" : "size-9",
       )}
     >
@@ -273,7 +283,7 @@ export function PostMenu({
         <DropdownMenuItem asChild>
           <Link href={schedule.composerHref(post)}>
             <Pencil aria-hidden />
-            {status === "failed" || status === "canceled" ? "Edit and retry" : status === "draft" || status === "scheduled" ? "Edit" : "Open"}
+            {status === "failed" || status === "canceled" ? "Edit and retry" : status === "draft" || status === "scheduled" || status === "pending_approval" ? "Edit" : "Open"}
           </Link>
         </DropdownMenuItem>
         {status === "scheduled" ? (
@@ -305,7 +315,7 @@ export function PostMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {status === "scheduled" ? (
+        {status === "scheduled" || status === "pending_approval" ? (
           <DropdownMenuItem onSelect={() => actions.unschedule(post)}>
             <Undo2 aria-hidden /> Move to drafts
           </DropdownMenuItem>

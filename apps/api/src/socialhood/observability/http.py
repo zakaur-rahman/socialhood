@@ -19,7 +19,7 @@ from fastapi import APIRouter, Request, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from socialhood.errors import ApiError
-from socialhood.observability import gauges
+from socialhood.observability import gauges, posthog
 from socialhood.observability.metrics import (
     HTTP_DURATION,
     HTTP_REQUESTS,
@@ -73,6 +73,7 @@ class MetricsMiddleware:
             if not response_started:
                 status = 500
             sentry_sdk.capture_exception(error)
+            posthog.report(error, component="api", route=route_template(scope))
             raise
         finally:
             method = scope.get("method", "")

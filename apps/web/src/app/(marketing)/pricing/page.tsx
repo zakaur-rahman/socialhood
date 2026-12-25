@@ -40,14 +40,15 @@ export async function generateMetadata() {
 export default async function PricingPage() {
   const pricing = buildPricing(await fetchPlans());
   const pro = pricing.plans.find((card) => card.plan === "pro");
+  const trialDays = pro?.available ? pro.trialDays : 0;
   return (
     <main id="main" tabIndex={-1} className="flex-1 outline-none">
       <JsonLd data={softwareApplicationJsonLd(pricing)} />
       <BreadcrumbJsonLd name="Pricing" path={PRICING_PATH} />
       <Pricing pricing={pricing} />
-      <PlanMatrix />
+      <PlanMatrix trialDays={trialDays} />
       <WhatsAppCharges />
-      <FinalCta trialDays={pro?.available ? pro.trialDays : 0} />
+      <FinalCta trialDays={trialDays} />
     </main>
   );
 }

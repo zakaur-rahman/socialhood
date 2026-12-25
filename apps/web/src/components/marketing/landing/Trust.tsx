@@ -15,7 +15,7 @@ export const TRUST_POINTS: { title: string; body: string; icon: LucideIcon }[] =
     icon: Trash2,
     body: "Disconnect an account whenever you like. When you delete your workspace, its data, including uploaded media, is permanently removed within 24 hours.",
   },
-  { title: "Official Meta APIs", icon: BadgeCheck, body: "Instagram and WhatsApp connect through Meta's official, approved APIs." },
+  { title: "Official Meta APIs", icon: BadgeCheck, body: "Instagram, Facebook and WhatsApp connect through Meta's official, approved APIs." },
 ];
 
 /**

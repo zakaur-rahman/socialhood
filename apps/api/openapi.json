@@ -1221,6 +1221,7 @@
               "discriminator": {
                 "mapping": {
                   "automation_draft": "#/components/schemas/AutomationDraftAction",
+                  "change": "#/components/schemas/ChangeAction",
                   "flow_proposal": "#/components/schemas/FlowProposalAction",
                   "reply_to_comment": "#/components/schemas/CommentReplyAction",
                   "schedule_message": "#/components/schemas/ScheduleMessageAction",
@@ -1243,6 +1244,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/SegmentProposalAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeAction"
                 }
               ]
             },
@@ -1476,6 +1480,7 @@
               "discriminator": {
                 "mapping": {
                   "automation_draft": "#/components/schemas/AutomationDraftAction",
+                  "change": "#/components/schemas/ChangeAction",
                   "flow_proposal": "#/components/schemas/FlowProposalAction",
                   "reply_to_comment": "#/components/schemas/CommentReplyAction",
                   "schedule_message": "#/components/schemas/ScheduleMessageAction",
@@ -1498,6 +1503,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/SegmentProposalAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ChangeAction"
                 }
               ]
             },
@@ -3339,7 +3347,10 @@
               {
                 "enum": [
                   "automation",
-                  "segment"
+                  "segment",
+                  "post",
+                  "knowledge",
+                  "media"
                 ],
                 "type": "string"
               },
@@ -3370,6 +3381,31 @@
           "summary"
         ],
         "title": "ApprovalOutcome",
+        "type": "object"
+      },
+      "ApproveRequest": {
+        "additionalProperties": false,
+        "description": "POST \u2026/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),\nor ``now`` to publish at once. A kept time that has passed is 409 conflict.",
+        "properties": {
+          "now": {
+            "default": false,
+            "title": "Now",
+            "type": "boolean"
+          },
+          "publish_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish At"
+          }
+        },
+        "title": "ApproveRequest",
         "type": "object"
       },
       "AskStep": {
@@ -6006,6 +6042,117 @@
         "title": "BranchStep",
         "type": "object"
       },
+      "BrandProfileSources": {
+        "properties": {
+          "post_captions": {
+            "title": "Post Captions",
+            "type": "integer"
+          },
+          "website_pages": {
+            "title": "Website Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "website_pages",
+          "post_captions"
+        ],
+        "title": "BrandProfileSources",
+        "type": "object"
+      },
+      "BrandProfileSuggestion": {
+        "description": "POST \u2026/ai-settings/suggestion (GR-49): a drafted brand profile, not saved. A field the\nAI couldn't tell is null (or an empty list).",
+        "properties": {
+          "business_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Description"
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "do_list": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Do List",
+            "type": "array"
+          },
+          "dont_list": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dont List",
+            "type": "array"
+          },
+          "emoji_policy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "light",
+                  "lots"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji Policy"
+          },
+          "sign_off": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign Off"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/BrandProfileSources"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "friendly",
+                  "professional",
+                  "playful",
+                  "concise"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "BrandProfileSuggestion",
+        "type": "object"
+      },
       "BreakdownMetric": {
         "description": "One account's count for the week against the week before, with a weekly series. A value\nthe platform can't give is None and ``unavailable`` says why (``insights_not_granted``,\n``no_readings``); a count is never None for that reason.",
         "properties": {
@@ -6137,6 +6284,24 @@
           "series"
         ],
         "title": "BreakdownMetric",
+        "type": "object"
+      },
+      "BreakdownRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "BreakdownRow",
         "type": "object"
       },
       "Broadcast": {
@@ -7329,6 +7494,74 @@
           "default_currency"
         ],
         "title": "CatalogueLimits",
+        "type": "object"
+      },
+      "ChangeAction": {
+        "description": "C-231: a change made with one of the MCP tools (agent/mcp_bridge.py). With ``approval_id``\nit waits for a member's approval, like a proposal, and nothing has changed. Without one it\nwas saved at once (a draft post) and ``route`` opens it.",
+        "properties": {
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "kind": {
+            "const": "change",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Lines",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "route",
+          "kind",
+          "tool",
+          "title",
+          "lines"
+        ],
+        "title": "ChangeAction",
         "type": "object"
       },
       "Checklist": {
@@ -11619,6 +11852,17 @@
             ],
             "title": "Replies"
           },
+          "skip_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Rate"
+          },
           "swipes_forward": {
             "anyOf": [
               {
@@ -13183,6 +13427,287 @@
           "mine"
         ],
         "title": "InboxCounts",
+        "type": "object"
+      },
+      "InsightBreakdown": {
+        "description": "One figure split by a dimension, largest first (ages in order). ``of`` says whose figures\nthey are: the post's, or the whole account's (Instagram gives no viewers per post).",
+        "properties": {
+          "name": {
+            "enum": [
+              "sources",
+              "search_terms",
+              "external_sites",
+              "playback",
+              "devices",
+              "systems",
+              "followers",
+              "ads",
+              "distribution",
+              "ages",
+              "genders",
+              "countries",
+              "regions",
+              "cities",
+              "reactions",
+              "clicks",
+              "shared_to",
+              "profile_actions"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "of": {
+            "enum": [
+              "post",
+              "followers",
+              "reached",
+              "engaged"
+            ],
+            "title": "Of",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "unit": {
+            "enum": [
+              "percent",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "of",
+          "unit",
+          "rows"
+        ],
+        "title": "InsightBreakdown",
+        "type": "object"
+      },
+      "InsightDay": {
+        "properties": {
+          "comments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows"
+          },
+          "likes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likes"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "watch_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Minutes"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "InsightDay",
+        "type": "object"
+      },
+      "InsightTotals": {
+        "description": "Totals only some platforms give, as they are now. None: not given for this post.",
+        "properties": {
+          "avg_view_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg View Seconds"
+          },
+          "dislikes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dislikes"
+          },
+          "engaged_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engaged Views"
+          },
+          "facebook_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook Views"
+          },
+          "first_plays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Plays"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows"
+          },
+          "organic_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organic Views"
+          },
+          "paid_views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Views"
+          },
+          "playlist_adds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playlist Adds"
+          },
+          "replays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replays"
+          },
+          "unfollows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unfollows"
+          },
+          "watch_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Minutes"
+          }
+        },
+        "title": "InsightTotals",
         "type": "object"
       },
       "InstagramConnectComplete": {
@@ -18037,6 +18562,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -18229,6 +18755,106 @@
         "title": "PostDetail",
         "type": "object"
       },
+      "PostInsights": {
+        "description": "GET \u2026/analytics/posts/{post_id}/insights (C-234): everything the platform gives about one\npost. A part it doesn't give is empty, never estimated.\n\n``status`` is about the parts read from the platform when the page opens (totals, days,\nretention, breakdowns): ``permission`` (access not granted), ``too_early`` (YouTube gives them\nabout two days after publishing) or ``unavailable`` (it can't be read now).",
+        "properties": {
+          "breakdowns": {
+            "items": {
+              "$ref": "#/components/schemas/InsightBreakdown"
+            },
+            "title": "Breakdowns",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/InsightDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/PostPerformance"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateComparison"
+            },
+            "title": "Rates",
+            "type": "array"
+          },
+          "rates_age": {
+            "enum": [
+              "1h",
+              "6h",
+              "12h",
+              "23h",
+              "24h",
+              "72h",
+              "7d",
+              "30d",
+              "lifetime"
+            ],
+            "title": "Rates Age",
+            "type": "string"
+          },
+          "retention": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Retention",
+            "type": "array"
+          },
+          "retention_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Rank"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "permission",
+              "too_early",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/InsightTotals"
+          },
+          "typical_posts": {
+            "title": "Typical Posts",
+            "type": "integer"
+          },
+          "views_over_time": {
+            "items": {
+              "$ref": "#/components/schemas/ViewsPoint"
+            },
+            "title": "Views Over Time",
+            "type": "array"
+          }
+        },
+        "required": [
+          "performance",
+          "views_over_time",
+          "typical_posts",
+          "rates_age",
+          "rates",
+          "status",
+          "totals",
+          "days",
+          "retention",
+          "breakdowns"
+        ],
+        "title": "PostInsights",
+        "type": "object"
+      },
       "PostList": {
         "properties": {
           "items": {
@@ -18347,6 +18973,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -18410,6 +19037,7 @@
                 "enum": [
                   "1h",
                   "6h",
+                  "12h",
                   "23h",
                   "24h",
                   "72h",
@@ -20180,6 +20808,44 @@
           "rates"
         ],
         "title": "RateCardOut",
+        "type": "object"
+      },
+      "RateComparison": {
+        "description": "A rate in % (likes, comments, shares and saves are per view) against the median of the\nearlier posts at the same age.",
+        "properties": {
+          "rate": {
+            "enum": [
+              "like_rate",
+              "comment_rate",
+              "share_rate",
+              "save_rate",
+              "skip_rate",
+              "avg_view_percent"
+            ],
+            "title": "Rate",
+            "type": "string"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rate",
+          "value"
+        ],
+        "title": "RateComparison",
         "type": "object"
       },
       "RazorpayConnect": {
@@ -21958,6 +22624,41 @@
             "title": "Ready",
             "type": "boolean"
           },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By User Id"
+          },
           "share_to_feed": {
             "default": true,
             "title": "Share To Feed",
@@ -21971,7 +22672,8 @@
               "published",
               "partially_published",
               "failed",
-              "canceled"
+              "canceled",
+              "pending_approval"
             ],
             "title": "Status",
             "type": "string"
@@ -22258,6 +22960,41 @@
             ],
             "title": "Published At"
           },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By User Id"
+          },
           "status": {
             "enum": [
               "draft",
@@ -22266,7 +23003,8 @@
               "published",
               "partially_published",
               "failed",
-              "canceled"
+              "canceled",
+              "pending_approval"
             ],
             "title": "Status",
             "type": "string"
@@ -22674,6 +23412,26 @@
           "match_count"
         ],
         "title": "SegmentProposalAction",
+        "type": "object"
+      },
+      "SendBackRequest": {
+        "additionalProperties": false,
+        "description": "POST \u2026/send-back (GR-48): an optional note the author sees on the draft.",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "SendBackRequest",
         "type": "object"
       },
       "SendMessage": {
@@ -24300,6 +25058,18 @@
             "title": "Deleting",
             "type": "boolean"
           },
+          "deletion_due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deletion Due At"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -25740,6 +26510,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -25797,6 +26568,7 @@
             "enum": [
               "1h",
               "6h",
+              "12h",
               "23h",
               "24h",
               "72h",
@@ -26509,6 +27281,66 @@
           "position"
         ],
         "title": "VariantOut",
+        "type": "object"
+      },
+      "ViewsPoint": {
+        "description": "Total views by an age. ``typical`` is the median of the account's earlier posts of the\nformat at that age (from MIN_COMPARABLE_POSTS of them).",
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "enum": [
+                  "1h",
+                  "6h",
+                  "12h",
+                  "23h",
+                  "24h",
+                  "72h",
+                  "7d",
+                  "30d",
+                  "lifetime"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "now",
+                "type": "string"
+              }
+            ],
+            "title": "Age"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          }
+        },
+        "required": [
+          "age",
+          "hours"
+        ],
+        "title": "ViewsPoint",
         "type": "object"
       },
       "VisualPeriod": {
@@ -27985,6 +28817,11 @@
             "title": "Plan",
             "type": "string"
           },
+          "posts_need_approval": {
+            "default": false,
+            "title": "Posts Need Approval",
+            "type": "boolean"
+          },
           "reply_language": {
             "title": "Reply Language",
             "type": "string"
@@ -28069,6 +28906,17 @@
               }
             ],
             "title": "Name"
+          },
+          "posts_need_approval": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posts Need Approval"
           },
           "reply_language": {
             "anyOf": [
@@ -29789,7 +30637,7 @@
         ]
       },
       "put": {
-        "description": "R2: replace the policy (owners and admins). 409 for ``autonomous`` until R3.",
+        "description": "Replace the policy (owners and admins). ``read_only``: Ask only reads and prepares.\n``copilot``: Ask can also make the changes an AI app can make over MCP (posts, automations,\nknowledge, media), and each one waits for a member's approval (C-231). 409 for the modes\nthat run changes by themselves (``supervised``, ``autonomous``): they aren't built.",
         "operationId": "update_agent_policy",
         "parameters": [
           {
@@ -29848,8 +30696,7 @@
         "summary": "Update Agent Policy",
         "tags": [
           "agent"
-        ],
-        "x-pending": "R2"
+        ]
       }
     },
     "/v1/w/{wid}/agent/runs": {
@@ -30806,6 +31653,60 @@
         ]
       }
     },
+    "/v1/w/{wid}/ai-settings/suggestion": {
+      "post": {
+        "description": "GR-49: the brand voice drafted from the crawled website and recent Instagram and Facebook\ncaptions; nothing is saved. 409 conflict when there's neither; caption_generation credits\n(402 when used up, 503 when the model can't answer).",
+        "operationId": "suggest_ai_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandProfileSuggestion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Suggest Ai Settings",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/v1/w/{wid}/ai/caption": {
       "post": {
         "description": "Write a caption from a brief, or improve the caption given (422 on ``brief`` or\n``caption`` when the one the mode needs is missing). At most 2,200 characters, 30 hashtags\nand 20 mentions, so it passes the checklist.",
@@ -31179,6 +32080,7 @@
                   "enum": [
                     "1h",
                     "6h",
+                    "12h",
                     "23h",
                     "24h",
                     "72h",
@@ -31244,6 +32146,134 @@
         ]
       }
     },
+    "/v1/w/{wid}/analytics/posts/{post_id}/insights": {
+      "get": {
+        "description": "Everything the platform gives about one post: the figures now, views over time and rates\nagainst earlier posts, how long people watched, where views came from and who watched. The\nplatform's own parts are read at most once an hour per post.",
+        "operationId": "get_post_insights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInsights"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Get Post Insights",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/w/{wid}/analytics/posts/{post_id}/live": {
+      "get": {
+        "description": "The post's figures right now, read from the platform (at most once a minute per post). When\nit can't be read, the latest stored figures; ``captured_at`` says when they were read.",
+        "operationId": "get_post_live_performance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPerformance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Get Post Live Performance",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/v1/w/{wid}/analytics/posts/{post_id}/performance": {
       "get": {
         "description": "Reach, views, likes, comments, shares, saves and engagement rate at ``age`` (FR-ANL-02).\nWithout ``age``: the latest window the post has reached.",
@@ -31279,6 +32309,7 @@
                   "enum": [
                     "1h",
                     "6h",
+                    "12h",
                     "23h",
                     "24h",
                     "72h",
@@ -31545,6 +32576,7 @@
               "enum": [
                 "1h",
                 "6h",
+                "12h",
                 "23h",
                 "24h",
                 "72h",
@@ -45953,7 +46985,8 @@
                 "scheduled",
                 "drafts",
                 "published",
-                "failed"
+                "failed",
+                "pending"
               ],
               "title": "View",
               "type": "string"
@@ -46364,6 +47397,80 @@
         ]
       }
     },
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/approve": {
+      "post": {
+        "description": "GR-48: approve a post waiting for approval. It is scheduled as /schedule does (422 with\nevery failing field, 402 quota_exceeded) at its own time, at ``publish_at``, or published\nnow with ``now``. Its own time, once less than 1 minute away, is 409 conflict: give a new\ntime or ``now``. 409 when the post isn't waiting. The author is notified.",
+        "operationId": "approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheduled_post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scheduled Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledPost"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Approve Post",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
     "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/collaborators/refresh": {
       "post": {
         "description": "FR-PUB-07: read each collaborator's invite status (Pending or Accepted) from Instagram\nnow. It is also read every hour for three days after publishing. 409 conflict while the post\nhas not published. A read that fails leaves the last answer.",
@@ -46763,6 +47870,80 @@
           }
         },
         "summary": "Schedule Post",
+        "tags": [
+          "publishing"
+        ]
+      }
+    },
+    "/v1/w/{wid}/scheduled-posts/{scheduled_post_id}/send-back": {
+      "post": {
+        "description": "GR-48: send a waiting post back to its author as a draft (keeping its time) with an\noptional note shown on the draft. 409 when the post isn't waiting. The author is notified.",
+        "operationId": "send_back_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheduled_post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scheduled Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendBackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledPost"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Send Back Post",
         "tags": [
           "publishing"
         ]
@@ -48325,7 +49506,7 @@
     },
     "/v1/w/{wid}/social-accounts/{account_id}": {
       "delete": {
-        "description": "Owners and admins. Three uses (FR-CON-06, C-067):\n\n- Disconnect (no ``delete_data``, no ``confirm``): the token is deleted at once, webhooks stop\n  and automations pause; what was stored stays.\n- Disconnect and delete data (``delete_data=true&confirm=<handle or number>``): disconnects\n  the same way, then every row, file and cached key of the account is purged in the\n  background. Knowledge, workspace settings, billing and other accounts are kept.\n- Remove (``confirm=<handle or number>`` alone): the same purge, for a disconnected or sandbox\n  account; 409 for a live one (disconnect first, or use Disconnect and delete data).\n\n``confirm`` is the account's handle (with or without \"@\") or number, else its name; a\nmismatch is 422 on ``confirm``. While the purge runs the account is listed with ``deleting``\ntrue; it is gone from the list once done (a ``resync`` event follows).",
+        "description": "Owners and admins. Three uses (FR-CON-06, C-067):\n\n- Disconnect (no ``delete_data``, no ``confirm``): the token is deleted at once, webhooks stop\n  and automations pause; what was stored stays.\n- Disconnect and delete data (``delete_data=true&confirm=<handle or number>``): disconnects\n  the same way, then 15 days later every row, file and cached key of the account is purged\n  in the background (C-214: reconnecting before ``deletion_due_at`` cancels it and keeps the\n  data). Knowledge, workspace settings, billing and other accounts are kept.\n- Remove (``confirm=<handle or number>`` alone): the same purge, for a disconnected or sandbox\n  account; 409 for a live one (disconnect first, or use Disconnect and delete data).\n\n``confirm`` is the account's handle (with or without \"@\") or number, else its name; a\nmismatch is 422 on ``confirm``. Until the purge has run the account is listed with\n``deleting`` true and its ``deletion_due_at``; it is gone from the list once done (a\n``resync`` event follows).",
         "operationId": "disconnect_social_account",
         "parameters": [
           {

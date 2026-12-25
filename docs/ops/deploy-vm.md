@@ -15,6 +15,16 @@ container, which sends each page to the host that serves it (app pages from the 
 dashboard, public pages the other way, 308). `api.amplychat.com` serves the API, webhooks, OAuth
 callbacks and the website chat widget.
 
+> **Production moves to AWS (C-223).** The same layout (Docker Compose, Caddy, these scripts) runs
+> on an EC2 server in ap-south-1 (Mumbai): `amplychat-prod-aws` (i-0126b8e22691d3562, t3.medium,
+> Elastic IP 43.204.14.59, 48 GB encrypted gp3 disk with daily snapshots kept 7 days). Images are in
+> private Amazon ECR (`605134437717.dkr.ecr.ap-south-1.amazonaws.com/amplychat/{api,web}`, last 20
+> tags). The Production workflow signs in with GitHub OIDC as `amplychat-github-deployer` (push to
+> those repositories, and Systems Manager commands to servers tagged `app=amplychat`) and deploys
+> through one Systems Manager command instead of SSH. The server's role `amplychat-ec2` pulls from
+> ECR and runs those commands, so no key is stored in GitHub or on the server. The GCP sections
+> below describe the server being replaced.
+
 ## 1. What runs where
 
 ```
@@ -278,7 +288,7 @@ yet ([deploy.md](deploy.md), section 5a lists what works without the API).
 
 ## 6. The full stack
 
-Do this once the required vendor accounts exist (Clerk production, Meta app, Gemini, Cloudinary,
+Do this once the required vendor accounts exist (Clerk production, Meta app, AWS Bedrock access, Cloudinary,
 Resend). Dodo live and Sentry are optional (C-149): the API starts without them. Without Dodo,
 billing is off: every workspace stays on Free, the app and the pricing page show Pro and Max as
 "coming soon", and the billing routes and the Dodo webhook answer 503 `billing_unavailable`.
@@ -355,8 +365,9 @@ API refuses to start.
 
 ### Going live with Dodo
 
-Production runs on Dodo's test mode until launch, so anyone can hold a paid plan paid for with a
-test card. Those plans keep working after the switch unless they are reset, because the live Dodo
+**Done:** production runs on Dodo's live mode and Clerk sign-up is public (checked 2026-12-20,
+C-228). The steps stay here for a new environment. Before launch, production ran on Dodo's test
+mode, so anyone could hold a paid plan paid for with a test card. Those plans keep working after the switch unless they are reset, because the live Dodo
 account has never heard of them. Do this once, right after the switch:
 
 1. In `api.env` set `DODO_ENVIRONMENT=live`, the live `DODO_API_KEY` and `DODO_WEBHOOK_SECRET`, and
@@ -504,7 +515,7 @@ there.
 | Memory | `free -h` · `docker stats --no-stream` |
 | Disk | `df -h /` · `docker system df` · `du -sh /opt/amplychat/backups`. Old images are pruned on each deploy; `docker builder prune` is never needed (nothing builds here) |
 | Certificates | automatic; stored in the `amplychat_caddy-data` volume. Never delete it, or Let's Encrypt rate limits apply |
-| Base images (caddy, postgres, valkey) | each deploy pulls the newest of their pinned tags (`caddy:2.10-alpine`, `pgvector/pgvector:pg18`, `valkey/valkey:8`). A major version change is a code change |
+| Base images (caddy, postgres, valkey) | caddy and valkey: each deploy pulls the newest of their tags (`caddy:2.10-alpine`, `valkey/valkey:8`). Postgres is pinned to a digest in `compose.yml`, because a rebuilt image can change glibc and with it the text sort order. To move it: change the digest in a PR, deploy, then in the postgres container run `REINDEX DATABASE <db>` and `ALTER DATABASE <db> REFRESH COLLATION VERSION` for `socialhood`, `postgres` and `template1` if Postgres warns about a collation version mismatch. A new image can also bring a newer pgvector: the database keeps its `vector` extension version until `ALTER EXTENSION vector UPDATE` runs in `socialhood` (2026-12-16: 0.8.7 installed, 1.0.0 available; not updated yet) |
 
 **When something is wrong:**
 
@@ -547,7 +558,6 @@ docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KE
 **`api.env`** (required in production):
 - `CLERK_SECRET_KEY`, `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SECRET`
 - `IG_APP_ID`, `IG_APP_SECRET`, `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_CONFIG_ID`
-- `GEMINI_API_KEY`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `RESEND_API_KEY`
 

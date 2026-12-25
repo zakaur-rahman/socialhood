@@ -14,6 +14,7 @@ const PAGES = [
   "/instagram/story-replies",
   "/instagram/dm-keywords",
   "/instagram/conversation-starters",
+  "/whatsapp",
   "/whatsapp/auto-reply",
   "/website-chat",
 ] as const;

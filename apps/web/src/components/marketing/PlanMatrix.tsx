@@ -1,5 +1,5 @@
 import { PLAN_NAME } from "@/lib/copy";
-import { MATRIX, MATRIX_PLANS, TRIAL_DAYS, rowCell } from "@/lib/marketing/plan-matrix";
+import { MATRIX, MATRIX_PLANS, rowCell } from "@/lib/marketing/plan-matrix";
 
 import { ValueChip } from "@/components/site/StatusChip";
 
@@ -16,7 +16,8 @@ import { MATRIX_GROUP_ICONS } from "./page-icons";
  * line up from table to table; Creator's column on a quiet tone step; "Included" and "Not included" as
  * chips with an icon; each group's caption with its icon. A phone scrolls a table inside its own box.
  */
-export function PlanMatrix() {
+/** `trialDays`: Creator's trial while it can be bought (0 hides the line, as FinalCta does). */
+export function PlanMatrix({ trialDays = 0 }: { trialDays?: number }) {
   return (
     <section id="compare-plans" aria-labelledby="compare-plans-title" className="band pp scroll-mt-24">
       <div className="wrap">
@@ -25,8 +26,8 @@ export function PlanMatrix() {
             Compare every limit
           </h2>
           <p className="lede">
-            Limits are on features, never on how many contacts you have: contacts are unlimited on every plan. Monthly Creator has a{" "}
-            {TRIAL_DAYS.pro}-day free trial, once per workspace.
+            Limits are on features, never on how many contacts you have: contacts are unlimited on every plan.
+            {trialDays > 0 ? ` Monthly Creator has a ${trialDays}-day free trial, once per workspace.` : null}
           </p>
         </div>
         <div className="mx after-head">

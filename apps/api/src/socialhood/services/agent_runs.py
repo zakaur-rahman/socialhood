@@ -35,6 +35,7 @@ from socialhood.errors import ApiError
 from socialhood.models.agent import (
     DEFAULT_LIMITS,
     DEFAULT_PERMISSIONS,
+    AgentMode,
     AgentPolicy,
     AgentRun,
     AgentRunSource,
@@ -334,6 +335,32 @@ async def load_policy(session: AsyncSession) -> AgentPolicy:
         row = repo.add_policy(session)
         await session.flush()
         await session.refresh(row)
+    return row
+
+
+# C-231: the modes a workspace can choose. ``copilot`` is "Read and write": every change waits
+# for a member's approval. The modes that run changes by themselves aren't built.
+CHOOSABLE_MODES = frozenset({AgentMode.READ_ONLY, AgentMode.COPILOT})
+MODE_NOT_BUILT = (
+    "Ask Amplychat can't make changes by itself yet. Choose read only, or read and write, "
+    "where every change waits for your approval."
+)
+
+
+async def update_policy(
+    session: AsyncSession, body: schemas.AgentPolicyUpdate, *, user_id: uuid.UUID
+) -> AgentPolicy:
+    """Replace the workspace's policy (owners and admins; the route checks). 409 for a mode that
+    isn't built. The switches and limits are stored as sent; nothing reads them yet."""
+    if AgentMode(body.mode) not in CHOOSABLE_MODES:
+        raise ApiError("conflict", MODE_NOT_BUILT)
+    row = await load_policy(session)
+    row.mode = body.mode
+    row.permissions = body.permissions.model_dump()
+    row.limits = body.limits.model_dump()
+    row.updated_by_user_id = user_id
+    await session.flush()
+    await session.refresh(row)
     return row
 
 

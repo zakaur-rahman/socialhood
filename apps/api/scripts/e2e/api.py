@@ -327,7 +327,7 @@ async def create_agent_run(body: AgentRunIn, ctx: Owner, session: Session) -> Ag
         answer=body.answer,
         answer_refs=_report_refs(body),
         model="e2e",
-        prompt_version="agent.v4",
+        prompt_version="agent.v5",
         credits=1,
         started_at=now - timedelta(seconds=3),
         completed_at=now,
@@ -396,7 +396,7 @@ async def _tool_run(
         answer=answer,
         answer_refs=[],
         model="e2e",
-        prompt_version="agent.v4",
+        prompt_version="agent.v5",
         credits=1,
         # Explicit: the database's own default is the transaction's time, the same for a run and
         # its follow-up seeded together, and a thread's title is its first run's question.
@@ -579,7 +579,7 @@ async def create_agent_proposal(
         answer="I've drafted this and it is waiting for your approval. Nothing is saved yet.",
         answer_refs=[],
         model="e2e",
-        prompt_version="agent.v4",
+        prompt_version="agent.v5",
         credits=1,
         started_at=now - timedelta(seconds=3),
         completed_at=now,

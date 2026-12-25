@@ -23,6 +23,14 @@ FR-PUB-10, FR-PUB-14; C-043).
   for after the commit; a video no target holds any more (a channel removed, the post deleted,
   Edit and retry, another platform or tray media added) is deleted from YouTube then.
 
+- Approval (GR-48): when the workspace's posts need approval, a member without
+  publishing.manage (an agent, ``Env.needs_approval``) may change only drafts and posts waiting
+  for approval; their Schedule, Add to queue and Publish now run the same checklist but leave the
+  post ``pending_approval`` at that time (not counted yet, never claimed by the dispatcher), and
+  owners and admins are told. ``approve`` schedules it as Schedule does (409 when its kept time has
+  passed); ``send_back`` makes it a draft with a note for its author. Turning the switch off
+  leaves waiting posts waiting until an owner or admin acts on them.
+
 Every change queues ``scheduled_post.updated`` (views.publish_updated); nothing here commits.
 """
 
@@ -38,12 +46,15 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from socialhood.auth.permissions import Permission, has_permission
 from socialhood.billing.entitlements import quota_error
 from socialhood.billing.plans import current_plan, entitlement
 from socialhood.errors import ApiError, FieldError
 from socialhood.models.billing import UsageMetric
 from socialhood.models.connections import SocialAccount
+from socialhood.models.identity import Role, User, Workspace
 from socialhood.models.media import AssetPurpose, MediaAsset
+from socialhood.models.notifications import NotificationType, Severity
 from socialhood.models.publishing import (
     COLLABORATORS_MAX,
     MIN_SCHEDULE_LEAD,
@@ -70,6 +81,7 @@ from socialhood.schemas.publishing import (
     ScheduledPostView,
     TargetIn,
 )
+from socialhood.services import notifications
 from socialhood.services.conversations import decode_cursor, encode_cursor
 from socialhood.services.post_publishing import collaborators, youtube_direct
 from socialhood.services.scheduled_posts import rules, slots, views
@@ -83,6 +95,12 @@ PUBLISHED = (P.PUBLISHED, P.PARTIALLY_PUBLISHED)
 DIDNT_PUBLISH = "This post didn't publish. Edit it to try again."
 DRAFT_NOT_MOVED = "This post is a draft. Schedule it instead."
 NO_TIME = "Pick a time at least 1 minute from now."
+# GR-48: what a member whose posts need approval may change.
+SUBMITTABLE = (P.DRAFT, P.PENDING_APPROVAL)
+WAITING = "This post is waiting for approval."
+NOT_WAITING = "This post isn't waiting for approval."
+APPROVERS_ONLY = "Only an owner or admin can change a scheduled post."
+TIME_PASSED = "This post's time has passed. Pick a new time or publish it now."
 
 
 @dataclass(frozen=True)
@@ -92,9 +110,18 @@ class Env:
     deps: PlatformDeps
     now: datetime
     timezone: str = "UTC"
+    # GR-48: the acting member's posts wait for approval (``needs_approval``).
+    needs_approval: bool = False
+
+
+def needs_approval(workspace: Workspace, role: Role) -> bool:
+    """GR-48: the workspace asks for approval and the member can't publish on their own."""
+    return workspace.posts_need_approval and not has_permission(role, Permission.PUBLISHING_MANAGE)
 
 
 def _conflict(status: str, *, draft: str = rules.NOT_SCHEDULED) -> ApiError:
+    if status == P.PENDING_APPROVAL:
+        return ApiError("conflict", WAITING)
     if status == P.PUBLISHING:
         return ApiError("conflict", rules.PUBLISHING_STARTED)
     if status in PUBLISHED:
@@ -114,6 +141,18 @@ async def _locked(session: AsyncSession, scheduled_post_id: uuid.UUID) -> PostRo
     if post is None:
         raise ApiError("not_found")
     return post
+
+
+def _require_changeable(post: PostRow, env: Env, allowed: Sequence[str] = EDITABLE) -> None:
+    """409 when the post's status doesn't allow the change; for a member whose posts need
+    approval (GR-48), only drafts and waiting posts, else 403 on a post they could otherwise
+    change."""
+    if env.needs_approval and post.status not in SUBMITTABLE:
+        if post.status in allowed:
+            raise ApiError("forbidden", APPROVERS_ONLY)
+        raise _conflict(post.status)
+    if not env.needs_approval and post.status not in allowed:
+        raise _conflict(post.status)
 
 
 async def _reload(session: AsyncSession, posts: Sequence[PostRow]) -> None:
@@ -449,10 +488,11 @@ async def replace(
     its time, which must be set and at least 1 minute away); Edit and retry (a failed or
     canceled post becomes a draft, its targets pending)."""
     post = await _locked(session, scheduled_post_id)
-    if post.status not in EDITABLE and post.status not in RETRYABLE:
-        raise _conflict(post.status)
+    _require_changeable(post, env, (*EDITABLE, *RETRYABLE, P.PENDING_APPROVAL))
     checked = await _check_body(session, body)
-    if post.status == P.SCHEDULED:  # Update schedule: checked before anything is written
+    # Update schedule, or a waiting post edited (it keeps waiting, GR-48): checked before anything
+    # is written.
+    if post.status in (P.SCHEDULED, P.PENDING_APPROVAL):
         kept = {t.social_account_id: t for t, _ in await repo.targets_for(session, [post.id])}
         draft = views.Draft(
             post_id=post.id,
@@ -545,25 +585,67 @@ async def _count(session: AsyncSession, post: PostRow, now: datetime) -> None:
     post.counted_at = now
 
 
-async def _schedule(
-    session: AsyncSession, post: PostRow, at: datetime, env: Env, *, check_time: bool = True
+async def _ready_at(
+    session: AsyncSession, post: PostRow, at: datetime, env: Env, *, check_time: bool
 ) -> None:
     [loaded] = await views.load(session, [post])
     draft = dataclasses.replace(views.Draft.of(loaded), publish_at=at)
     await _require_ready(session, draft, env, check_time=check_time)
-    await _count(session, post, env.now)
+
+
+async def _schedule(
+    session: AsyncSession, post: PostRow, at: datetime, env: Env, *, check_time: bool = True
+) -> None:
+    """Schedule at ``at``, or, for a member whose posts need approval, wait for it (GR-48)."""
+    await _ready_at(session, post, at, env, check_time=check_time)
+    if env.needs_approval:
+        await _submit(session, post, at, env)
+        return
+    await _count(session, post, env.now)  # a waiting post counts when it is approved
     post.publish_at = at
     post.status = P.SCHEDULED
     post.updated_at = env.now
 
 
+async def _submit(session: AsyncSession, post: PostRow, at: datetime, env: Env) -> None:
+    """GR-48: the post waits for approval at ``at``; owners and admins are told when it starts
+    waiting (a new time for a waiting post tells nobody again). A sent-back note is done with."""
+    started = post.status != P.PENDING_APPROVAL
+    post.publish_at = at
+    post.status = P.PENDING_APPROVAL
+    post.review_note = None
+    post.updated_at = env.now
+    if started:
+        who = await _name(session, post.created_by_user_id)
+        await notifications.notify_admins(
+            session,
+            type=NotificationType.POST_AWAITING_APPROVAL.value,
+            severity=Severity.INFO.value,
+            title=f"{_what(post).capitalize()} is waiting for approval",
+            body=f"{who} sent it for approval. Approve it or send it back.",
+            link=f"/schedule/{post.id}",
+        )
+
+
+async def _name(session: AsyncSession, user_id: uuid.UUID | None) -> str:
+    user = await session.get(User, user_id) if user_id else None
+    return (user.name or user.email) if user is not None else "A team member"
+
+
+def _what(post: PostRow) -> str:
+    """ "a reel", "a post": the post's format in words, for notifications."""
+    what = rules.format_label(PostFormat(post.format), 2).lower() if post.format else "post"
+    what = "carousel" if what.startswith("carousel") else what
+    return f"{'an' if what[0] in 'aeiou' else 'a'} {what}"
+
+
 async def schedule(
     session: AsyncSession, scheduled_post_id: uuid.UUID, publish_at: datetime, env: Env
 ) -> ScheduledPost:
-    """F-13 Schedule (also a draft dropped on the calendar, and a scheduled post's new time)."""
+    """F-13 Schedule (also a draft dropped on the calendar, and a scheduled post's new time).
+    A member whose posts need approval sends it for approval instead (GR-48)."""
     post = await _locked(session, scheduled_post_id)
-    if post.status not in EDITABLE:
-        raise _conflict(post.status)
+    _require_changeable(post, env)
     await _schedule(session, post, utc(publish_at), env)
     return await _changed(session, post, env)
 
@@ -572,8 +654,7 @@ async def queue(session: AsyncSession, scheduled_post_id: uuid.UUID, env: Env) -
     """Add to queue (FR-PUB-09): the earliest free posting time shared by the post's accounts,
     then as Schedule."""
     post = await _locked(session, scheduled_post_id)
-    if post.status not in EDITABLE:
-        raise _conflict(post.status)
+    _require_changeable(post, env)
     [loaded] = await views.load(session, [post])
     at = await slots.queue_time(
         session,
@@ -598,12 +679,14 @@ async def publish_now(
     session: AsyncSession, scheduled_post_id: uuid.UUID, env: Env
 ) -> tuple[ScheduledPost, HandOver]:
     """F-13 Publish now: Schedule's checks without the 5-minute rule and ``publish_at`` = now.
-    The caller commits, then calls ``hand_over``."""
+    The caller commits, then calls ``hand_over``. A member whose posts need approval sends it
+    for approval at this moment instead, and nothing is handed over (GR-48)."""
     post = await _locked(session, scheduled_post_id)
-    if post.status not in EDITABLE:
-        raise _conflict(post.status)
+    _require_changeable(post, env)
     await _schedule(session, post, env.now, env, check_time=False)
     out = await _changed(session, post, env)
+    if post.status == P.PENDING_APPROVAL:
+        return out, HandOver(post.workspace_id, [])
     pending = [
         t.id
         for t, _ in await repo.targets_for(session, [post.id])
@@ -659,12 +742,12 @@ async def hand_over(handover: HandOver) -> int:
 async def unschedule(
     session: AsyncSession, scheduled_post_id: uuid.UUID, env: Env
 ) -> ScheduledPost:
-    """Back to draft, keeping its time (FR-PUB-04); a draft is returned as it is."""
+    """Back to draft, keeping its time (FR-PUB-04); a draft is returned as it is. A post waiting
+    for approval goes back to draft too (GR-48)."""
     post = await _locked(session, scheduled_post_id)
     if post.status == P.DRAFT:
         return await views.post_out(session, post, deps=env.deps, now=env.now)
-    if post.status != P.SCHEDULED:
-        raise _conflict(post.status)
+    _require_changeable(post, env, (P.SCHEDULED, P.PENDING_APPROVAL))
     post.status = P.DRAFT
     post.updated_at = env.now
     return await _changed(session, post, env)
@@ -688,6 +771,106 @@ async def reschedule(
     post.publish_at = at
     post.updated_at = env.now
     return await _changed(session, post, env)
+
+
+# ---------------------------------------------------------------- approval (GR-48)
+
+
+async def _waiting(session: AsyncSession, scheduled_post_id: uuid.UUID) -> PostRow:
+    post = await _locked(session, scheduled_post_id)
+    if post.status != P.PENDING_APPROVAL:
+        raise ApiError("conflict", NOT_WAITING)
+    return post
+
+
+async def _tell_author(
+    session: AsyncSession, post: PostRow, reviewer: uuid.UUID, *, title: str, body: str, type: str
+) -> None:
+    if post.created_by_user_id is None or post.created_by_user_id == reviewer:
+        return
+    await notifications.notify_user(
+        session,
+        post.created_by_user_id,
+        type=type,
+        severity=Severity.INFO.value,
+        title=title,
+        body=body,
+        link=f"/schedule/{post.id}",
+    )
+
+
+async def approve(
+    session: AsyncSession,
+    scheduled_post_id: uuid.UUID,
+    env: Env,
+    *,
+    user_id: uuid.UUID,
+    publish_at: datetime | None = None,
+    now: bool = False,
+) -> tuple[ScheduledPost, HandOver | None]:
+    """An owner or admin approves a waiting post: scheduled as Schedule does (the checklist, the
+    monthly count) at its own time, at ``publish_at``, or published now (the caller commits, then
+    hands the targets over). Its own time, once passed, is 409 conflict asking for a new one."""
+    post = await _waiting(session, scheduled_post_id)
+    env = dataclasses.replace(env, needs_approval=False)
+    if now:
+        await _schedule(session, post, env.now, env, check_time=False)
+    else:
+        at = utc(publish_at) if publish_at is not None else post.publish_at
+        assert at is not None  # the schedulable check
+        if publish_at is None and at < env.now + MIN_SCHEDULE_LEAD:
+            raise ApiError("conflict", TIME_PASSED)
+        await _schedule(session, post, at, env)
+    post.review_note = None
+    post.reviewed_at = env.now
+    post.reviewed_by_user_id = user_id
+    out = await _changed(session, post, env)
+    who = await _name(session, user_id)
+    await _tell_author(
+        session,
+        post,
+        user_id,
+        type=NotificationType.POST_APPROVED.value,
+        title=f"{who} approved your post",
+        body="It is publishing now." if now else "It will publish at its scheduled time.",
+    )
+    if not now:
+        return out, None
+    pending = [
+        t.id
+        for t, _ in await repo.targets_for(session, [post.id])
+        if t.status == TargetStatus.PENDING
+    ]
+    return out, HandOver(post.workspace_id, pending)
+
+
+async def send_back(
+    session: AsyncSession,
+    scheduled_post_id: uuid.UUID,
+    env: Env,
+    *,
+    user_id: uuid.UUID,
+    note: str | None,
+) -> ScheduledPost:
+    """An owner or admin sends a waiting post back: a draft again, keeping its time, with an
+    optional note its author sees on the draft."""
+    post = await _waiting(session, scheduled_post_id)
+    post.status = P.DRAFT
+    post.review_note = (note or "").strip() or None
+    post.reviewed_at = env.now
+    post.reviewed_by_user_id = user_id
+    post.updated_at = env.now
+    out = await _changed(session, post, env)
+    who = await _name(session, user_id)
+    await _tell_author(
+        session,
+        post,
+        user_id,
+        type=NotificationType.POST_SENT_BACK.value,
+        title=f"{who} sent your post back",
+        body=post.review_note or "It is a draft again. Make changes and send it for approval.",
+    )
+    return out
 
 
 async def duplicate(
@@ -737,12 +920,17 @@ async def duplicate(
     return await _changed(session, copy, env)
 
 
-async def delete(session: AsyncSession, scheduled_post_id: uuid.UUID) -> None:
+async def delete(
+    session: AsyncSession, scheduled_post_id: uuid.UUID, *, needs_approval: bool = False
+) -> None:
     """Any status but publishing (409). A published post stays on Instagram and in Posts, and
-    automations already answering its comments keep it (C-043)."""
+    automations already answering its comments keep it (C-043). A member whose posts need
+    approval deletes only drafts and waiting posts (403, GR-48)."""
     post = await _locked(session, scheduled_post_id)
     if post.status == P.PUBLISHING:
         raise ApiError("conflict", rules.PUBLISHING_STARTED)
+    if needs_approval and post.status not in SUBMITTABLE:
+        raise ApiError("forbidden", APPROVERS_ONLY)
     await _delete(session, post)
 
 

@@ -661,12 +661,13 @@ async def test_retrieval_keeps_similar_chunks_of_ready_sources_in_this_workspace
         engine, workspace_id=a, question=question, body=answer, title="Draft", status="processing"
     )
 
-    hits = await search(maker, str(a), "what are your opening hours")
+    hits = await search(maker, str(a), "what are your opening hours", min_similarity=0.6)
     assert [title for title, _ in hits] == [
         "What are your opening hours?"
     ]  # not B's, not the draft
     assert hits[0][1] >= 0.6
-    assert await search(maker, str(a), "refund policy for damaged cakes") == []  # below 0.60
+    unrelated = await search(maker, str(a), "refund policy for damaged cakes", min_similarity=0.6)
+    assert unrelated == []  # below 0.60
     assert await search(maker, str(a), "   ") == []
 
 

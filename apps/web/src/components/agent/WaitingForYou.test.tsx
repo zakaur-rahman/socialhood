@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { json, problem, renderWithApi } from "@/test/api";
-import { approval } from "@/test/agent";
+import { approval, changeApproval } from "@/test/agent";
 
 import { WaitingForYou } from "./WaitingForYou";
 
@@ -70,6 +70,17 @@ describe("Waiting for you (GR-36)", () => {
     });
     await waitFor(() => expect(asked).toBe(true));
     expect(screen.queryByRole("region", { name: "Waiting for you" })).not.toBeInTheDocument();
+  });
+
+  it("a change through an MCP tool (C-231) shows its lines and Approve and Reject, with no Edit", async () => {
+    show({ "GET /v1/w/:wid/agent/approvals": () => json({ items: [changeApproval()], next_cursor: null }) });
+    await userEvent.click(await screen.findByRole("button", { name: /Waiting for you/ }));
+    const item = screen.getByTestId("waiting-item");
+    expect(item).toHaveTextContent("Schedule a post on @maple.bakery");
+    expect(within(item).getByRole("list", { name: "What will happen" })).toHaveTextContent("Goes out Wed 30 Sep");
+    expect(within(item).getByRole("button", { name: /Approve/ })).toBeEnabled();
+    expect(within(item).getByRole("button", { name: /Reject/ })).toBeEnabled();
+    expect(within(item).queryByRole("button", { name: /Edit/ })).toBeNull();
   });
 
   it("a team member sees Approve disabled", async () => {

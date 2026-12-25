@@ -4,7 +4,7 @@ credits are recorded per turn; the report cites every number from stored results
 worker resumes a run without repeating a step.
 
 The model is a scripted FunctionModel (tests/support/agent_runtime.py) and the tools are
-test-only: nothing reaches Gemini, and the shipped tools (TA.4) are tested on their own.
+test-only: nothing reaches Bedrock, and the shipped tools (TA.4) are tested on their own.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ async def test_a_run_answers_from_its_steps_and_cites_them(desk: Desk) -> None:
         run["answer"] == "71% of 83 analysed comments are positive [1], on your latest reel [2][1]."
     )
     assert run["answer_refs"] == [COMMENT_REF, POST_REF]  # in order of first use
-    assert (run["model"], run["prompt_version"]) == ("scripted-model", "agent.v4")
+    assert (run["model"], run["prompt_version"]) == ("scripted-model", "agent.v6")
     assert run["credits"] == 3  # one per model turn
     assert run["input_tokens"] > 0
     assert run["output_tokens"] > 0
@@ -485,16 +485,19 @@ async def test_a_refused_request_is_not_retried(desk: Desk) -> None:
     assert (await desk.run_row(run_id))["error_code"] == "ai_unavailable"
 
 
-async def test_without_a_key_the_run_fails_before_any_call(
+async def test_without_bedrock_the_run_fails_before_any_call(
     desk: Desk, api_settings: Settings
 ) -> None:
     run_id = await desk.ask()
-    with workspace_scope(desk.wid), planner.use_tools(desk.tools):
-        from socialhood.agent import orchestrator
+    unset = api_settings.model_copy(update={"aws_profile": "no-such-profile-for-tests"})
+    async with httpx.AsyncClient() as http:
+        platform = deps_from(http, unset)
+        with workspace_scope(desk.wid), planner.use_tools(desk.tools):
+            from socialhood.agent import orchestrator
 
-        await orchestrator.run(
-            desk.maker, desk.redis, desk.platform, run_id=run_id, workspace_id=desk.wid
-        )
+            await orchestrator.run(
+                desk.maker, desk.redis, platform, run_id=run_id, workspace_id=desk.wid
+            )
     run = await desk.run_row(run_id)
     assert (run["status"], run["error_code"]) == ("failed", "ai_not_configured")
     assert await desk.usage(run_id) == []

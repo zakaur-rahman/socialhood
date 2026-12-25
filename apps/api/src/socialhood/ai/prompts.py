@@ -13,10 +13,12 @@ PROMPTS = Path(__file__).parent / "prompts"
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 # suggest.v2: reuse KNOWN GAPS labels (C-034). suggest.v3: small talk (a greeting, thanks, goodbye
 # or "ok") is answered without knowledge and states no business fact (C-062;
-# docs/ai-eval-log.md). comment_analysis and post_summary: TR-AI-11 (T6.2).
+# docs/ai-eval-log.md). suggest.v4 (Bedrock model test, 2026-12-15): asking for a human, holidays
+# the hours don't name, a rule the request can't meet, no invented names, the customer's script.
+# comment_analysis and post_summary: TR-AI-11 (T6.2).
 CURRENT = {
     "analysis": 1,
-    "suggest": 3,
+    "suggest": 4,
     "summary": 2,
     "comment_analysis": 2,  # v2: platform-neutral (YouTube comments, YT4)
     "post_summary": 1,
@@ -28,12 +30,17 @@ CURRENT = {
     # from results; docs/ai-eval-log.md). agent.v3 (GR-38): compare_periods for period
     # comparisons, and, with visuals on, a line that a visual shows the figures. agent.v4
     # (GR-36): flows and segments may be proposed for approval; a proposal is never "done".
-    "agent": 4,
+    # agent.v5 (C-224): which tool for which question, and no derived numbers, for Kimi K2.5.
+    # agent.v6 (C-231): the rule about changes is a placeholder, filled by the workspace's mode
+    # (read only: as v5; read and write: the change tools and their approval cards).
+    "agent": 6,
     # summary.v2: a concrete next step from the conversation and the knowledge the latest draft
     # used; polish.v1: the composer's AI Polish (C-063).
     "polish": 1,
     # address.v1 (C-218): a customer's reply read into an order's delivery address fields.
     "address": 1,
+    # brand_profile.v1 (GR-49): the AI settings drafted from the website and captions.
+    "brand_profile": 1,
 }
 
 

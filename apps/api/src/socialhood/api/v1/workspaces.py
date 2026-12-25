@@ -42,6 +42,7 @@ async def _out(request: Request, session: Session, ctx: AnyMember) -> WorkspaceO
             "created_at": ws.created_at,
             "member_count": int(members or 1),  # filtered to this workspace; the caller is one
             "features": features_for(request.app.state.settings, ws.id, ws.slug),
+            "posts_need_approval": ws.posts_need_approval,
         }
     )
 

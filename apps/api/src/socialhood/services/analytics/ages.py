@@ -21,7 +21,6 @@ from datetime import datetime, timedelta
 from typing import Literal, cast
 
 from socialhood.models.analytics import (
-    LIVE_COUNT_WINDOWS,
     STORY_WINDOWS,
     WINDOW_AGES,
     SnapshotWindow,
@@ -42,7 +41,6 @@ STORY_READ_MARGIN = timedelta(minutes=10)  # a Story's last reading ends this lo
 FINAL_FROM = SnapshotWindow.H72
 FINAL_WINDOWS = frozenset(w for w in WINDOWS if WINDOW_AGES[w] >= WINDOW_AGES[FINAL_FROM])
 PROVISIONAL_WINDOWS = frozenset(WINDOWS) - FINAL_WINDOWS
-INSIGHT_WINDOWS = frozenset(WINDOWS) - LIVE_COUNT_WINDOWS
 
 FormatName = Literal["feed", "reel", "story"]
 FORMATS: dict[FormatName, tuple[str, ...]] = {

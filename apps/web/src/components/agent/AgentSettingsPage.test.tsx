@@ -56,27 +56,28 @@ const failed = runDetail({
   created_at: "2026-09-29T09:00:00Z",
 });
 
+const POLICY = {
+  mode: "read_only",
+  permissions: {
+    send_replies: false,
+    schedule_messages: false,
+    schedule_posts: false,
+    create_automations: false,
+    delete_automations: false,
+    bulk_actions: false,
+  },
+  limits: { bulk_max: 50, writes_per_hour: 30, writes_per_day: 200 },
+  updated_by: null,
+  updated_at: "2026-09-29T00:00:00Z",
+};
+
 function handlers(
   runs: AgentRunDetail[] = [answered, failed],
   next: string | null = null,
   pick: (call: Call) => AgentRunDetail[] = () => runs,
 ) {
   return {
-    "GET /v1/w/:wid/agent/policy": () =>
-      json({
-        mode: "read_only",
-        permissions: {
-          send_replies: false,
-          schedule_messages: false,
-          schedule_posts: false,
-          create_automations: false,
-          delete_automations: false,
-          bulk_actions: false,
-        },
-        limits: { bulk_max: 50, writes_per_hour: 30, writes_per_day: 200 },
-        updated_by: null,
-        updated_at: "2026-09-29T00:00:00Z",
-      }),
+    "GET /v1/w/:wid/agent/policy": () => json(POLICY),
     "GET /v1/w/:wid/agent/runs": (call: Call) => {
       const cursor = call.url.searchParams.get("cursor");
       if (cursor === "page2") return json({ items: [agentRun({ id: "r3", request: "Oldest question" })], next_cursor: null });
@@ -93,7 +94,7 @@ function handlers(
 describe("Settings → Agent (FR-AGT-07, agent-architecture.html §12)", () => {
   it("shows the read-only mode with every write capability off and locked until later", async () => {
     renderWithApi(<AgentSettingsPage />, { handlers: handlers() });
-    expect(await screen.findByText("Read only")).toBeInTheDocument();
+    expect(await screen.findByText(/^Mode:/)).toHaveTextContent("Mode: Read only");
     expect(screen.getByText(/doesn't send, schedule or change anything itself/)).toBeInTheDocument();
     // D-08: the six permission tiles are one sentence.
     expect(screen.queryByRole("list", { name: "Agent permissions" })).toBeNull();
@@ -129,7 +130,7 @@ describe("Settings → Agent (FR-AGT-07, agent-architecture.html §12)", () => {
     const trace = await within(sheet).findByTestId("run-trace");
     expect(trace).toHaveTextContent("Priya Nair");
     expect(trace).toHaveTextContent("3 credits");
-    expect(trace).toHaveTextContent("gemini-2.5-flash");
+    expect(trace).toHaveTextContent("moonshotai.kimi-k2.5");
     expect(trace).toHaveTextContent("agent.v1");
     expect(trace).toHaveTextContent("Read only");
     expect(trace).toHaveTextContent("8.0 s");
@@ -188,6 +189,42 @@ describe("Settings → Agent (FR-AGT-07, agent-architecture.html §12)", () => {
     renderWithApi(<AgentSettingsPage />, { handlers: handlers(), ws: { ...workspace, role: "agent" } });
     expect(screen.getByText("Run history is for owners and admins")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Ask Amplychat" })).toHaveAttribute("href", "/w/maple/ask");
+    expect(screen.queryByRole("radiogroup", { name: "What Ask Amplychat may do" })).toBeNull();
+  });
+});
+
+describe("Read only or read and write (C-231)", () => {
+  it("an owner switches to read and write: the whole policy is sent with the new mode", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderWithApi(<AgentSettingsPage />, {
+      handlers: {
+        ...handlers(),
+        "PUT /v1/w/:wid/agent/policy": (call: Call) => json({ ...POLICY, ...(call.body as object) }),
+      },
+    });
+    const control = await screen.findByRole("radiogroup", { name: "What Ask Amplychat may do" });
+    expect(within(control).getByRole("radio", { name: "Read only" })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(control).getByRole("radio", { name: "Read and write" }));
+    await waitFor(() => expect(screen.getByText(/Every change waits for a member's approval first\./)).toBeInTheDocument());
+    expect(within(control).getByRole("radio", { name: "Read and write" })).toHaveAttribute("aria-checked", "true");
+    expect(control).toHaveAccessibleDescription(/Every change waits for a member's approval first\./);
+    const put = calls.find((call) => call.method === "PUT");
+    expect(put?.body).toEqual({ mode: "copilot", permissions: POLICY.permissions, limits: POLICY.limits });
+  });
+
+  it("a refusal keeps the mode as it was", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<AgentSettingsPage />, {
+      handlers: { ...handlers(), "PUT /v1/w/:wid/agent/policy": () => problem(409, "conflict", "Your plan doesn't include this.") },
+    });
+    const control = await screen.findByRole("radiogroup", { name: "What Ask Amplychat may do" });
+    await user.click(within(control).getByRole("radio", { name: "Read and write" }));
+    await waitFor(() => expect(within(control).getByRole("radio", { name: "Read only" })).toHaveAttribute("aria-checked", "true"));
+    expect(screen.getByText(/doesn't send, schedule or change anything itself/)).toBeInTheDocument();
+  });
+
+  it("names copilot Read and write in one sentence", () => {
+    expect(capabilitySentence("copilot", POLICY.permissions)).toMatch(/schedule, publish and cancel posts/);
   });
 });
 

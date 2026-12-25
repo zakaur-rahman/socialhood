@@ -9778,7 +9778,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-192 · Website chat redesign (owner, 2026-11-12)
 
 - **Asked:** the owner tested the widget on a page and said it needs a redesign. The bubble showed a
@@ -9933,7 +9934,8 @@ Four read-only reviews of the live home page (impeccable, design-taste-frontend,
   with a real price; the Manychat price row no longer states a price and links to /pricing.
 - **Not done (need the owner or a measurement):** findings 1, 3, 5, 14, 15, 16, 17, 18, 20, 21, 23, 24.
   Open question: production is in billing test mode with a waitlist while /pricing reads as on sale;
-  every page now agrees with /pricing.
+  every page now agrees with /pricing. **Resolved (C-228):** by 2026-12-20 production billing is
+  live and Clerk sign-up is public.
 ## C-184 · A warmer public site: sand and charcoal (owner, 2026-11-08; local only so far)
 
 - **Ask:** the owner liked a charcoal, sand and electric blue palette and said to use my best
@@ -10602,3 +10604,329 @@ but "Log in with Facebook" on it went through `signupviafb` and landed on Instag
 and then the feed, never back in Amplychat. The authorize URL now also sends
 `enable_fb_login=false` (Business Login docs: "If set to false, the Facebook Login option will be
 hidden"), so the username and password route, which returns to us, is the only one.
+
+## C-223: production on AWS (Mumbai), deployed through ECR and Systems Manager (2026-11-29)
+
+The GCP free trial runs out around 7-8 Dec 2026 (₹3,484 left; GCP stops the VM unless the trial
+is upgraded). AWS Activate gives $1,000 until 2028-11-30. Owner: build everything on AWS, pause
+it, and switch 3 days before the GCP credits run out.
+- **Server:** EC2 t3.medium in ap-south-1 with 2 GB of swap (4 GB RAM, against about 1.9 GB used
+  on GCP), Ubuntu 24.04, Docker 29. Elastic IP; 48 GB encrypted gp3 disk with daily snapshots
+  (a DLM policy keeping 7). It costs about $43 a month, so the credits last about 23 months.
+- **Images:** private Amazon ECR, not GHCR. That keeps C-147's model: private images, no stored
+  password, the server pulling with its own role. Lifecycle keeps the last 20 tags.
+- **Deploys:** GitHub OIDC role `amplychat-github-deployer`. Only the `production` and
+  `production-build` environments can assume it, and it may only push to the two ECR
+  repositories and send commands to servers tagged `app=amplychat`. The deploy sends one Systems
+  Manager command: the server fetches infra/vm/ of the commit from GitHub (public) and runs
+  deploy.sh as ubuntu. There is no SSH from GitHub, so the server's SSH port only accepts the GCP
+  VM's IP (the hop used for the move); it closes after GCP is gone.
+- **deploy.sh** signs in to ECR with the server's role on each deploy (an ECR login lasts 12 h).
+- Merged only at the cutover: once merged, a deploy can no longer reach the GCP VM.
+
+## C-224: Amazon Bedrock is the only AI provider; Gemini removed (2026-12-15)
+
+Owner: "remove gemini code, we don't need it". Every AI call now goes to Amazon Bedrock in Mumbai
+(ap-south-1) through boto3 (ai/bedrock.py); ai/gemini.py, `GEMINI_API_KEY`, `AI_THINKING_LEVELS`,
+the unused `AI_MODEL_REPLY_COMPLEX` and the google-genai package are gone. This supersedes the
+OpenRouter plan (text generation through OpenRouter) and the idea that embeddings stay on Gemini.
+- **Credentials:** boto3's default chain: the EC2 instance role in production (no key in the env
+  file), `AWS_PROFILE` locally. New settings `AWS_REGION` (ap-south-1) and `AWS_PROFILE`.
+- **Text model:** Moonshot Kimi K2.5 (`moonshotai.kimi-k2.5`) for replies and analysis by default.
+  In a 20-conversation test on 2026-12-15 it scored 37/40 against Gemini's 31/40 (report
+  ai-model-test-2026-12-15.html in the owner's folder). Nova Micro is still to be tried for
+  analysis. The Converse API has no strict JSON mode for these models, so the schema goes in the
+  system prompt and the answer is validated with one retry, as before; Kimi parsed 200/200 answers
+  in a 20-case trial that way.
+- **Embeddings:** Amazon Titan Text Embeddings v2 at 1024 dimensions. Cohere Embed is a
+  Marketplace model that needs a payment card on the AWS account; Titan is Amazon's own.
+  Migration 0071 deletes every chunk, makes the column vector(1024) and queues every ready source
+  to be read in again.
+- **Two similarity thresholds:** Titan's cosine scores run far lower than Gemini's (right chunks
+  0.01-0.65, median 0.27; the best unrelated chunk 0.17 on a small test set), so the one setting
+  became two: `AI_RETRIEVAL_MIN_SIM` = 0.05 (which chunks retrieval keeps) and
+  `AUTO_MIN_SIMILARITY` = 0.25 (Auto mode's "grounded" check). Both come from that small test and
+  need re-tuning on real data.
+- **No fallback provider.** A Bedrock outage fails AI calls the way a Gemini outage did (retryable
+  errors are retried by the jobs).
+- **Costs:** TOKEN_PRICES holds Bedrock's Mumbai prices; an unknown model counts at Nova Pro's
+  ($0.94 / $3.76 per million tokens), the dearest we might use.
+
+## C-225: PostHog for dashboard usage and failure reports (2026-12-17)
+
+Owner: "implement posthog to track realtime user interaction on dashboard, and report on any
+functionality failure". Owner's choices: session replay with all text hidden, the EU cloud, browser
+errors + failed actions + server errors + email alerts, and no cookies (so still no banner).
+- **Dashboard only.** `apps/web/src/lib/posthog.ts` starts PostHog inside the signed-in layout,
+  never on the public site (Umami stays there). No `NEXT_PUBLIC_POSTHOG_KEY` means nothing loads.
+- **No storage:** `persistence: "memory"`, so no cookie and no local or session storage; the Clerk
+  user id is passed on every load and is the only thing that identifies a person. The workspace is
+  a group with its plan key. No name, email or phone is sent.
+- **Customer content never leaves the browser:** replay masks every text node and input and blocks
+  pictures and video; autocapture sends no element text or attributes; URLs lose their query and
+  fragment (searches live there); replays record no network headers or bodies.
+- **Failures:** exception autocapture and the error boundaries (beside Sentry's calls); one
+  `api_request_failed` event per failed API call (status >= 400 except 401, network errors,
+  timeouts) with method, path template (ids become `:id`), status, error code and request id,
+  never a body. The API and worker report unhandled request errors and jobs that failed for good
+  (`observability/posthog.py`), tied to the member's Clerk id and the workspace, through Sentry's
+  scrubber.
+- **Straight to PostHog, no proxy:** the CSP allows `eu.i.posthog.com` (connect) and
+  `eu-assets.i.posthog.com` (script). A first-party `/ingest` rewrite would have needed Next's
+  trailing-slash redirect turned off site-wide and put every replay through our one server; an
+  ad blocker may block PostHog for some users, which is acceptable for a business dashboard.
+- **Legal:** PostHog is a new subprocessor (EU, Frankfurt); the privacy policy (what we collect, a
+  legitimate-interest purpose, cookies), the cookies page and the subprocessors page say so,
+  dated 2026-12-16. The DPA promises notice before a new subprocessor starts: email customers
+  before the key is set in production.
+- **Setup and alerts:** docs/ops/alerts.md section 4b.
+- **Review fixes (2026-12-17, a separate review session):** the tab title is dropped (an open
+  thread's title is the contact's name); every `*_url` and `*referrer` property loses its query
+  (`$session_entry_url` too); heatmaps are off (they key on the full URL); browser error messages
+  pass Sentry's scrubber (only the exception fields: the scrubber would redact PostHog's own
+  `token` and `$session_id`); replay masks `href`, `src`, `srcset` and `poster` (attachment links);
+  the CSP lets the SDK fetch its remote config from the assets host (without it replay never
+  starts); a user switch in one tab sets the workspace group again; on the server a blank
+  `POSTHOG_API_KEY` counts as no key and `report()` can't raise. Known and accepted: posthog-js
+  writes and removes a `test` key in localStorage when it starts, and its toolbar (only opened
+  from PostHog by us) saves its state there.
+
+## C-226: loose ends after the Meta review (2026-12-18)
+
+The owner asked for the best call on the questions left after PR #311.
+
+- **Grafana Cloud:** never set up. In 24 hours nothing scraped `/metrics` (the only request
+  got 401) and the server runs no agent. So the privacy policy and the subprocessors page no
+  longer name it. Name it again if it is set up (docs/ops/alerts.md section 2).
+- **Site title:** "AI inbox for Instagram, WhatsApp and Facebook" (57 characters with the
+  name). Facebook Pages are approved and are searched more than web chat. Web chat is still
+  in the description and on the page.
+- **Human Agent wording:** the public copy says the tag isn't offered yet and needs Meta's
+  approval first. It no longer says Meta refused it; the request will be sent again.
+- **C-214 is back** (owner: "bring back C-214 now, I will record a new video for Meta Human
+  Agent when needed"): the revert #287 is undone as it was, with no other change. The legal
+  pages already said 15 days for a member's delete. Migration 0067 never left, so rows deleted
+  since then are due at once, as before. Production `IG_HUMAN_AGENT_ENABLED` is back on (the
+  owner needs it for the recording); Meta refuses the tag for now, so a reply after 24 hours
+  fails there with Meta's error.
+- **Not changed:** Facebook isn't added to the
+  landing demo: its timed scenes and tests depend on the Instagram and WhatsApp rows, and its
+  three channel colours are a design choice (C-157). That's a design task.
+
+## C-227: approve before posting, a brand profile draft, and AI assistant pages (2026-12-18)
+
+GR-48 to GR-50, picked by the owner from a look at ootto.ai.
+
+- **GR-48, who may write posts:** agents couldn't read or write posts before. With "Approve
+  before posting" they can list, create and edit drafts and waiting posts, and Schedule, Queue or
+  Publish now makes the post wait (`pending_approval`). With "Post automatically" agents stay
+  locked out as before; opening direct posting to every agent by default was the riskier choice.
+  Owners and admins always schedule directly. Approve runs the same checks and monthly count as
+  Schedule; a post whose time has passed needs a new time or Publish now (409). Send back makes it
+  a draft with an optional note (500 characters). Turning approval off leaves waiting posts
+  waiting until someone acts. Owners and admins are told when a post waits (push under "needs
+  you"); the author is told when it is approved or sent back. Migration 0072.
+- **GR-49:** `POST /v1/w/{wid}/ai-settings/suggestion` drafts the Brand voice fields and saves
+  nothing. Inputs: up to 8 crawled website pages (home, then pages with "about", then crawl order;
+  12,000 characters) and the 30 newest Instagram and Facebook captions (8,000 characters), sent
+  as untrusted data. Charged as one caption-generation credit (a new feature key would need a
+  migration). The button is in the Brand voice card on the Knowledge page, where those fields live.
+- **GR-50:** `/mcp/claude` and `/mcp/chatgpt`, built from the same connect guides as `/mcp`
+  (connect-ai.ts), so the server address and steps aren't copied. No claim that files upload from
+  a chat; importing media from a public link is named.
+
+## C-229: the landing's hero, feature rows and paper (2026-12-20)
+
+The owner asked for a more modern landing page. A full redesign dealt by the design skill was
+built as a throwaway prototype and not taken; these parts were. C-228 is the campaign tags on
+the Clerk user (#317), so this entry skips a number.
+
+- **Hero:** the headline leads the copy column, a step larger on a wide screen. The tagline stays
+  first in the h1's markup (SEO finding 11) and shows under the headline at the lede size. The
+  "New" pill is gone: the MCP link (C-168) is the last fact in the row under the calls to action.
+  The pile-to-inbox scene, the pinned frame and the strip are untouched (C-157).
+- **Hero line:** "AI drafts or sends replies from your own prices and FAQs, and hands the rest to
+  you. Turn comments into DMs and schedule posts from the same place." The old line repeated the
+  tagline's four channels and read "business drafts" as one phrase. The sign-in panel shows it too.
+- **Features:** the seven cards are rows (the feature, what it does, what Free includes), under
+  the same three groups (C-157 organize). The Free values are billing/plans.py's: 1 seat, 10
+  posts a month, 1 sequence of 3 steps, the latest 5 posts, no catalogue. "Included" for
+  notifications, analytics and the weekly report: their services check no plan.
+- **Close:** the heading's two lines slide up out of a mask as it scrolls in, only with scroll
+  timelines and without `prefers-reduced-motion`; elsewhere the heading is as it was.
+- **Paper:** the cream gives way to a neutral off-white of the same lightness (paper #F3F2EE,
+  paper-deep #E9E7E1, rule #DEDBD4, rule-subtle #E8E6E0, control line #827F78). Every measured
+  ratio is equal or a little higher (contrast.test.ts passes). Night, ink and iris are unchanged,
+  and so are the logo, favicon and icon colours.
+- **Not done:** no new colour band (the page already has a night band every two or three
+  sections); the headline still runs to three lines on wide screens and phones.
+
+## C-230: Schedule's account marks and Month scrolling; Ask's posts by platform (2026-12-22)
+
+The owner's report, with six accounts connected (Instagram, Facebook, YouTube).
+
+- **Account rings (replaces part of UX-SCR-04 / D-13):** on Schedule, an account's ring and its
+  posts' thumbnail rings take the platform's logo colour (Instagram's pink, Facebook's blue,
+  YouTube's red) instead of an identity colour. There are three identities, so with six accounts
+  the rings repeated and said nothing. The identity gradient still fills an avatar without a
+  picture. A disconnected or unknown account keeps the neutral ring.
+- **Account tooltip:** the toolbar's account toggles show the platform's mark beside the handle,
+  named for screen readers. Accounts on different platforms often share a name.
+- **Month scrolling:** Month fills the shell's frame like Week (RG-14). The weeks share the
+  height and scroll inside the card when they don't fit; the rail scrolls on its own. Before, a
+  long rail scrolled the whole page and the toolbar with it. The List still scrolls with the page.
+- **Header classes:** `pt-4flex-wrap` (a missing space) is `flex-wrap … pt-4` again.
+- **Ask, posts by platform:** `get_posts` and `get_latest_post` took `platform` but only used it
+  for the "Facebook isn't connected" check, so "my latest insta post" returned the newest post of
+  any platform (a Facebook Reel) and the answer called it Instagram. Both now filter by the
+  platform's accounts (YouTube too), and every post in a result names its account and platform,
+  so the answer never has to guess.
+- **Ask, an account by name:** `find_account` takes the platform the member named and looks only
+  at that platform's accounts; "wobbleroom instagram" no longer lists the YouTube channel and the
+  Facebook Page of the same name. A text that starts with "@" is a handle first. The "which one?"
+  question names each account's platform. The analytics tools pass their `platform` too.
+- **Not done:** the analytics tools still total every account when only a platform is named
+  (their services take one account or all); whether the planner sets `platform` from "insta" was
+  not measured with the real model (the eval suite needs it).
+
+## C-231: Ask Amplychat can make changes, through the MCP tools (2026-12-22)
+
+The owner: "Ask Amplychat can do all what Claude can do with MCP", and the workspace chooses
+read or write. This replaces FR-AGT-02's "no R1 tool changes anything" and the plan to write
+Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/ask-actions/01-design.md.
+
+- **One write path.** Ask doesn't get a second copy of any action. agent/mcp_bridge.py registers
+  each bridged MCP tool as an Ask tool whose handler runs the MCP handler in-process for the
+  member who asked. Bridged: the reads Ask had no twin for (list_accounts, list_media,
+  get_scheduled_post, get_best_times, get_media_upload) and the changes (create_post,
+  update_post, cancel_post, create_automation, update_automation, activate_automation,
+  pause_automation, add_knowledge, import_media_from_url, prepare_youtube_upload,
+  get_youtube_upload_status). Not bridged: ask_amplychat and get_ask_answer (Ask itself),
+  start_media_upload and finish_media_upload (an AI app's file upload; Ask has no attachments),
+  draft_reply (Ask has prepare_comment_reply).
+- **The switch.** `PUT /agent/policy` works for owners and admins. `read_only` is as before.
+  `copilot` is shown as "Read and write". `supervised` and `autonomous` are refused (409): no
+  mode runs a change by itself. New and existing workspaces stay read only until someone
+  switches. The plan caps it like AI connections (mcp.calls.plan_cap).
+- **Every change waits for Approve.** MCP's preview is Ask's approval card: the tool is called
+  without `confirmed`, the preview is stored as a pending approval (24 hours, like flows and
+  segments), and approving calls the tool again for a fresh preview and then with
+  `confirmed: true` and that preview's token. The member's click is the agreement MCP asks an AI
+  app to collect.
+- **What is done at once:** only what MCP does at once, saving or editing a draft post. The
+  owner asked for the same behaviour as MCP; a draft publishes nothing.
+- **Tier.** The bridged change tools are registered as draft-tier with `changes=True` rather than
+  as R2 write tiers: gateway.py's decision table isn't wired into the executor, and moving
+  CURRENT_RELEASE to R2 would also offer propose_broadcast. `changes` keeps them out of the
+  model's tool list in a read-only workspace, and the handler checks the mode again.
+- **Gates in code:** the mode (tool list, handler, and again when approving, so switching back
+  to read only stops pending changes), the MCP tool's `min_role` when proposing and when
+  approving, the MCP handlers' own plan limits and daily post cap. MCP's scopes, per-connection
+  rate limits and daily call cap don't apply: the member is signed in, and Ask has its own
+  credits and run caps.
+- **Audit and notifications** are MCP's own, naming Ask: "Asha via Ask Amplychat" in the audit
+  log, "Ask Amplychat scheduled a reel for …" to owners and admins.
+- **Prompt agent.v6:** the rule about changes is a placeholder filled by the mode. Read only is
+  agent.v5's wording unchanged.
+- **Not done:** sending replies to customers (MCP can't either); file upload in Ask; the
+  `permissions` switches and `limits` of the policy are stored but nothing reads them; whether
+  Kimi K2.5 uses the change tools well was not measured (the eval suite needs the real model).
+
+## C-233: Needs reply, replies made in the apps, and live figures (owner, 2026-12-24)
+
+- **Why:** on a YouTube Short, "loved it", "😂😂" and "." waited under Needs reply, comments the
+  owner had answered on YouTube still waited, and the Performance card opened on the figures at
+  24 h instead of today's. The owner asked for all three to be fixed on every platform.
+- **Decided:**
+  - **Needs reply (changes D-11):** a comment needs a reply when it is a question, a buying
+    signal, a complaint, a refund or collaboration request, or negative, or when it says something
+    (30 letters or more outside mentions, and not only general words). General praise, emoji and
+    punctuation don't count. A comment the AI hasn't read counts unless it is only words from the
+    lists in `services/comments/trivial.py`. The badge, the post's count, the filter and the sort
+    still share the one rule.
+  - **Replies made in the app:** the account's own reply is still not stored as a comment, but the
+    comment it answers now shows it and is marked as replied (`services/comments/own_replies.py`).
+    The person answered is the one the reply names, else the author of the comment it is under.
+    Instagram and Facebook send these by webhook, and the 6-hourly backfill catches missed ones;
+    YouTube's come with the 15-minute poll, which once an hour reads on through the last 7 days.
+  - **Live figures:** the card opens on "Now": `GET …/analytics/posts/{id}/live` reads the platform
+    (kept for a minute), refreshes the post's like and comment counts, and falls back to the latest
+    stored figures with the time they were read. The ages are a filter; "Lifetime" is gone from
+    it, since "Now" replaces it. The comparison with earlier posts stays at an equal age.
+  - **12 h:** a new snapshot window with insights (migration 0073). Posts already past 12 h have no
+    reading there, and the card says so.
+- **Left as they are:** at 1 h and 6 h only likes and comments are recorded, so the other figures
+  show "—"; YouTube includes only a few replies with a thread, so an own reply deep in a long
+  thread can be missed; a Story keeps its 1 h, 6 h and 23 h readings.
+
+## C-234: The Insights tab on a post (owner, 2026-12-24)
+
+- **Why:** the owner sent Instagram's own insights pages and asked for the same, with everything
+  the platforms give, on every platform.
+- **Decided:**
+  - **Where:** a post's page has two tabs, Comments and Insights (`?tab=insights`). Insights has
+    Overview, Engagement and Audience, laid out the same for every platform.
+  - **Read when opened:** `GET …/analytics/posts/{id}/insights` asks the platform and keeps the
+    answer for an hour (a minute when part of it is missing). Only the figures at each age are
+    stored, so there is no migration.
+  - **A part the platform doesn't give is left out**, never shown as 0 or estimated, and the page
+    says why when it is too early, access is missing or the platform didn't answer.
+  - **Views are read at 1 h and 6 h too** (they were likes and comments only), so views over time
+    starts early. Posts already past those ages have no views there.
+  - **"Your typical post"** is the median of the account's earlier posts of the same kind at the
+    same age, with at least 3 of them. Rates are compared at the latest age reached.
+- **What each platform gives:**
+  - **YouTube:** views, likes, comments and shares by day, watch time, retention, traffic sources,
+    searches, sites, devices, systems, subscribers and others, age, gender, country, city, and
+    where it was shared. Its days are Pacific time and about two days behind.
+  - **Facebook:** followers and others, ads and organic views, reactions, clicks, and for videos
+    and Reels watch time, retention and who watched.
+  - **Instagram:** totals, watch time, skip rate, Facebook views and profile actions. It gives age,
+    gender, country and city for the whole account only, and the tab says so.
+- **Not available from any API we can use:** the moments people liked, and YouTube's thumbnail
+  impressions and click rate (only in its bulk reports). Instagram gives no retention or sources.
+- **Unverified until real accounts are read:** see docs/verification.md row 54.
+
+## C-232: pages for the searches we had no page for (2026-12-24)
+
+The owner's keyword report asked for five new pages. Four of them would compete with a page we
+have (`/automations`, `/instagram/comment-to-dm`, `/features/ai-inbox`, and no `/instagram` hub,
+because `/automations` already answers "Instagram DM automation"). Built instead:
+
+- **`/whatsapp`** ("WhatsApp automation", "WhatsApp chatbot for small business"): what can be
+  automated on WhatsApp, as one more page of `automation-pages.tsx`. `/whatsapp/auto-reply` stays
+  the page about replies. It says plainly what isn't there: broadcasts (O-11), keyword automations
+  and button menus on WhatsApp, and coexistence. WhatsApp's own policy (read 2026-12-24) is the
+  source for "people must be able to reach a person".
+- **`/compare/respond-io`**: every cell from respond.io's own pages, read 2026-12-24. Its MCP row
+  has that date too, so `mcpHonesty` takes the date.
+- **`/features/ai-inbox`**: the title and h1 name AI and Facebook.
+- **`/glossary/quick-replies`**: an optional `examples` block on a glossary term, with messages and
+  buttons to copy. In Search Console (to 2026-12-20) "quick reply instagram examples" was at 23.8,
+  the nearest to page one of the searches with more than a few impressions.
+- **Fixed on the way:** the side panel of the WhatsApp pages said the Free plan includes them; it
+  now says Creator and Business (`plan-table.json` `whatsapp`).
+- **Not done:** `/compare/manychat-alternatives` doesn't list respond.io; coexistence itself (the
+  search with the most impressions) isn't supported, so its glossary page still says so.
+
+## C-235: The weekly report: time zone names and speed (owner, 2026-12-24)
+
+- **Why:** the report failed in production for a workspace on "Asia/Calcutta" (Sentry), and the
+  owner asked for it to be faster. Browsers still report older zone names; Python knows them and
+  production's Postgres image doesn't, so the queries that passed the zone's name into SQL failed:
+  the report's account breakdown and the automation run counts. A local Postgres knows the name,
+  so it only failed in production.
+- **Decided:** no zone name goes into SQL. Python works out each week's or day's midnight and
+  Postgres sorts rows into them (`local_day_index`, `width_bucket`). Existing workspaces keep the
+  name they have; nothing is rewritten.
+- **Speed:** the median first response looked up each customer turn's reply in all the messages,
+  so its cost grew with the square of the inbox. Window functions now read each conversation once,
+  with the same definition. Measured locally with 4 accounts and 10,000 messages: the report took
+  4.7 s and now takes 0.8 s. Home and the weekly email use the same function.
+- **Page:** pointing at or focusing the week arrows reads that week ahead of the click, and a week
+  already read is kept for 5 minutes.
+- **Fixed on the page:** more unfollows showed as good news; the accounts table made the page
+  scroll sideways on a phone; small counts repeated an axis label ("1, 1, 0"); and week labels
+  were unevenly spaced and collided on a phone. The last two are in the shared line chart.
+- **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
+  weeks into one query each is the next step if it is slow with real data.

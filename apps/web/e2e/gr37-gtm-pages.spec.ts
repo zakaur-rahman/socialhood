@@ -20,9 +20,10 @@ const PAGES = [
   { path: "/compare/wati", h1: "Wati vs Amplychat", title: "Wati alternative with an Instagram inbox: Amplychat vs Wati" },
   { path: "/compare/aisensy", h1: "AiSensy vs Amplychat", title: "AiSensy alternative: Amplychat vs AiSensy, side by side" },
   { path: "/compare/spur", h1: "Spur vs Amplychat", title: "Spur alternative with comment analysis: Amplychat vs Spur" },
+  { path: "/compare/respond-io", h1: "respond.io vs Amplychat", title: "respond.io alternative for small teams: Amplychat" },
   { path: "/compare", h1: "How Amplychat compares", title: "Amplychat vs other Instagram and WhatsApp tools compared" },
   { path: "/features/comment-intelligence", h1: "Instagram comment analysis", title: "Comment intelligence for Instagram" },
-  { path: "/features/ai-inbox", h1: "Shared inbox for Instagram DMs and WhatsApp", title: "Shared inbox for Instagram DMs and WhatsApp" },
+  { path: "/features/ai-inbox", h1: "AI shared inbox for Instagram, WhatsApp and Facebook", title: "AI shared inbox: Instagram, WhatsApp, Facebook" },
   { path: "/features/publishing", h1: "Schedule Instagram posts, Reels and Stories", title: "Schedule Instagram posts and Stories" },
 ] as const;
 
@@ -66,6 +67,7 @@ test.describe("GR-37 go-to-market pages", () => {
       ["/compare/wati", "Wati"],
       ["/compare/aisensy", "AiSensy"],
       ["/compare/spur", "Spur"],
+      ["/compare/respond-io", "respond.io"],
     ] as const;
     for (const [path, name] of competitors) {
       await page.goto(path);

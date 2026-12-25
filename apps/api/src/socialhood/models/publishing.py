@@ -64,6 +64,7 @@ MIN_SCHEDULE_LEAD = dt.timedelta(minutes=1)
 # to it (FR-PUB-09).
 SLOT_BUSY_WITHIN = dt.timedelta(minutes=30)
 HASHTAG_GROUP_NAME_MAX_CHARS = 40
+REVIEW_NOTE_MAX_CHARS = 500  # GR-48: the note sent back with a post
 SUGGESTED_HASHTAGS_MAX = 20  # FR-PUB-02
 CALENDAR_MAX_DAYS = 42  # six weeks: a month grid (§2.15 …/calendar)
 # Instagram's rolling 24 h limit on API-published posts (a carousel counts once). Meta's pages
@@ -140,6 +141,9 @@ class ScheduledPostStatus(StrEnum):
     PARTIALLY_PUBLISHED = "partially_published"
     FAILED = "failed"
     CANCELED = "canceled"
+    # GR-48: an agent's post in a workspace that asks for approval; it keeps its time and format
+    # and the dispatcher never claims it (only scheduled and publishing posts are due).
+    PENDING_APPROVAL = "pending_approval"
 
 
 class PostFormat(StrEnum):
@@ -201,6 +205,13 @@ class ScheduledPost(IdMixin, TimestampMixin, TenantScoped, Base):
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # GR-48: the last approval or send-back, and the note sent back with it (shown on the draft
+    # until it is sent for approval again).
+    review_note: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
 
     __table_args__ = (
         # The calendar and list range queries (…/calendar, FR-PUB-08).
@@ -220,6 +231,11 @@ class ScheduledPost(IdMixin, TimestampMixin, TenantScoped, Base):
             "audio_name IS NULL OR char_length(audio_name) BETWEEN 1 AND "
             f"{REEL_AUDIO_NAME_MAX_CHARS}",
             name="audio_name_length",
+        ),
+        CheckConstraint(
+            "review_note IS NULL OR char_length(review_note) BETWEEN 1 AND "
+            f"{REVIEW_NOTE_MAX_CHARS}",
+            name="review_note_length",
         ),
         # A story format only comes from a Story choice (GR-39).
         CheckConstraint("format IS DISTINCT FROM 'story' OR kind = 'story'", name="story_kind"),

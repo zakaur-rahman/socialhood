@@ -11,6 +11,11 @@ edited, moved or unscheduled, and one that is publishing can't be deleted: 409 c
 scheduled_posts_monthly: 402 quota_exceeded ("Your plan includes N scheduled posts a month."); a
 post counts once per billing period.
 
+Post approval (GR-48): when the workspace's posts need approval, agents may also read and write
+posts (``CanWritePosts``); their Schedule, Add to queue and Publish now leave the post
+``pending_approval``, and owners and admins approve it or send it back. An agent changing a
+scheduled post, or anyone approving a post that isn't waiting, is 403 / 409.
+
 The rules are in services/scheduled_posts/ (T7.1); publishing itself (the dispatcher and the
 publish jobs) is T7.3. A YouTube-only post's direct upload (C-196) is opened and completed here
 (services/post_publishing/youtube_direct.py).
@@ -25,10 +30,17 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from socialhood.api import ratelimit
-from socialhood.auth.deps import Admin, CanManagePublishing, Session, WorkspaceContext
+from socialhood.auth.deps import (
+    Admin,
+    CanManagePublishing,
+    CanWritePosts,
+    Session,
+    WorkspaceContext,
+)
 from socialhood.platforms.deps import deps_from
 from socialhood.realtime.events import commit_and_publish
 from socialhood.schemas.publishing import (
+    ApproveRequest,
     BestTimes,
     BulkScheduledPostRequest,
     BulkScheduledPostResult,
@@ -45,6 +57,7 @@ from socialhood.schemas.publishing import (
     ScheduledPostList,
     ScheduledPostView,
     ScheduleRequest,
+    SendBackRequest,
     YouTubeUploadComplete,
     YouTubeUploadSession,
     YouTubeUploadStart,
@@ -62,6 +75,7 @@ def _env(request: Request, ctx: WorkspaceContext) -> posts.Env:
         deps=deps_from(request.app.state.http, request.app.state.settings),
         now=datetime.now(UTC),
         timezone=ctx.workspace.timezone,
+        needs_approval=posts.needs_approval(ctx.workspace, ctx.role),
     )
 
 
@@ -70,7 +84,7 @@ def _env(request: Request, ctx: WorkspaceContext) -> posts.Env:
 
 @router.get("/scheduled-posts", operation_id="list_scheduled_posts")
 async def list_scheduled_posts(
-    ctx: Admin,
+    ctx: CanWritePosts,
     session: Session,
     view: Annotated[ScheduledPostView, Query()] = "scheduled",
     account_ids: Annotated[list[uuid.UUID] | None, Query()] = None,
@@ -86,7 +100,7 @@ async def list_scheduled_posts(
 
 @router.post("/scheduled-posts", status_code=201, operation_id="create_scheduled_post")
 async def create_scheduled_post(
-    request: Request, body: ScheduledPostDraft, ctx: CanManagePublishing, session: Session
+    request: Request, body: ScheduledPostDraft, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """New post (F-13): a draft, empty or pre-filled (a calendar click sends ``publish_at``)."""
     out = await posts.create(session, body, _env(request, ctx), user_id=ctx.user.id)
@@ -109,7 +123,7 @@ async def bulk_update_scheduled_posts(
 
 @router.get("/scheduled-posts/{scheduled_post_id}", operation_id="get_scheduled_post")
 async def get_scheduled_post(
-    request: Request, scheduled_post_id: uuid.UUID, ctx: Admin, session: Session
+    request: Request, scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """The composer's post with its checklist (FR-PUB-10) and linked automations."""
     return await posts.get(session, scheduled_post_id, _env(request, ctx))
@@ -120,7 +134,7 @@ async def replace_scheduled_post(
     request: Request,
     scheduled_post_id: uuid.UUID,
     body: ScheduledPostDraft,
-    ctx: CanManagePublishing,
+    ctx: CanWritePosts,
     session: Session,
 ) -> ScheduledPost:
     """Replace the editable post (autosave, Update schedule, Edit and retry): the format is
@@ -134,11 +148,15 @@ async def replace_scheduled_post(
     "/scheduled-posts/{scheduled_post_id}", status_code=204, operation_id="delete_scheduled_post"
 )
 async def delete_scheduled_post(
-    scheduled_post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+    scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> Response:
     """Delete a post in any status but publishing (409). A published post stays on Instagram and
     in Posts; automations linked to it keep their post (C-043)."""
-    await posts.delete(session, scheduled_post_id)
+    await posts.delete(
+        session,
+        scheduled_post_id,
+        needs_approval=posts.needs_approval(ctx.workspace, ctx.role),
+    )
     await session.commit()
     return Response(status_code=204)
 
@@ -148,7 +166,7 @@ async def schedule_post(
     request: Request,
     scheduled_post_id: uuid.UUID,
     body: ScheduleRequest,
-    ctx: CanManagePublishing,
+    ctx: CanWritePosts,
     session: Session,
 ) -> ScheduledPost:
     """F-13 Schedule (also a draft dropped on the calendar): the checklist must pass and
@@ -162,7 +180,7 @@ async def schedule_post(
 
 @router.post("/scheduled-posts/{scheduled_post_id}/unschedule", operation_id="unschedule_post")
 async def unschedule_post(
-    request: Request, scheduled_post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+    request: Request, scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """Back to draft, keeping its time (FR-PUB-04). A draft is returned as it is."""
     out = await posts.unschedule(session, scheduled_post_id, _env(request, ctx))
@@ -177,7 +195,7 @@ async def unschedule_post(
     dependencies=[ratelimit.SENDS],
 )
 async def publish_post_now(
-    request: Request, scheduled_post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+    request: Request, scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """F-13 Publish now: the Schedule checks without the 1-minute rule, ``publish_at`` = now, and
     publish_target is enqueued for every target at once (202; scheduled_post.updated follows
@@ -270,13 +288,60 @@ async def reschedule_post(
 
 @router.post("/scheduled-posts/{scheduled_post_id}/queue", operation_id="queue_post")
 async def queue_post(
-    request: Request, scheduled_post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+    request: Request, scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """Add to queue (FR-PUB-09): schedule at the earliest time that is a free posting time of
     every selected account (C-043), then as /schedule. 422 on ``targets.{i}`` when an account has
     no posting times, or on ``targets`` when the accounts share no free time in the next 8
     weeks."""
     out = await posts.queue(session, scheduled_post_id, _env(request, ctx))
+    await commit_and_publish(session, request.app.state.redis)
+    return out
+
+
+@router.post(
+    "/scheduled-posts/{scheduled_post_id}/approve",
+    operation_id="approve_post",
+    dependencies=[ratelimit.SENDS],
+)
+async def approve_post(
+    request: Request,
+    scheduled_post_id: uuid.UUID,
+    body: ApproveRequest,
+    ctx: CanManagePublishing,
+    session: Session,
+) -> ScheduledPost:
+    """GR-48: approve a post waiting for approval. It is scheduled as /schedule does (422 with
+    every failing field, 402 quota_exceeded) at its own time, at ``publish_at``, or published
+    now with ``now``. Its own time, once less than 1 minute away, is 409 conflict: give a new
+    time or ``now``. 409 when the post isn't waiting. The author is notified."""
+    out, handover = await posts.approve(
+        session,
+        scheduled_post_id,
+        _env(request, ctx),
+        user_id=ctx.user.id,
+        publish_at=body.publish_at,
+        now=body.now,
+    )
+    await commit_and_publish(session, request.app.state.redis)
+    if handover is not None:
+        await posts.hand_over(handover)
+    return out
+
+
+@router.post("/scheduled-posts/{scheduled_post_id}/send-back", operation_id="send_back_post")
+async def send_back_post(
+    request: Request,
+    scheduled_post_id: uuid.UUID,
+    body: SendBackRequest,
+    ctx: CanManagePublishing,
+    session: Session,
+) -> ScheduledPost:
+    """GR-48: send a waiting post back to its author as a draft (keeping its time) with an
+    optional note shown on the draft. 409 when the post isn't waiting. The author is notified."""
+    out = await posts.send_back(
+        session, scheduled_post_id, _env(request, ctx), user_id=ctx.user.id, note=body.note
+    )
     await commit_and_publish(session, request.app.state.redis)
     return out
 
@@ -302,7 +367,7 @@ async def refresh_post_collaborators(
     operation_id="duplicate_scheduled_post",
 )
 async def duplicate_scheduled_post(
-    request: Request, scheduled_post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+    request: Request, scheduled_post_id: uuid.UUID, ctx: CanWritePosts, session: Session
 ) -> ScheduledPost:
     """FR-PUB-14: a new draft with the same accounts, captions, media and first comment, without a
     time or automations. Any post can be duplicated."""
@@ -317,7 +382,7 @@ async def duplicate_scheduled_post(
 @router.get("/calendar", operation_id="get_calendar")
 async def get_calendar(
     request: Request,
-    ctx: Admin,
+    ctx: CanWritePosts,
     session: Session,
     start: Annotated[date, Query(alias="from")],
     end: Annotated[date, Query(alias="to")],
@@ -389,7 +454,7 @@ async def replace_posting_slots(
 
 
 @router.get("/hashtag-groups", operation_id="list_hashtag_groups")
-async def list_hashtag_groups(ctx: Admin, session: Session) -> HashtagGroupList:
+async def list_hashtag_groups(ctx: CanWritePosts, session: Session) -> HashtagGroupList:
     """FR-PUB-12: every group, by name."""
     return await hashtag_groups.list_groups(session)
 

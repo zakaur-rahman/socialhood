@@ -45,6 +45,7 @@ VIEW_STATUSES: dict[str, tuple[str, ...]] = {
     "drafts": (P.DRAFT,),
     "published": (P.PUBLISHED, P.PARTIALLY_PUBLISHED),
     "failed": (P.FAILED, P.CANCELED),
+    "pending": (P.PENDING_APPROVAL,),  # GR-48
 }
 # Targets that will publish, are publishing or have published: they take an account's posting
 # time (FR-PUB-09) and a place in its 24-hour publishing limit (FR-PUB-10).
@@ -268,7 +269,7 @@ async def list_view(
     on_accounts = _on_accounts(account_ids)
     if on_accounts is not None:
         statement = statement.where(on_accounts)
-    ascending = view == "scheduled"
+    ascending = view in ("scheduled", "pending")
     if after is not None:
         cursor = tuple_(literal(after[0], _TIMESTAMP), literal(after[1], _UUID))
         row = tuple_(key, ScheduledPost.id)

@@ -44,7 +44,7 @@ export function SiteFooter({ year = new Date().getFullYear(), status }: { year?:
         <div className="foot-grid">
           <div className="foot-about">
             <Logo />
-            <p className="about">One inbox for Instagram, WhatsApp and website chat, with AI that answers from your business knowledge.</p>
+            <p className="about">One inbox for Instagram, Facebook, WhatsApp and website chat, with AI that answers from your business knowledge.</p>
             <Link href="/contact" prefetch={false} className="foot-contact">
               Contact us <ArrowRight className="size-4" aria-hidden />
             </Link>
@@ -96,7 +96,7 @@ export function SiteFooter({ year = new Date().getFullYear(), status }: { year?:
           <div className="foot-legal">
             <p>Connects through Meta&apos;s official APIs. We never ask for your Instagram or Facebook password.</p>
             <p className="foot-fine">
-              {SITE_NAME} isn&apos;t affiliated with or endorsed by Meta. Instagram and WhatsApp are trademarks of Meta Platforms, Inc.
+              {SITE_NAME} isn&apos;t affiliated with or endorsed by Meta. Instagram, Facebook and WhatsApp are trademarks of Meta Platforms, Inc.
             </p>
           </div>
         </div>

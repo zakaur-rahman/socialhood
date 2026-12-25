@@ -24,10 +24,18 @@ export function FinalCta({ trialDays = 0, from }: { trialDays?: number; from?: "
       <span className="close-arc" aria-hidden />
       <div className="wrap close-in">
         <h2 id="cta-title" className="close-h">
-          Ready to take control of <em>every conversation</em>?
+          {/* Two lines, each in its own mask, so site.css can slide them up as the heading scrolls in. */}
+          <span className="ln">
+            <span>Ready to take control of</span>
+          </span>{" "}
+          <span className="ln">
+            <span>
+              <em>every conversation</em>?
+            </span>
+          </span>
         </h2>
         <p className="close-p">
-          Connect Instagram, WhatsApp and your website chat, add what your business knows, and let the AI draft or send the replies.
+          Connect Instagram, Facebook, WhatsApp and your website chat, add what your business knows, and let the AI draft or send the replies.
         </p>
         <div className="ctas close-ctas">
           <CtaLink href={appUrl(SIGN_UP_PATH)} prefetch={false}>

@@ -59,6 +59,25 @@ class AiSettingsUpdate(RequestModel):
     takeover_minutes: TakeoverMinutes = 120
 
 
+class BrandProfileSources(ResponseModel):
+    website_pages: int  # crawled pages read
+    post_captions: int  # Instagram and Facebook captions read
+
+
+class BrandProfileSuggestion(ResponseModel):
+    """POST …/ai-settings/suggestion (GR-49): a drafted brand profile, not saved. A field the
+    AI couldn't tell is null (or an empty list)."""
+
+    business_name: str | None = None
+    business_description: str | None = None
+    tone: ToneName | None = None
+    emoji_policy: EmojiPolicyName | None = None
+    do_list: list[str] = Field(default_factory=list)
+    dont_list: list[str] = Field(default_factory=list)
+    sign_off: str | None = None
+    sources: BrandProfileSources
+
+
 class AnalysisCorrection(RequestModel):
     """PATCH …/message-analyses/{id} (FR-AI-04): at least one of the two."""
 

@@ -26,7 +26,7 @@ import { useCurrentWorkspace } from "@/lib/workspace";
 
 /** What deleting removes (FR-ACC-05, F-16), in the order an owner would look for it. */
 export const DELETED_DATA = [
-  "Connected Instagram and WhatsApp accounts, which stop sending and receiving at once",
+  "Connected Instagram, Facebook and WhatsApp accounts, which stop sending and receiving at once",
   "Conversations, messages, comments and contacts",
   "Automations, scheduled messages and scheduled posts",
   "The knowledge base, AI settings and Ask Amplychat history",

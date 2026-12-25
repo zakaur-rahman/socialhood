@@ -9,6 +9,8 @@ type Schemas = components["schemas"];
 
 export type ScheduledPost = Schemas["ScheduledPost"];
 export type ScheduledPostSummary = Schemas["ScheduledPostSummary"];
+export type ApproveRequest = Schemas["ApproveRequest"];
+export type SendBackRequest = Schemas["SendBackRequest"];
 export type ScheduledPostDraft = Schemas["ScheduledPostDraft"];
 export type ScheduledPostTarget = Schemas["ScheduledPostTarget"];
 export type ScheduledPostStatus = ScheduledPost["status"];

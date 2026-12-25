@@ -1,5 +1,5 @@
-"""Which AI provider this process uses (TR-AI-01): Gemini, or the fake with ``AI_PROVIDER=fake``
-(local runs without a key). Tests swap it with ``use_provider``."""
+"""Which AI provider this process uses (TR-AI-01): Amazon Bedrock, or the fake with
+``AI_PROVIDER=fake`` (local runs without AWS credentials). Tests swap it with ``use_provider``."""
 
 from __future__ import annotations
 
@@ -20,9 +20,9 @@ def _configured() -> AIProvider:
         from socialhood.ai.fake import FakeProvider
 
         return FakeProvider()
-    from socialhood.ai.gemini import GeminiProvider
+    from socialhood.ai.bedrock import BedrockProvider
 
-    return GeminiProvider(settings)
+    return BedrockProvider(settings)
 
 
 def get_provider() -> AIProvider:

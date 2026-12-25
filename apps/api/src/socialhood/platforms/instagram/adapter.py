@@ -27,6 +27,7 @@ from socialhood.platforms.base import (
 )
 from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
+from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.events import InboundMediaRef
 from socialhood.platforms.http import PlatformHttp
@@ -323,6 +324,21 @@ class InstagramAdapter:
 
         return await insights.media_insights(
             self.http, self._graph, self._token(acct), media_ref, media_type=media_type
+        )
+
+    async def get_media_details(
+        self,
+        acct: SocialAccount,
+        media_ref: str,
+        *,
+        media_type: str,
+        posted_at: datetime,
+        permalink: str | None = None,
+    ) -> MediaDetails:
+        from socialhood.platforms.instagram import insights
+
+        return await insights.media_details(
+            self.http, self._graph, self._token(acct), acct, media_ref, media_type=media_type
         )
 
     async def get_account_insights(

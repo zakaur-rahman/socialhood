@@ -102,6 +102,49 @@ The `ops` GitHub workflow runs the same check when `infra/prometheus/` changes.
 Sentry cannot compute the Prometheus ratios, so the four T9.3 alerts live in Grafana. The webhook
 failure alert also exists in Sentry through the worker's webhook-health log alert.
 
+## 4b. PostHog setup [owner account] (C-225)
+
+PostHog shows how the dashboard is used and reports what fails, from the browser and from the
+server. Sentry stays optional; PostHog is the one that runs in production.
+
+1. **Project:** sign up at https://eu.posthog.com (EU cloud; the CSP allows only its hosts) and
+   create the project `Amplychat`. Settings → Project → General: copy the **Project API key**
+   (`phc_…`; public by design).
+2. **Project settings** before any data arrives (set 2026-12-17):
+   - Project → General → **Discard client IP data**: on.
+   - Session replay → **Record user sessions**: on. The SDK already masks every text node, every
+     input and every picture (`apps/web/src/lib/posthog.ts`); leave PostHog's own masking on too.
+   - Session replay → **Console logs**: off, and Heatmaps: off. The SDK turns both off anyway
+     (console lines can hold customer text; heatmaps key on the full URL); keep the project the same.
+   - Error tracking → **Exception autocapture**: on.
+   - Toolbar → **Authorized URLs**: `https://dashboard.amplychat.com`.
+3. **Keys** (both set 2026-12-17):
+   - Web (build time): GitHub → Settings → Environments → `production-build` → variable
+     `NEXT_PUBLIC_POSTHOG_KEY`. Only a new web build picks it up: run the Production workflow by
+     hand (empty tag) or wait for the next release.
+   - Server: `POSTHOG_API_KEY=phc_…` in `/opt/amplychat/api.env` (same key), then
+     `docker compose --project-directory /opt/amplychat -f /opt/amplychat/compose.yml up -d api worker`
+     (a plain restart does not reread the env file).
+   - Check: `/readyz` (not under `/v1`) needs `Authorization: Bearer $METRICS_TOKEN` from api.env
+     and answers 404 without it; with it, `features.posthog` is `"on"`.
+   - Without a key nothing loads and nothing is sent (local, CI, e2e).
+4. **Alerts** (email to the owner; set 2026-12-17). Error tracking's own alerts post only to
+   Slack, Discord, Teams, a webhook or an issue tracker (its email destination is hidden and paid),
+   so both alerts are insight alerts, checked hourly on the last complete hour:
+   - Insight "Errors per hour (browser + server)": event `$exception`, total count, interval hour.
+     Alert "Any error in the last hour": above 0. Covers browser crashes, error-page catches and
+     server errors (`component` = `api` or `worker`). It emails every hour that has errors, not once
+     per new issue; raise the bound if that gets noisy.
+   - Insight "Failed dashboard actions per hour": event `api_request_failed`, total count, interval
+     hour. Alert "More than 5 failed actions in an hour": above 5 (only testers for now; raise it with
+     real traffic).
+   - Insight "Failed dashboard actions by page (7 days)", broken down by `path`, no alert: after an
+     alert, the tallest bar is the feature that is failing; `code` and `status` say how, `request_id`
+     finds the request in the API logs.
+5. **Check once** after the first deploy with the keys: open the dashboard, click around, then in
+   PostHog see the pageviews and a replay whose text shows only as `***`. Trigger a failed action
+   (for example save a form with an invalid value) and find its `api_request_failed` event.
+
 ## 5. Forcing each failure in staging
 
 Run these against staging only. Each drill says what to break, what fires, and how to undo it.
@@ -146,7 +189,7 @@ Staging runs with `SANDBOX_PLATFORM_ENABLED=true`, whose account fails any send 
 ### AI errors (`AIErrors`)
 
 1. Render → Env Groups → `socialhood-staging-config` → add
-   `AI_MODEL_ANALYSIS=gemini-does-not-exist` → Save (the services redeploy).
+   `AI_MODEL_ANALYSIS=bedrock-does-not-exist` → Save (the services redeploy).
 2. Send 12 inbound DMs through the sandbox, from different contacts or at least 5 seconds apart
    (analysis is debounced per conversation). Each analysis call fails with a provider error.
 3. Five minutes later `AIErrors` fires.

@@ -1,13 +1,13 @@
 /**
  * The go-to-market pages' content (GR-37): Switch from Manychat, the comparisons (Manychat and
- * Interakt in GR-37; LinkDM, InstantDM, Inrō, CreatorFlow, Wati, AiSensy and Spur in C-156) and
+ * Interakt in GR-37; LinkDM, InstantDM, Inrō, CreatorFlow, Wati, AiSensy and Spur in C-156; respond.io in C-232) and
  * three feature pages, as data the pages render. The /compare hub lists the comparisons by group
  * (COMPARE_GROUPS). Rules for everything written here:
  *
  * - Our side is checked against the code and docs/CONFLICTS.md (the entry is named next to the
  *   claim). A feature that waits on something the owner has to do is worded that way: "soon" for
- *   Facebook, broadcasts (O-11, the consent check) and the Shopify sync (O-10), "approval"
- *   for Instagram features Meta only delivers after App Review (C-077).
+ *   broadcasts (O-11, the consent check) and the Shopify sync (O-10), "approval" for what
+ *   needs a business's own Meta setup, such as WhatsApp catalogue messages.
  * - A competitor claim comes from the vendor's own pages first (pricing, help centre, product
  *   updates), read on the date given. A third-party source stays only where the vendor's pages
  *   don't cover the claim, and its comment says so. A comment next to each claim names its source
@@ -100,8 +100,8 @@ const OURS_MCP: Cell = {
   text: "Claude, ChatGPT and Codex on every plan: read, draft, schedule posts and set up automations after a preview, within your plan's limits. AI apps can't send messages themselves.",
 };
 /** C-168: the MCP row was checked later than the rest of each table. */
-const mcpHonesty = (name: string) =>
-  `The MCP row was checked on 1 November 2026, on ${name}'s own pages and through a web search of them. "Not found" there means we didn't see an MCP server, not that ${name} has none.`;
+const mcpHonesty = (name: string, on = "1 November 2026") =>
+  `The MCP row was checked on ${on}, on ${name}'s own pages and through a web search of them. "Not found" there means we didn't see an MCP server, not that ${name} has none.`;
 
 // ---- Switch from Manychat
 
@@ -142,7 +142,7 @@ export const SWITCH_PAGE: GtmPage = {
         },
         {
           title: "Ways in beyond comments",
-          body: "Entry links and QR codes, click-to-DM ads, Live comments and ice breakers are built. Meta only sends some of these events to apps it has approved for them, so they reach your account once Meta's approval for Amplychat is complete.",
+          body: "Entry links and QR codes, click-to-DM ads, Live comments and ice breakers can all start a conversation or an automation.",
         },
         {
           title: "Team inbox",
@@ -190,8 +190,8 @@ export const SWITCH_PAGE: GtmPage = {
           body: "Flows are built as steps on a vertical list, with indented branches. Easier on a phone, less free-form.",
         },
         {
-          title: "Instagram and WhatsApp first",
-          body: "Facebook Pages and Messenger are built but wait on Meta's approval. Amplychat has no TikTok, Telegram, SMS or email channels.",
+          title: "Instagram, WhatsApp and Facebook",
+          body: "Facebook Pages and Messenger join the same inbox. Amplychat has no TikTok, Telegram, SMS or email channels.",
         },
         {
           // Meta's rule against requiring a follow: Kanal (third-party; Manychat's pages don't state it), read 2026-10-22
@@ -206,7 +206,7 @@ export const SWITCH_PAGE: GtmPage = {
     },
   ],
   honesty: [
-    "Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Features marked as needing Meta's approval work in our test setup and reach your account once Meta enables them.",
+    "Instagram, Facebook and WhatsApp connect through Meta's official APIs. Replies on Instagram and Messenger go out only within 24 hours of the customer's last message; replies after that aren't available yet.",
     // help.manychat.com and manychat.com answer automated reads with 403, so on 2026-10-29 their
     // articles were read through a search engine's copy of them (C-155).
     "What we say about Manychat comes from Manychat's own help centre, checked on 29 October 2026. Check manychat.com before you decide.",
@@ -252,7 +252,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
   eyebrow: "Compare",
   h1: "Manychat vs Amplychat",
   intro:
-    "Manychat is a mature builder for DM automation with many channels and integrations. Amplychat is an AI inbox for Instagram and WhatsApp that adds comment analysis and publishing. If you are weighing Amplychat as a Manychat alternative, here is where each is stronger, with sources.",
+    "Manychat is a mature builder for DM automation with many channels and integrations. Amplychat is an AI inbox for Instagram, Facebook and WhatsApp that adds comment analysis and publishing. If you are weighing Amplychat as a Manychat alternative, here is where each is stronger, with sources.",
   blocks: [
     {
       id: "choose",
@@ -276,7 +276,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
     rows: [
       {
         feature: "Channels",
-        ours: { status: "yes", text: "Instagram and WhatsApp. Facebook Pages and Messenger are built and wait on Meta's approval." },
+        ours: { status: "yes", text: "Instagram, WhatsApp, and Facebook Pages with Messenger." },
         // source: Manychat help centre, read 2026-10-29: Free plan (Instagram, TikTok, Messenger, Telegram), Pro plan (adds WhatsApp, SMS and email), SMS channel (through Twilio), TikTok connection (not for UK or EU accounts). Replaces "TikTok in open beta" (Kanal, 2026-10-22).
         theirs: { status: "yes", text: "Instagram, WhatsApp, Messenger, Telegram, SMS and email, and TikTok outside the UK and EU." },
       },
@@ -294,7 +294,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
       },
       {
         feature: "Live comments, ads, entry links and QR codes",
-        ours: { status: "approval", text: "Built. Meta only sends these events to apps it has approved." },
+        ours: { status: "yes", text: "Live comment, ad, entry link and QR code triggers." },
         // source: Manychat help centre "Instagram Live Comments Trigger", "Instagram Ads Trigger" and "Instagram Ref URL Trigger", read 2026-10-29. QR codes for Instagram aren't named there, so the cell names the three triggers.
         theirs: { status: "yes", text: "Live comment, ad and ref link triggers." },
       },
@@ -348,7 +348,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
       },
       {
         feature: "Publishing posts",
-        ours: { status: "yes", text: "Instagram images, carousels, Reels and Stories. Facebook publishing waits on Meta's approval.", href: "/features/publishing" },
+        ours: { status: "yes", text: "Instagram images, carousels, Reels and Stories, and Facebook Page posts.", href: "/features/publishing" },
         // source: Manychat help centre and product updates, read 2026-10-29: no publishing or post scheduling found
         theirs: { status: "not-found" },
       },
@@ -516,7 +516,7 @@ export const COMPARE_INTERAKT: GtmPage = {
     rows: [
       {
         feature: "Channels",
-        ours: { status: "yes", text: "WhatsApp and Instagram. Facebook waits on Meta's approval." },
+        ours: { status: "yes", text: "WhatsApp, Instagram and Facebook." },
         // source: interakt.shop/pricing, read 2026-10-29: Starter is Instagram only (999 rupees) or one channel; Growth, Advanced and Enterprise list WhatsApp and Instagram
         theirs: { status: "yes", text: "WhatsApp and Instagram, depending on the plan." },
       },
@@ -603,13 +603,13 @@ export const COMPARE_INTERAKT: GtmPage = {
 };
 
 // ---- Our side, shared by the C-156 comparisons. Checked against the code: website chat on every
-// plan (C-111), Facebook with Meta's approval (C-077), broadcasts after the consent review (O-11),
+// plan (C-111), Facebook (C-077, approved by Meta 2026-12-17), broadcasts after the consent review (O-11),
 // knowledge sources faq/text/url/file plus site crawl (migrations 0009, 0030) and products, Meta's
 // WhatsApp fees paid by the business to Meta with no markup (owner, 2026-10-29, C-156).
 
 const OURS_CHANNELS: Cell = {
   status: "yes",
-  text: "Instagram, WhatsApp and a website chat widget in one inbox. Facebook Pages and Messenger are built and wait on Meta's approval.",
+  text: "Instagram, WhatsApp, Facebook Pages with Messenger, and a website chat widget in one inbox.",
 };
 const OURS_AI: Cell = {
   status: "yes",
@@ -629,7 +629,7 @@ const OURS_COMMENT_ANALYSIS: Cell = {
 const OURS_PUBLISHING: Cell = {
   status: "yes",
   href: "/features/publishing",
-  text: "Instagram images, carousels, Reels and Stories from a calendar. Facebook publishing waits on Meta's approval.",
+  text: "Instagram images, carousels, Reels and Stories, and Facebook Page posts, from a calendar.",
 };
 const OURS_BROADCASTS: Cell = { status: "soon", text: "WhatsApp broadcasts are built and open after our review of consent rules. Creator and Business." };
 const OURS_TEAM: Cell = { status: "yes", text: "Roles, assignment, saved replies and business hours. Seats by plan.", href: "/features/ai-inbox" };
@@ -825,7 +825,7 @@ export const COMPARE_INSTANTDM: GtmPage = {
       },
       {
         feature: "Comment to DM, Stories and Live",
-        ours: { status: "yes", text: "Comments and Story replies and mentions. Live comments, ads and entry links are built and wait on Meta's approval.", href: "/instagram/comment-to-dm" },
+        ours: { status: "yes", text: "Comments, Story replies and mentions, Live comments, ads and entry links.", href: "/instagram/comment-to-dm" },
         // source: instantdm.com home and pricing, read 2026-10-29: comment-to-DM on posts and Reels, story replies and mentions, "Story, Live and next-post triggers" on Legend Pro
         theirs: { status: "yes", text: "Posts and Reels, Story replies and mentions, and Live comments." },
       },
@@ -920,7 +920,7 @@ export const COMPARE_INRO: GtmPage = {
   eyebrow: "Compare",
   h1: "Inrō vs Amplychat",
   intro:
-    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, WhatsApp and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
+    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, Facebook, WhatsApp and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1040,7 +1040,7 @@ export const COMPARE_CREATORFLOW: GtmPage = {
   eyebrow: "Compare",
   h1: "CreatorFlow vs Amplychat",
   intro:
-    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, WhatsApp and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
+    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, Facebook, WhatsApp and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1276,6 +1276,7 @@ export const COMPARE_WATI: GtmPage = {
   related: [
     { label: "All comparisons", href: "/compare" },
     { label: "Amplychat vs Interakt", href: "/compare/interakt" },
+    { label: "Amplychat vs respond.io", href: "/compare/respond-io" },
     { label: "Plans and limits", href: "/pricing" },
   ],
 };
@@ -1539,6 +1540,148 @@ export const COMPARE_SPUR: GtmPage = {
   ],
 };
 
+// ---- Amplychat vs respond.io (C-232)
+
+export const COMPARE_RESPOND_IO: GtmPage = {
+  path: "/compare/respond-io",
+  competitor: "respond.io",
+  name: "Amplychat vs respond.io",
+  title: "respond.io alternative for small teams: Amplychat",
+  description:
+    "Amplychat and respond.io side by side: channels, AI agents, comment-to-DM, broadcasts, workflows, integrations, contact limits and pricing, with sources.",
+  eyebrow: "Compare",
+  h1: "respond.io vs Amplychat",
+  intro:
+    "respond.io is a messaging platform for larger sales and support teams, with many channels, workflows, calls and CRM integrations. As a respond.io alternative, Amplychat is for small businesses and creators who live on Instagram, WhatsApp and Facebook, with comment analysis, publishing and a Free plan.",
+  blocks: [
+    {
+      id: "choose",
+      title: "Which fits you",
+      items: [
+        {
+          // source: respond.io/help/channels (Telegram, TikTok, LINE, email and more), respond.io/whatsapp-business-api (broadcasts, Workflows and CRM integrations from Growth, Salesforce on Advanced), respond.io/pricing (10 users on Growth), read 2026-12-24
+          title: "respond.io may fit better if",
+          body: "you have a sales team of five or more, need channels such as TikTok, Telegram, LINE or email, send WhatsApp broadcasts today, or work from HubSpot or Salesforce.",
+        },
+        {
+          title: "Amplychat may fit better if",
+          body: "you're a small team, your customers come from Instagram posts and comments, and you want a Free plan, no charge per contact and your posts scheduled in the same app.",
+        },
+      ],
+    },
+  ],
+  compare: {
+    competitor: "respond.io",
+    caption: "Amplychat and respond.io feature by feature",
+    rows: [
+      {
+        feature: "Channels",
+        ours: OURS_CHANNELS,
+        // source: respond.io/help/channels, read 2026-12-24: WhatsApp, TikTok, Facebook Messenger, Instagram, Telegram, WeChat, LINE, Viber, Website Chat Widget, SMS, Email, RCS, VoIP and custom channels
+        theirs: { status: "yes", text: "WhatsApp, Instagram, Messenger, TikTok, Telegram, WeChat, LINE, Viber, web chat, SMS, RCS, email and calls." },
+      },
+      {
+        feature: "AI answers from your knowledge",
+        ours: OURS_AI,
+        // source: respond.io/ai-agents ("your website, product PDFs, Google Docs and CSV tables"; "sensitive topics or low-confidence replies trigger escalation") and respond.io/whatsapp-business-api (AI Agents start on Growth), read 2026-12-24
+        theirs: { status: "yes", text: "AI Agents that answer from your website, PDFs, Google Docs and CSV tables, and escalate sensitive or low-confidence replies. From Growth." },
+      },
+      {
+        feature: "Comment to DM",
+        ours: OURS_COMMENT_TO_DM,
+        // source: respond.io/help/instagram/instagram-auto-private-replies (posts, reels, ads and live stories) and respond.io/help/facebook-messenger/private-replies, read 2026-12-24
+        theirs: { status: "yes", text: "Automatic private replies to Instagram comments on posts, Reels, ads and Live, and to comments on Facebook Page posts." },
+      },
+      {
+        feature: "Broadcasts",
+        ours: OURS_BROADCASTS,
+        // source: respond.io/whatsapp-business-api ("AI Agents, broadcasts, Workflows and the CRM integrations start on Growth") and respond.io/help/broadcasts/broadcasts-overview (monthly plan limits), read 2026-12-24
+        theirs: { status: "yes", text: "From Growth, with a monthly limit on messages by plan." },
+      },
+      {
+        feature: "Flows",
+        ours: { status: "yes", text: "A step editor for Instagram and Facebook with quick replies, questions, branches, delays and a split.", href: "/automations" },
+        // source: respond.io/help/workflows/workflows-overview, read 2026-12-24: "available on the Growth plan and above"; "Each Workspace can have up to 150 Workflows"
+        theirs: { status: "yes", text: "A workflow builder from Growth, with up to 150 workflows in a workspace." },
+      },
+      {
+        feature: "Team inbox",
+        ours: OURS_TEAM,
+        // source: respond.io/pricing, read 2026-12-24: 5 users on Starter, 10 on Growth and Advanced, unlimited on Enterprise; additional users at a monthly price each
+        theirs: { status: "yes", text: "5 users on Starter, 10 on Growth and Advanced, with more at a monthly price per user." },
+      },
+      {
+        feature: "Integrations",
+        ours: OURS_INTEGRATIONS,
+        // source: respond.io/pricing (Zapier, Make and Developer API on Growth), respond.io/help/integrations/hubspot ("Growth plan and above") and /salesforce ("Advanced plan and above"), read 2026-12-24
+        theirs: { status: "yes", text: "Zapier, Make, HubSpot and an API from Growth. Salesforce from Advanced." },
+      },
+      {
+        feature: "Comment analysis per post",
+        ours: OURS_COMMENT_ANALYSIS,
+        // source: respond.io/pricing, the Instagram help pages and the changelog, read 2026-12-24: analysis of a post's comments not found
+        theirs: { status: "not-found" },
+      },
+      {
+        feature: "Publishing posts",
+        ours: OURS_PUBLISHING,
+        // source: respond.io/pricing, the Instagram help pages and the changelog, read 2026-12-24: publishing or scheduling posts not found
+        theirs: { status: "not-found" },
+      },
+      {
+        feature: "Meta's WhatsApp fees",
+        ours: OURS_META_FEES,
+        // source: respond.io/whatsapp-business-api, read 2026-12-24: "Respond.io charges no WhatsApp setup fees, hosting fees or message markups"
+        theirs: { status: "yes", text: "Meta's fees on top of the plan, with no markup and no setup fee." },
+      },
+      {
+        feature: "Use from Claude or ChatGPT (MCP)",
+        ours: OURS_MCP,
+        // source: respond.io/help/integrations/model-context-protocol-mcp, read 2026-12-24: a hosted server at mcp.respond.io/mcp with OAuth sign-in
+        theirs: { status: "yes", text: "A hosted MCP server with sign-in, for Claude, ChatGPT and other AI apps." },
+      },
+      {
+        feature: "Contacts",
+        ours: { status: "yes", text: "No limit on contacts and no charge for them, on every plan.", href: "/pricing" },
+        // source: respond.io/blog/respondio-pricing, read 2026-12-24: "Growth and Advanced include 1,000 Monthly Active Contacts by default"; "Starter plans offer unlimited Monthly Active Contacts"
+        theirs: { status: "yes", text: "No limit on Starter. Growth and Advanced include 1,000 monthly active contacts, and more cost extra." },
+      },
+      {
+        feature: "How it is priced",
+        ours: OURS_PRICE,
+        // source: respond.io/pricing (monthly 99, 199 and 349; yearly 948, 1908 and 3348; "Enjoy a free 7-day trial") and respond.io/blog/respondio-pricing, read 2026-12-24; a free plan wasn't on either page
+        theirs: { status: "yes", text: "Starter $99, Growth $199 and Advanced $349 a month, or $79, $159 and $279 a month billed yearly. A 7-day free trial." },
+      },
+    ],
+  },
+  honesty: [
+    "respond.io's column comes from respond.io's own pricing page, help centre and product pages, read on 24 December 2026. \"Not found\" means we didn't see it there, not that respond.io lacks it.",
+    "respond.io's prices, limits and plans change, so check respond.io before you decide.",
+    OURS_HONESTY,
+    mcpHonesty("respond.io", "24 December 2026"),
+  ],
+  sources: [
+    { label: "respond.io pricing", url: "https://respond.io/pricing", checked: "2026-12-24" },
+    { label: "respond.io: how its pricing works", url: "https://respond.io/blog/respondio-pricing", checked: "2026-12-24" },
+    { label: "respond.io help: channels", url: "https://respond.io/help/channels", checked: "2026-12-24" },
+    { label: "respond.io AI Agents", url: "https://respond.io/ai-agents", checked: "2026-12-24" },
+    { label: "respond.io help: Instagram auto private replies", url: "https://respond.io/help/instagram/instagram-auto-private-replies", checked: "2026-12-24" },
+    { label: "respond.io help: Facebook private replies", url: "https://respond.io/help/facebook-messenger/private-replies", checked: "2026-12-24" },
+    { label: "respond.io help: broadcasts", url: "https://respond.io/help/broadcasts/broadcasts-overview", checked: "2026-12-24" },
+    { label: "respond.io help: workflows", url: "https://respond.io/help/workflows/workflows-overview", checked: "2026-12-24" },
+    { label: "respond.io help: HubSpot", url: "https://respond.io/help/integrations/hubspot", checked: "2026-12-24" },
+    { label: "respond.io help: Salesforce", url: "https://respond.io/help/integrations/salesforce", checked: "2026-12-24" },
+    { label: "respond.io: WhatsApp Business API and its fees", url: "https://respond.io/whatsapp-business-api", checked: "2026-12-24" },
+    { label: "respond.io help: MCP", url: "https://respond.io/help/integrations/model-context-protocol-mcp", checked: "2026-12-24" },
+  ],
+  related: [
+    { label: "All comparisons", href: "/compare" },
+    { label: "Amplychat vs Wati", href: "/compare/wati" },
+    { label: "WhatsApp automation", href: "/whatsapp" },
+    { label: "Plans and limits", href: "/pricing" },
+  ],
+};
+
 // ---- Feature pages
 //
 // C-163: each feature page goes deeper (`feature`): what it does with a product scene, how it works
@@ -1682,12 +1825,6 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
       { label: "A post summary", credits: CREDITS.post_summary },
     ],
     notYet: [
-      // landing/Channels.tsx Facebook Pages, C-077: built, waits on Meta's approval.
-      { title: "Facebook Page comments", status: "approval", body: "Page comments are built and join the same page once Meta approves Amplychat for them." },
-      // landing/Channels.tsx "Live comments and ads": Meta only sends these events to approved apps.
-      { title: "Comments during a Live", status: "approval", body: "Comments made during an Instagram Live reach Amplychat once Meta approves those events." },
-      // landing/Channels.tsx: post insights need a permission production doesn't ask for yet (C-155).
-      { title: "Reach and saves for each post", status: "approval", body: "Post insights follow Meta's approval. Comment counts and likes work today." },
       // platforms/: instagram, facebook, whatsapp and web only.
       { title: "Other networks", status: "no", body: "Amplychat doesn't read comments on TikTok, YouTube or other networks." },
     ],
@@ -1724,7 +1861,9 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
       },
     ],
   },
-  honesty: ["Comment analysis needs your Instagram account connected, which depends on Meta's approval of Amplychat's app."],
+  honesty: [
+    "Comment analysis needs your Instagram account or Facebook Page connected. It reads the comments on your Facebook Page posts as well as your Instagram posts and Reels.",
+  ],
   sources: [META_IG_PRIVATE_REPLIES],
   related: [
     { label: "The AI inbox", href: "/features/ai-inbox" },
@@ -1739,14 +1878,14 @@ export const FEATURE_COMMENT_INTELLIGENCE: GtmPage = {
 export const FEATURE_AI_INBOX: GtmPage = {
   path: "/features/ai-inbox",
   name: "The AI inbox",
-  title: "Shared inbox for Instagram DMs and WhatsApp",
+  title: "AI shared inbox: Instagram, WhatsApp, Facebook",
   description:
-    "One inbox for Instagram DMs and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
+    "One social media inbox for Instagram DMs, Messenger and WhatsApp chats. AI drafts or sends replies from your knowledge, and hands over the rest.",
   eyebrow: "The AI inbox",
-  h1: "Shared inbox for Instagram DMs and WhatsApp",
+  h1: "AI shared inbox for Instagram, WhatsApp and Facebook",
   subtitle: "One inbox that answers from what you know",
   intro:
-    "A shared inbox where Instagram DMs and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
+    "A unified social media inbox where Instagram DMs, Messenger and WhatsApp chats arrive in real time with intent, sentiment and a lead score. It works as a team inbox, with roles and assignment. The AI replies from your own knowledge base, and when it isn't sure it hands the conversation to a person.",
   blocks: [
     {
       id: "inside",
@@ -1831,18 +1970,16 @@ export const FEATURE_AI_INBOX: GtmPage = {
       { label: "A test question", credits: CREDITS.knowledge_test },
     ],
     notYet: [
-      // landing/Channels.tsx Facebook Pages (C-077).
-      { title: "Facebook Messenger", status: "approval", body: "Messenger chats are built and join the inbox once Meta approves Amplychat for them." },
-      // services/reply_window.py: Human Agent only when IG_HUMAN_AGENT_ENABLED (Meta approves it for the app).
+      // services/reply_window.py: Human Agent only when IG_HUMAN_AGENT_ENABLED; Meta refused it (2026-12-17).
       // Meta, Instagram Messaging API (read 2026-10-31): the 24-hour window and the separate 7-day Human Agent window.
       {
-        title: "Replies after 24 hours on Instagram",
-        status: "approval",
-        body: "Meta lets a person reply for up to 7 days with its Human Agent tag. Amplychat supports it and turns it on once Meta grants it; until then Instagram replies follow the 24-hour window.",
+        title: "Replies after 24 hours on Instagram and Messenger",
+        status: "no",
+        body: "Replies go out only within 24 hours of the customer's last message. Replies after that aren't available yet.",
       },
       // settings.broadcasts_enabled = False (O-11, the consent review).
       { title: "WhatsApp broadcasts", status: "soon", body: "Broadcasts are built and open after our review of consent rules." },
-      // SWITCH_PAGE "Instagram and WhatsApp first"; platforms/.
+      // SWITCH_PAGE "Instagram, WhatsApp and Facebook"; platforms/.
       { title: "Other channels", status: "no", body: "Amplychat has no TikTok, Telegram, SMS or email inbox." },
     ],
     audience: {
@@ -1890,6 +2027,7 @@ export const FEATURE_AI_INBOX: GtmPage = {
   sources: [META_IG_MESSAGING, META_WA_WINDOW],
   related: [
     { label: "Comment intelligence", href: "/features/comment-intelligence" },
+    { label: "WhatsApp automation", href: "/whatsapp" },
     { label: "The Instagram DM auto-reply guide", href: "/guides/instagram-dm-auto-replies" },
     { label: "How Amplychat works", href: "/how-it-works" },
     { label: "Amplychat vs Interakt", href: "/compare/interakt" },
@@ -1984,10 +2122,6 @@ export const FEATURE_PUBLISHING: GtmPage = {
       { label: "Best posting times", credits: 0 },
     ],
     notYet: [
-      // C-077; services/scheduled_posts/rules.py (Facebook formats are built).
-      { title: "Facebook Pages", status: "approval", body: "Publishing to a Facebook Page is built and waits on Meta's approval." },
-      // landing/Channels.tsx (C-155); best_times.py falls back to likes and comments.
-      { title: "Reach and saves for each post", status: "approval", body: "Post insights follow Meta's approval. Until then, best posting times use likes and comments." },
       // The existing honesty line: WhatsApp has no publishing API.
       { title: "WhatsApp", status: "no", body: "WhatsApp has no publishing API, so there is nothing to schedule there." },
       // The media editor is parked (feature/media-editor), not in the product.
@@ -2033,7 +2167,9 @@ export const FEATURE_PUBLISHING: GtmPage = {
       },
     ],
   },
-  honesty: ["Instagram and WhatsApp connections depend on Meta's approval of Amplychat's app. Publishing works for Instagram today and, once approved, for Facebook Pages."],
+  honesty: [
+    "Publishing works for Instagram and Facebook Pages. Best posting times come from your own posts' likes, comments, shares and saves.",
+  ],
   sources: [],
   related: [
     { label: "Comment intelligence", href: "/features/comment-intelligence" },
@@ -2055,6 +2191,7 @@ export const GTM_PAGES: GtmPage[] = [
   COMPARE_WATI,
   COMPARE_AISENSY,
   COMPARE_SPUR,
+  COMPARE_RESPOND_IO,
   FEATURE_COMMENT_INTELLIGENCE,
   FEATURE_AI_INBOX,
   FEATURE_PUBLISHING,
@@ -2077,7 +2214,7 @@ export const COMPARE_GROUPS: { id: string; title: string; intro: string; pages: 
     id: "whatsapp-platforms",
     title: "WhatsApp platforms",
     intro: "WhatsApp Business platforms for broadcasts, support and selling in chat.",
-    pages: [COMPARE_INTERAKT, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR],
+    pages: [COMPARE_INTERAKT, COMPARE_WATI, COMPARE_AISENSY, COMPARE_SPUR, COMPARE_RESPOND_IO],
   },
 ];
 

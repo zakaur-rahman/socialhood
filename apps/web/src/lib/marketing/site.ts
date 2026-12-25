@@ -65,12 +65,12 @@ export function siteHref(path: string, origin: string | null = appOrigin()): str
 }
 
 export const SITE_NAME = "Amplychat";
-export const SITE_TAGLINE = "AI inbox and automations for Instagram, WhatsApp and website chat";
+export const SITE_TAGLINE = "AI inbox and automations for Instagram, Facebook, WhatsApp and website chat";
 /** The landing page's title after the name: "Amplychat · …" stays within 60 characters. */
-export const SITE_TITLE_LINE = "AI inbox for Instagram, WhatsApp and web chat";
+export const SITE_TITLE_LINE = "AI inbox for Instagram, WhatsApp and Facebook";
 /** The landing page's description (and the default): at most 160 characters, for search results. */
 export const SITE_DESCRIPTION =
-  "One AI inbox for Instagram DMs and comments, WhatsApp and your website chat. Replies from your own knowledge, plus comment-to-DM automations.";
+  "One AI inbox for Instagram DMs and comments, Facebook, WhatsApp and your website chat. Replies from your own knowledge, plus comment-to-DM automations.";
 
 /** The logo for structured data (Organization.logo): the 512 px app icon, a square PNG. */
 export const LOGO_PATH = "/icons/icon-512.png";
@@ -93,7 +93,7 @@ export const OG_IMAGE = {
   url: "/og.png",
   width: 1200,
   height: 630,
-  alt: "Amplychat: Every DM. Every comment. One inbox. For Instagram, WhatsApp and website chat.",
+  alt: "Amplychat: Every DM. Every comment. One inbox. For Instagram, Facebook, WhatsApp and website chat.",
   type: "image/png",
 };
 
@@ -178,6 +178,7 @@ export function footerColumns(status: string | null = statusUrl()): FooterColumn
         { label: "How it works", href: HOW_IT_WORKS_PATH },
         { label: "Automations", href: "/automations" },
         { label: "Instagram comment to DM", href: "/instagram/comment-to-dm" },
+        { label: "WhatsApp automation", href: "/whatsapp" },
         { label: "WhatsApp auto-reply", href: "/whatsapp/auto-reply" },
         { label: "Website chat widget", href: "/website-chat" },
         { label: "AI inbox", href: "/features/ai-inbox" },
@@ -259,6 +260,7 @@ export const PUBLIC_PATHS = [
   "/compare/wati",
   "/compare/aisensy",
   "/compare/spur",
+  "/compare/respond-io",
   "/features/comment-intelligence",
   "/features/ai-inbox",
   "/features/publishing",
@@ -272,6 +274,8 @@ export const PUBLIC_PATHS = [
   "/developers/mcp",
   "/developers/mcp/api-key",
   "/mcp",
+  "/mcp/claude",
+  "/mcp/chatgpt",
   "/security",
   "/guides",
   // C-156 (pages)
@@ -295,6 +299,7 @@ export const PUBLIC_PATHS = [
   "/instagram/story-replies",
   "/instagram/dm-keywords",
   "/instagram/conversation-starters",
+  "/whatsapp",
   "/whatsapp/auto-reply",
   "/website-chat",
   // C-163 (gloss): each term (/glossary/{slug}) is added by the sitemap itself
@@ -321,7 +326,7 @@ export const PAGE_UPDATED: Partial<Record<(typeof PUBLIC_PATHS)[number], string>
   "/switch-from-manychat": "2026-10-29",
   "/compare/manychat": "2026-11-12",
   "/compare/interakt": "2026-11-12",
-  "/compare": "2026-11-12",
+  "/compare": "2026-12-24",
   "/compare/linkdm": "2026-11-12",
   "/compare/instantdm": "2026-11-12",
   "/compare/inro": "2026-11-12",
@@ -329,8 +334,9 @@ export const PAGE_UPDATED: Partial<Record<(typeof PUBLIC_PATHS)[number], string>
   "/compare/wati": "2026-11-12",
   "/compare/aisensy": "2026-11-12",
   "/compare/spur": "2026-11-12",
+  "/compare/respond-io": "2026-12-24",
   "/features/comment-intelligence": "2026-11-12",
-  "/features/ai-inbox": "2026-11-12",
+  "/features/ai-inbox": "2026-12-24",
   "/features/publishing": "2026-11-12",
   "/data-deletion": "2026-10-26",
   "/contact": "2026-10-26",
@@ -338,6 +344,8 @@ export const PAGE_UPDATED: Partial<Record<(typeof PUBLIC_PATHS)[number], string>
   "/developers/mcp": "2026-11-12",
   "/developers/mcp/api-key": "2026-11-11",
   "/mcp": "2026-11-12",
+  "/mcp/claude": "2026-12-18",
+  "/mcp/chatgpt": "2026-12-18",
   "/security": "2026-10-26",
   "/for-creators": "2026-11-12",
   "/for-businesses": "2026-11-12",
@@ -347,11 +355,12 @@ export const PAGE_UPDATED: Partial<Record<(typeof PUBLIC_PATHS)[number], string>
   "/how-it-works": "2026-11-12",
   "/features": "2026-11-12",
   // C-163 (auto)
-  "/automations": "2026-10-31",
+  "/automations": "2026-12-24",
   "/instagram/comment-to-dm": "2026-11-12",
   "/instagram/story-replies": "2026-11-12",
   "/instagram/dm-keywords": "2026-11-12",
   "/instagram/conversation-starters": "2026-11-12",
+  "/whatsapp": "2026-12-24",
   "/whatsapp/auto-reply": "2026-11-12",
   "/website-chat": "2026-10-31",
   // C-163 (gloss)

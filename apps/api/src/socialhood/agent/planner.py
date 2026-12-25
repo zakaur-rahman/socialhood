@@ -3,10 +3,10 @@
 A Pydantic AI agent, used only for the loop between the model and its tools. Run state, steps,
 credits and audit are ours (models/agent.py); nothing here stores anything itself.
 
-- Model: ``GoogleModel`` on ``settings.ai_model_agent`` (unset: ``settings.ai_model_reply``)
-  through ``GoogleProvider(api_key=settings.gemini_api_key)``, at low temperature and the lowest
-  thinking level the model takes (ai/gemini.thinking_level). ``AI_PROVIDER=fake`` (local runs
-  without a key) answers with a fixed line and calls no tools.
+- Model: ``BedrockConverseModel`` on ``settings.ai_model_agent`` (unset:
+  ``settings.ai_model_reply``) through ``BedrockProvider(region_name=settings.aws_region,
+  profile_name=settings.aws_profile)`` (credentials from the AWS chain), at low temperature.
+  ``AI_PROVIDER=fake`` (local runs without AWS access) answers with a fixed line and calls no tools.
 - Dependencies: ``agent.registry.ToolContext`` as ``deps``; tools reach it as
   ``RunContext[ToolContext].deps``.
 - Tools: ``registry.available(role=principal.role)`` for ``CURRENT_RELEASE``. Each spec becomes a
@@ -25,14 +25,15 @@ credits and audit are ours (models/agent.py); nothing here stores anything itsel
   are out) and records the model, tokens and latency in ai_usage_events.
 - Failures (§15): a timeout, a 429 or a 5xx is retried once, then ``ModelUnavailable``; the
   credits of each failed call are refunded by ``metered``.
-- Prompt: ai/prompts/agent.v{n}.md (versioned like the other prompts; agent.v4 from GR-36,
-  agent.v3 from GR-38, agent.v2 from the TA.6 eval) with trusted settings only: the workspace,
-  brand voice, connected accounts, the time and the asking member's role. The request and the
-  thread's earlier exchanges travel as messages; tool results as tool returns (data, TR-AI-04).
+- Prompt: ai/prompts/agent.v{n}.md (versioned like the other prompts; agent.v5 from C-224,
+  agent.v4 from GR-36, agent.v3 from GR-38, agent.v2 from the TA.6 eval) with trusted settings
+  only: the workspace, brand voice, connected accounts, the time and the asking member's role.
+  The request and the thread's earlier exchanges travel as messages; tool results as tool
+  returns (data, TR-AI-04).
 - Plan first (R2): not built. Writes will be deferred (``ApprovalRequired``), decided by our
   gateway and resumed with ``DeferredToolResults``.
 
-Tests never reach Gemini: ``pydantic_ai.models.ALLOW_MODEL_REQUESTS`` is off under pytest, and
+Tests never reach Bedrock: ``pydantic_ai.models.ALLOW_MODEL_REQUESTS`` is off under pytest, and
 tests script the model with ``FunctionModel`` through ``use_model``.
 """
 
@@ -44,9 +45,11 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any, cast, get_args
+from typing import Any
 
+import boto3
 import pydantic_ai
+from botocore.exceptions import BotoCoreError
 from pydantic_ai import (
     Agent,
     FunctionToolset,
@@ -67,16 +70,16 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model, ModelRequestParameters
+from pydantic_ai.models.bedrock import BedrockConverseModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.wrapper import WrapperModel
-from pydantic_ai.providers.google import GoogleProvider
-from pydantic_ai.settings import ModelSettings, ThinkingEffort
+from pydantic_ai.providers.bedrock import BedrockProvider
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage
 
-from socialhood.agent import executor
+from socialhood.agent import executor, mcp_bridge
 from socialhood.agent.context import AgentContext
 from socialhood.agent.executor import RunLimitReached, RunState
 from socialhood.agent.registry import (
@@ -86,7 +89,6 @@ from socialhood.agent.registry import (
     ToolSpec,
 )
 from socialhood.ai import prompts
-from socialhood.ai.gemini import thinking_level
 from socialhood.ai.metering import metered
 from socialhood.ai.provider import AIError
 from socialhood.models.agent import MAX_MODEL_TURNS, MAX_TOOL_CALLS, RUN_CREDIT_CAP
@@ -109,7 +111,7 @@ MODEL_ATTEMPTS = 2  # a timeout, 429 or 5xx is retried once (§15)
 RETRYABLE_STATUS = frozenset({408, 429})
 REPORT_RESERVE_S = 20.0  # wall time kept for the answer: under it, tools are withheld
 FAKE_ANSWER = (
-    "Ask Amplychat needs a Gemini key to answer. This server runs without one (AI_PROVIDER=fake)."
+    "Ask Amplychat needs Amazon Bedrock to answer. This server runs without it (AI_PROVIDER=fake)."
 )
 INTERRUPTED = "This call was interrupted before it returned. Call it again if you still need it."
 
@@ -120,7 +122,8 @@ class ModelUnavailable(Exception):
 
 
 class ModelNotConfigured(Exception):
-    """No Gemini key: the run fails before any call."""
+    """Bedrock can't be set up (no region, an unknown AWS profile): the run fails before any
+    call."""
 
 
 # ---------------------------------------------------------------- the model
@@ -167,26 +170,29 @@ def _fake_answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse
 
 
 @lru_cache(maxsize=8)
-def _google_model(name: str, api_key: str) -> Model:
-    return GoogleModel(name, provider=GoogleProvider(api_key=api_key))
+def _bedrock_model(name: str, region: str, profile: str | None) -> Model:
+    try:
+        session = boto3.Session(profile_name=profile, region_name=region or None)
+        client = session.client("bedrock-runtime")
+    except BotoCoreError as error:  # an unknown profile, no region
+        raise ModelNotConfigured(str(error)) from error
+    # Without this, missing credentials surface at the first call as an "internal" error.
+    if session.get_credentials() is None:
+        raise ModelNotConfigured("no AWS credentials")
+    return BedrockConverseModel(name, provider=BedrockProvider(bedrock_client=client))
 
 
 def base_model(settings: Settings) -> Model:
-    """The model runs call (before metering): a test's, the fake's, or Gemini."""
+    """The model runs call (before metering): a test's, the fake's, or Bedrock."""
     if _models:
         return _models[-1]
     if settings.ai_provider == "fake":
         return FunctionModel(_fake_answer, model_name="fake-agent")
-    key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else ""
-    if not key:
-        raise ModelNotConfigured("GEMINI_API_KEY is not set")
-    return _google_model(model_name(settings), key)
+    return _bedrock_model(model_name(settings), settings.aws_region, settings.aws_profile)
 
 
 def model_settings(settings: Settings) -> ModelSettings:
-    level = thinking_level(model_name(settings), settings.ai_thinking_levels).lower()
-    effort = cast(ThinkingEffort, level) if level in get_args(ThinkingEffort) else "low"
-    return ModelSettings(temperature=TEMPERATURE, max_tokens=MAX_OUTPUT_TOKENS, thinking=effort)
+    return ModelSettings(temperature=TEMPERATURE, max_tokens=MAX_OUTPUT_TOKENS)
 
 
 class MeteredModel(WrapperModel):
@@ -317,7 +323,38 @@ VISUALS_NOTE = (
 )
 
 
-def system_prompt(context: AgentContext, role: Role | None = None, *, visuals: bool = False) -> str:
+# C-231: the rule about changes, by the workspace's mode. Read only is agent.v5's own wording.
+CHANGES_OFF = """\
+- You can't change anything yourself: no tool sends, schedules, publishes, replies, edits or
+  deletes. When the member asks for a change, use a prepare tool if one fits: it gives the member
+  a card that opens the right screen, and they finish it there. Tell them they need to confirm it
+  there, and say exactly what the card holds: if the tool left something for them to choose (a
+  time outside the reply window), say what they need to pick. Never say or imply that you sent,
+  scheduled, replied, changed or deleted anything."""
+CHANGES_ON = """\
+- You can make changes with the change tools: create_post, update_post, cancel_post,
+  create_automation, update_automation, activate_automation, pause_automation, add_knowledge,
+  import_media_from_url and prepare_youtube_upload. Calling one doesn't make the change: it puts
+  a card in front of the member, and nothing changes until they approve it there. Its result has
+  done false. Say that it is waiting for their approval and what the card shows (the accounts,
+  the time, the text). Never say you scheduled, published, cancelled, switched on, paused or
+  added something that is waiting for approval.
+- When a result has done true, it was done at once: a draft post saved or edited, or a YouTube
+  upload's state checked. Then say what its summary says, and that a draft isn't scheduled.
+- Publish now (when “now”) only when the member asked for it to go out at once. Get ids from the
+  tools (list_accounts, list_media, get_scheduled_post, list_automations); never invent one.
+- No tool sends a message or a reply to a customer. For that, use a prepare tool if one fits: it
+  gives the member a card that opens the right screen, and they finish it there. Never say or
+  imply that you sent or replied."""
+
+
+def system_prompt(
+    context: AgentContext,
+    role: Role | None = None,
+    *,
+    visuals: bool = False,
+    changes: bool = False,
+) -> str:
     local = context.now.astimezone(context.timezone)
     offset = local.strftime("%z")
     return prompts.load(PROMPT_TASK).render(
@@ -329,6 +366,7 @@ def system_prompt(context: AgentContext, role: Role | None = None, *, visuals: b
         max_tool_calls=str(MAX_TOOL_CALLS),
         member_role=ROLE_WORDS[role] if role is not None else "a member of the team",
         visuals_note=VISUALS_NOTE if visuals else "",
+        changes_rule=CHANGES_ON if changes else CHANGES_OFF,
     )
 
 
@@ -376,11 +414,17 @@ async def answer(
     """The answer loop (R1): tools until the model writes the answer, within the caps. Raises
     what stopped it (RunStopped, RunLimitReached, QuotaExceeded, ModelUnavailable,
     UsageLimitExceeded, UnexpectedModelBehavior)."""
-    specs = state.tools.available(release=CURRENT_RELEASE, role=deps.principal.role)
+    # C-231: the change tools exist for the model only where the workspace lets Ask make
+    # changes; their handlers check it again.
+    changes = await mcp_bridge.writes_allowed(deps.session)
+    await deps.session.rollback()  # the policy read: no transaction left open over the model call
+    specs = state.tools.available(
+        release=CURRENT_RELEASE, role=deps.principal.role, changes=changes
+    )
     agent: Agent[ToolContext, str] = Agent(
         output_type=str,
         instructions=system_prompt(
-            context, deps.principal.role, visuals=settings.agent_visuals_enabled
+            context, deps.principal.role, visuals=settings.agent_visuals_enabled, changes=changes
         ),
         deps_type=ToolContext,
         toolsets=[toolset(specs, state)],

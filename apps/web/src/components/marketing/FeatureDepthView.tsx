@@ -160,7 +160,7 @@ export function FeatureDetail({ page, feature }: { page: GtmPage; feature: Featu
             <h2 id="not-yet-title" className="h-sec">
               What it doesn&apos;t do yet
             </h2>
-            <p className="lede">Said plainly, so you can decide. A feature that waits on Meta says so.</p>
+            <p className="lede">Said plainly, so you can decide.</p>
           </div>
           <ul className="fp-notyet after-head">
             {feature.notYet.map((item) => (

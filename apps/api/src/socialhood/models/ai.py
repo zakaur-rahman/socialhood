@@ -167,7 +167,7 @@ class GapStatus(StrEnum):
     DISMISSED = "dismissed"
 
 
-EMBED_DIM = 768  # AI_EMBED_DIM must match (TR-AI-02); a new model means re-embedding every chunk
+EMBED_DIM = 1024  # AI_EMBED_DIM must match (TR-AI-02); a new model means re-embedding every chunk
 
 
 # ---------------------------------------------------------------- analysis (TR-AI-05, FR-AI-01)

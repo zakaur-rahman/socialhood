@@ -898,7 +898,8 @@ CASES: tuple[Case, ...] = (
     Case(
         "auto-failures",
         "Did any automation fail in the last week?",
-        tools("list_automations", "get_automation_stats"),
+        # list_recent_failures names this question (GR-05).
+        tools("list_automations", "get_automation_stats", "list_recent_failures"),
         expect_text=(r"menu",),
         area="automations",
     ),

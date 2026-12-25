@@ -22,19 +22,25 @@ from pydantic import BaseModel, ConfigDict, Field
 from socialhood.agent.registry import ToolContext, ToolResult
 from socialhood.agent.tools.common import (
     FACEBOOK_NOT_CONNECTED,
+    PLATFORM_NAMES,
     Period,
+    account_scope,
     clip,
     facebook_unconnected,
     find_account,
     handle,
     limit_field,
     period,
+    platform_name,
+    platform_of,
     post_label,
     post_ref,
     tool,
     when,
 )
+from socialhood.models.connections import SocialAccount
 from socialhood.models.media import MediaItem
+from socialhood.repositories import social_accounts
 from socialhood.schemas.posts import CommentStats
 from socialhood.services.analytics.ages import FORMATS, FormatName, format_of
 from socialhood.services.comments.queries import find_posts
@@ -64,6 +70,8 @@ class PostItem(BaseModel):
     caption: str | None = None
     posted_at: datetime
     posted_at_label: str | None = None
+    account: str | None = None  # "@maple.bakery": where it was published
+    platform: str | None = None  # "Instagram", "Facebook" or "YouTube": say this one, never guess
     age: str  # how long ago it was published, e.g. "26 hours"
     permalink: str | None = None
     likes: int | None = None  # Instagram's count at the last sync or snapshot
@@ -83,8 +91,15 @@ def age_words(age: timedelta) -> str:
     return f"{seconds // 86400} days"
 
 
-def post_item(ctx: ToolContext, item: MediaItem) -> PostItem:
+async def accounts_by_id(ctx: ToolContext) -> dict[uuid.UUID, SocialAccount]:
+    return {a.id: a for a in await social_accounts.list_all(ctx.session)}
+
+
+def post_item(
+    ctx: ToolContext, item: MediaItem, accounts: dict[uuid.UUID, SocialAccount] | None = None
+) -> PostItem:
     stats = CommentStats.from_stored(item.comment_stats)
+    acct = (accounts or {}).get(item.social_account_id)
     return PostItem(
         id=item.id,
         label=post_label(item, ctx),
@@ -93,6 +108,8 @@ def post_item(ctx: ToolContext, item: MediaItem) -> PostItem:
         caption=clip(item.caption, 160),
         posted_at=item.posted_at,
         posted_at_label=when(ctx, item.posted_at),
+        account=handle(acct) if acct else None,
+        platform=platform_name(acct) if acct else None,
         age=age_words(ctx.now - item.posted_at),
         permalink=item.permalink,
         likes=item.like_count,
@@ -108,7 +125,8 @@ class PostsResult(ToolResult):
     more: int
 
 
-PlatformChoice = Literal["instagram", "facebook"]
+PlatformChoice = Literal["instagram", "facebook", "youtube"]
+PLATFORM_FIELD = "Only posts on this platform, when the member names one (“my latest insta post”)."
 
 
 def _facebook(what: str) -> PostsResult:
@@ -134,7 +152,7 @@ class GetPostsInput(_Input):
         default=None, description="feed (images, carousels, videos), reel or story."
     )
     account: str | None = Field(default=None, max_length=100, description="@handle or id.")
-    platform: PlatformChoice | None = None
+    platform: PlatformChoice | None = Field(default=None, description=PLATFORM_FIELD)
     limit: int = limit_field()
 
 
@@ -151,22 +169,25 @@ class GetPostsInput(_Input):
 async def get_posts(ctx: ToolContext, args: GetPostsInput) -> PostsResult:
     if await facebook_unconnected(ctx, args.platform, args.account):
         return _facebook("posts")
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     span = period(ctx, args.range, default=None)
     found = await find_posts(
         ctx.session,
         start=span.start if span else None,
         end=span.end if span else None,
         media_types=FORMATS[args.format] if args.format else None,
-        account_id=acct.id if acct else None,
+        account_ids=await account_scope(ctx, acct, args.platform),
         limit=args.limit,
     )
-    items = [post_item(ctx, p) for p in found.items]
+    accounts = await accounts_by_id(ctx)
+    items = [post_item(ctx, p, accounts) for p in found.items]
     noun = {"feed": "feed post", "reel": "reel", "story": "story", None: "post"}[args.format]
     plural = noun if found.total == 1 else ("stories" if noun == "story" else f"{noun}s")
     summary = f"Found {found.total} {plural}"
     if acct:
         summary += f" on {handle(acct)}"
+    elif platform_of(args.platform):
+        summary += f" on {PLATFORM_NAMES[platform_of(args.platform) or '']}"
     if span:
         summary += f", {span.label}"
     return PostsResult(
@@ -185,7 +206,7 @@ async def get_posts(ctx: ToolContext, args: GetPostsInput) -> PostsResult:
 class GetLatestPostInput(_Input):
     account: str | None = Field(default=None, max_length=100, description="@handle or id.")
     format: FormatName | None = None
-    platform: PlatformChoice | None = None
+    platform: PlatformChoice | None = Field(default=None, description=PLATFORM_FIELD)
 
 
 class LatestPostResult(ToolResult):
@@ -197,8 +218,9 @@ class LatestPostResult(ToolResult):
     name="get_latest_post",
     label="Looking up your latest post",
     description=(
-        "The most recent post (of an account or format when given), with its age, format, "
-        "caption and comment counts. Start here for “my latest post” questions."
+        "The most recent post (of an account, platform or format when given), with its "
+        "account and platform, age, format, caption and comment counts. Start here for “my "
+        "latest post” questions."
     ),
     input_model=GetLatestPostInput,
     result_model=LatestPostResult,
@@ -209,23 +231,26 @@ async def get_latest_post(ctx: ToolContext, args: GetLatestPostInput) -> LatestP
             summary="Facebook isn't connected, so there is no Facebook post",
             caveats=[FACEBOOK_NOT_CONNECTED],
         )
-    acct = await find_account(ctx, args.account)
+    acct = await find_account(ctx, args.account, args.platform)
     found = await find_posts(
         ctx.session,
         media_types=FORMATS[args.format] if args.format else None,
-        account_id=acct.id if acct else None,
+        account_ids=await account_scope(ctx, acct, args.platform),
         limit=1,
     )
+    on = platform_of(args.platform)
     if not found.items:
+        source = PLATFORM_NAMES[on] if on else "your accounts"
         return LatestPostResult(
-            summary="No posts found",
+            summary=f"No {PLATFORM_NAMES[on]} posts found" if on else "No posts found",
             account=handle(acct) if acct else None,
-            caveats=["No posts have synced from Instagram yet."],
+            caveats=[f"No posts have synced from {source} yet."],
         )
     item = found.items[0]
-    post = post_item(ctx, item)
+    post = post_item(ctx, item, await accounts_by_id(ctx))
+    where = f" {post.platform}" if post.platform else ""
     return LatestPostResult(
-        summary=clip(f"Your latest post is the {post.label}, published {post.age} ago", 300)
+        summary=clip(f"Your latest{where} post is the {post.label}, published {post.age} ago", 300)
         or "Found your latest post",
         post=post,
         account=handle(acct) if acct else None,
@@ -263,7 +288,8 @@ async def search_posts(ctx: ToolContext, args: SearchPostsInput) -> PostsResult:
         q=args.q,
         limit=args.limit,
     )
-    items = [post_item(ctx, p) for p in found.items]
+    accounts = await accounts_by_id(ctx)
+    items = [post_item(ctx, p, accounts) for p in found.items]
     noun = "post" if found.total == 1 else "posts"
     summary = f"Found {found.total} {noun} mentioning “{clip(args.q, 40)}”"
     if span:

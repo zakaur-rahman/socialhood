@@ -100,7 +100,7 @@ from socialhood.models.media import MediaItem
 from socialhood.platforms.capabilities import Capability
 from socialhood.repositories import knowledge as knowledge_repo
 from socialhood.repositories import social_accounts as social_accounts_repo
-from socialhood.services.analytics.common import DateRange, View, date_range, zone
+from socialhood.services.analytics.common import DateRange, View, date_range, local_day_index, zone
 from socialhood.services.analytics.sentiment import sentiment_distribution
 from socialhood.services.analytics.stats import engagement_rate
 from socialhood.services.knowledge import gaps
@@ -355,13 +355,13 @@ async def inbox_stats(
     ws = require_workspace()
     start, end = span.start, span.end
     in_range = _received_in(ws, span, account_id)
-    received = await messages_received(session, span, account_id)
 
     # Reply rate and handled by AI, per conversation.
     firsts = (
         select(
             Message.conversation_id.label("conv"),
             func.min(Message.occurred_at).label("first_at"),
+            func.count().label("messages"),
         )
         .where(in_range)
         .group_by(Message.conversation_id)
@@ -383,6 +383,7 @@ async def inbox_stats(
                 func.count(),
                 func.count().filter(replied),
                 func.count().filter(and_(replied, not_(by_person))),
+                func.coalesce(func.sum(firsts.c.messages), 0),
             ).select_from(firsts)
         )
     ).one()
@@ -402,29 +403,26 @@ async def inbox_stats(
         )
         .cte("stream")
     )
+    # Both windows read each conversation once: looking the reply up per turn compared every turn
+    # with every message, which took over ten seconds a week for a busy inbox.
     marked = select(
-        stream.c.conv,
         stream.c.at,
         stream.c.who,
         func.lag(stream.c.who).over(partition_by=stream.c.conv, order_by=stream.c.at).label("prev"),
+        func.min(stream.c.at)
+        .filter(stream.c.who == "b")
+        .over(partition_by=stream.c.conv, order_by=stream.c.at, groups=(1, None))
+        .label("reply_at"),  # the first reply strictly after this message
     ).cte("marked")
-    turns = (
-        select(marked.c.conv, marked.c.at.label("asked_at"))
+    waits = (
+        select(extract("epoch", marked.c.reply_at - marked.c.at).label("wait"))
         .where(
             marked.c.who == "c",
             or_(marked.c.prev.is_(None), marked.c.prev == "b"),
             marked.c.at >= start,
         )
-        .cte("turns")
+        .subquery()
     )
-    answer = aliased(stream)
-    first_reply = (
-        select(func.min(answer.c.at))
-        .where(answer.c.conv == turns.c.conv, answer.c.who == "b", answer.c.at > turns.c.asked_at)
-        .correlate(turns)
-        .scalar_subquery()
-    )
-    waits = select(extract("epoch", first_reply - turns.c.asked_at).label("wait")).subquery()
     median, answered = (
         await session.execute(
             select(
@@ -434,7 +432,7 @@ async def inbox_stats(
         )
     ).one()
     return InboxStats(
-        messages_received=received,
+        messages_received=int(counts[3]),
         conversations=int(counts[0]),
         conversations_replied=int(counts[1]),
         handled_by_ai=int(counts[2]),
@@ -861,16 +859,17 @@ async def counts_by_account_week(
     callers read it as 0. The span should start on a Monday."""
     ws = require_workspace()
     out: dict[date, dict[uuid.UUID, dict[str, float]]] = {}
+    mondays = [span.since + timedelta(days=i) for i in range(0, (span.until - span.since).days, 7)]
 
     def week_of(column: Any) -> Any:
         # One labelled expression, grouped by its label: separate copies would carry separate bind
         # parameters and Postgres would not see them as the same expression.
-        return func.date_trunc("week", func.timezone(timezone, column)).label("week")
+        return local_day_index(column, mondays, timezone).label("week")
 
     def add(key: str, rows: Any) -> None:
         for week, account, n in rows:
             if account is not None:
-                out.setdefault(week.date(), {}).setdefault(account, {})[key] = float(n)
+                out.setdefault(mondays[week - 1], {}).setdefault(account, {})[key] = float(n)
 
     received_at = Message.occurred_at
     in_range = _received_in(ws, span)

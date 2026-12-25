@@ -87,12 +87,12 @@ describe("the landing page", () => {
     expect(within(container.querySelector("section.hero") as HTMLElement).getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#how-it-works");
     expect(screen.getByText("Official Meta APIs", { selector: "li" })).toBeInTheDocument();
     expect(screen.getByText("For small businesses and creators:")).toBeInTheDocument();
-    expect(screen.getByText(/AI inbox and automations for Instagram, WhatsApp and website chat/)).toBeInTheDocument();
+    expect(screen.getByText(/AI inbox and automations for Instagram, Facebook, WhatsApp and website chat/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: HERO_SCENE_LABEL })).toBeInTheDocument();
-    // C-168: one "New" link, to the MCP page.
+    // C-168: one link to the MCP page, the last fact in the row.
     const heroNew = within(container.querySelector("section.hero") as HTMLElement).getByRole("link", { name: new RegExp(HERO_NEW) });
     expect(heroNew).toHaveAttribute("href", "/mcp");
-    expect(heroNew).toHaveTextContent(/^New/);
+    expect(heroNew.closest("ul")).toHaveAccessibleName("At a glance");
 
     // C-168: the AI assistant band: its heading, the example chat as one labelled picture, the four
     // points, and the two ways on.
@@ -190,8 +190,8 @@ describe("the landing page", () => {
       "Instagram · Official API",
       "WhatsApp · Official API",
       "Website chat · On every plan",
-      "Facebook Pages · With Meta's approval",
-      "Live comments and ads · With Meta's approval",
+      "Facebook Pages · Official API",
+      "Live comments and ads · Official API",
       "Shopify · With our Shopify app listing",
       "Google Sheets · Creator and Business",
       "Zapier and the public API · Business",
@@ -343,7 +343,7 @@ describe("the landing page", () => {
 
   it("is revalidated every five minutes and has its own title, description and canonical URL", () => {
     expect(revalidate).toBe(300);
-    expect(metadata.title).toEqual({ absolute: "Amplychat · AI inbox for Instagram, WhatsApp and web chat" });
+    expect(metadata.title).toEqual({ absolute: "Amplychat · AI inbox for Instagram, WhatsApp and Facebook" });
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph).toMatchObject({ url: "/", siteName: "Amplychat" });
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });

@@ -8,8 +8,10 @@ name: CI
 on:
   pull_request:
     branches: [develop, main]
+  # Push only on main (Production runs after it). develop is fast-forwarded to main, so a push
+  # there tested nothing new; its pull requests still run CI.
   push:
-    branches: [develop, main]
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,9 +22,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # What changed, so api and web run only when their code did (Actions minutes are limited on a
+  # private repo). A skipped job counts as passed for the required checks. Anything unclear
+  # (a new branch, a diff that fails) runs everything.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      web: ${{ steps.diff.outputs.web }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          files=$(git diff --name-only "$BASE" "$GITHUB_SHA") || files=ALL
+          has() { [ "$files" = ALL ] || grep -qE "$1" <<<"$files"; }
+          if has '^(apps/api/|\.github/workflows/ci\.yml)'; then echo api=true; else echo api=false; fi >> "$GITHUB_OUTPUT"
+          if has '^(apps/web/|packages/|patches/|package\.json|pnpm-|\.github/workflows/ci\.yml)'; then echo web=true; else echo web=false; fi >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   # Lint, types, the tenancy rule, migrations, the test suite and the dependency audit.
   api:
     name: api
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -30,7 +59,7 @@ jobs:
         working-directory: apps/api
     services:
       postgres:
-        image: pgvector/pgvector:pg18
+        image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d  # same digest as production (infra/vm/compose.yml)
         env:
           POSTGRES_USER: socialhood
           POSTGRES_PASSWORD: socialhood
@@ -87,6 +116,8 @@ jobs:
   # Lint, types, unit tests, the production build and the dependency audit.
   web:
     name: web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

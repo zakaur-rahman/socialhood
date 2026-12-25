@@ -53,10 +53,17 @@ log = get_logger(__name__)
 
 # What one contact may use, per kind of job. Refused jobs aren't counted. A burst is one analysis.
 CONTACT_LIMITS = (("hour", 30, 3600), ("day", 60, 86_400))
-# USD per 1M tokens (input, output), Gemini paid tier as listed for 2027. Any other model is counted
-# at the dearest. shortcut: update by hand when prices or AI_MODEL_* change.
-TOKEN_PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (1.50, 7.50)}
-DEAREST_PRICE = (1.50, 7.50)
+# USD per 1M tokens (input, output), Amazon Bedrock's Mumbai (ap-south-1) price list, 2026-12. Any
+# other model is counted at the dearest we might use (Nova Pro). shortcut: update by hand when
+# prices or AI_MODEL_* change.
+TOKEN_PRICES = {
+    "moonshotai.kimi-k2.5": (0.72, 3.60),
+    "apac.amazon.nova-micro-v1:0": (0.041, 0.164),
+    "global.amazon.nova-2-lite-v1:0": (0.175, 2.95),
+    "openai.gpt-oss-120b-1:0": (0.18, 0.71),
+    "amazon.titan-embed-text-v2:0": (0.02, 0.0),
+}
+DEAREST_PRICE = (0.94, 3.76)
 BULK_FEATURES = frozenset({"comment_analysis", "conversation_summary", "post_summary"})
 HARD_STOP_MULTIPLE = 2.0
 SPEND_TIMEOUT_S = 1.0

@@ -26,6 +26,14 @@ from zoneinfo import ZoneInfo
 from socialhood.models.connections import SocialAccount
 from socialhood.observability.logging import get_logger
 from socialhood.platforms.base import AccountInsights, MediaCounts, MediaInsights
+from socialhood.platforms.details import (
+    Audience,
+    Breakdown,
+    BreakdownName,
+    MediaDetails,
+    known,
+    read_all,
+)
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.http import PlatformHttp
 from socialhood.platforms.instagram.reads import GRAPH_ID
@@ -52,6 +60,11 @@ MEDIA_METRIC_KEYS: dict[str, str] = {
 # saved. ``impressions`` and ``plays`` are gone for media created since July 2024 (use views).
 FEED_METRICS = tuple(name for name in MEDIA_METRIC_KEYS if name != "replies")
 REELS_METRICS = ("reach", "views", "likes", "comments", "shares", "saved", "total_interactions")
+# Reels' watch figures (C-234), in milliseconds and percent: converted by ``_watch``.
+AVG_WATCH_METRIC = "ig_reels_avg_watch_time"
+WATCH_TIME_METRIC = "ig_reels_video_view_total_time"
+SKIP_METRIC = "reels_skip_rate"
+REELS_WATCH_METRICS = (AVG_WATCH_METRIC, WATCH_TIME_METRIC, SKIP_METRIC)
 STORY_METRICS = (
     "reach",
     "views",
@@ -84,6 +97,21 @@ METRICS_BY_MEDIA_TYPE: dict[str, tuple[str, ...]] = {
 ACCOUNT_METRICS = ("reach", "views", "accounts_engaged", "total_interactions", "profile_links_taps")
 FOLLOWS_METRIC = "follows_and_unfollows"
 FOLLOW_TYPES = {"FOLLOWER": "follows", "NON_FOLLOWER": "unfollows"}
+
+# A post's Insights (C-234). Meta gives who watched only for the whole account: its followers, and
+# the people it reached or who engaged this month (from 100 of each).
+AUDIENCES: dict[str, Audience] = {
+    "follower_demographics": "followers",
+    "reached_audience_demographics": "reached",
+    "engaged_audience_demographics": "engaged",
+}
+DEMOGRAPHICS: dict[str, BreakdownName] = {
+    "age": "ages",
+    "gender": "genders",
+    "country": "countries",
+    "city": "cities",
+}
+GENDERS = {"F": "female", "M": "male", "U": "other"}
 
 # Graph error 100 without a subcode: one of the metrics asked for is not offered for this media
 # ("Incompatible metric"), which fails the whole request. Each metric is then asked for alone.
@@ -159,18 +187,30 @@ def _int(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _value(item: Mapping[str, Any] | None) -> int | None:
-    """An insight item's number: ``total_value.value`` (metric_type=total_value) or the last of
+def _raw(item: Mapping[str, Any] | None) -> Any:
+    """An insight item's value: ``total_value.value`` (metric_type=total_value) or the last of
     ``values[].value`` (lifetime media metrics)."""
     if not isinstance(item, Mapping):
         return None
     total = item.get("total_value")
-    if isinstance(total, Mapping) and _int(total.get("value")) is not None:
-        return _int(total.get("value"))
+    if isinstance(total, Mapping) and total.get("value") is not None:
+        return total.get("value")
     values = item.get("values")
     if isinstance(values, list) and values and isinstance(values[-1], Mapping):
-        return _int(values[-1].get("value"))
+        return values[-1].get("value")
     return None
+
+
+def _value(item: Mapping[str, Any] | None) -> int | None:
+    return _int(_raw(item))
+
+
+def _scaled(item: Mapping[str, Any] | None, per: int = 1) -> int | None:
+    """A value that may be fractional, in units of ``per`` (milliseconds as seconds: 1000)."""
+    raw = _raw(item)
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        return None
+    return round(raw / per)
 
 
 def _breakdown(item: Mapping[str, Any] | None) -> dict[str, int]:
@@ -187,8 +227,9 @@ def _breakdown(item: Mapping[str, Any] | None) -> dict[str, int]:
             continue
         dims = result.get("dimension_values")
         value = _int(result.get("value"))
-        if isinstance(dims, list) and dims and isinstance(dims[0], str) and value is not None:
-            found[dims[0]] = value
+        # The asked-for dimension is the last one (demographics put the timeframe before it).
+        if isinstance(dims, list) and dims and isinstance(dims[-1], str) and value is not None:
+            found[dims[-1]] = value
     return found
 
 
@@ -228,13 +269,17 @@ async def media_insights(
     items = await _metrics(
         http,
         graph(f"{_media_id(media_ref)}/insights"),
-        wanted,
+        (*wanted, *REELS_WATCH_METRICS) if media_type == "reel" else wanted,
         endpoint="media.insights",
         token=token,
     )
     values: dict[str, int | None] = {
         MEDIA_METRIC_KEYS[name]: _value(items.get(name)) for name in wanted
     }
+    if media_type == "reel":
+        values["avg_view_seconds"] = _scaled(items.get(AVG_WATCH_METRIC), 1000)
+        values["watch_minutes"] = _scaled(items.get(WATCH_TIME_METRIC), 60_000)
+        values["skip_rate"] = _scaled(items.get(SKIP_METRIC))
     if media_type == "story":
         navigation = await _metrics(
             http,
@@ -255,6 +300,76 @@ def _navigation(item: Mapping[str, Any] | None) -> dict[str, int | None]:
     if not split and not (item is not None and _value(item) == 0):
         return {key: None for key in NAVIGATION_TYPES.values()}
     return {key: split.get(dimension, 0) for dimension, key in NAVIGATION_TYPES.items()}
+
+
+async def media_details(
+    http: PlatformHttp,
+    graph: Callable[[str], str],
+    token: str,
+    acct: SocialAccount,
+    media_ref: str,
+    *,
+    media_type: str,
+) -> MediaDetails:
+    """What Instagram gives beyond the totals: plays on Facebook, what people did on the profile
+    after the post (not for Reels), and the account's audience."""
+    media_url = graph(f"{_media_id(media_ref)}/insights")
+    if not GRAPH_ID.match(acct.platform_account_id):
+        raise PlatformError("platform_rejected", message="Not an Instagram account id")
+    account_url = graph(f"{acct.platform_account_id}/insights")
+
+    def media(metric: str, **params: Any) -> Any:
+        return _metrics(
+            http,
+            media_url,
+            (metric,),
+            endpoint=f"media.insights.{metric}",
+            token=token,
+            params=params,
+        )
+
+    async def none() -> dict[str, Any]:
+        return {}
+
+    answers, partial = await read_all(
+        media("facebook_views"),
+        none() if media_type == "reel" else media("profile_activity", breakdown="action_type"),
+        *(
+            _metrics(
+                http,
+                account_url,
+                AUDIENCES,
+                endpoint=f"user.insights.{dimension}",
+                token=token,
+                params={
+                    "period": "lifetime",
+                    "metric_type": "total_value",
+                    "timeframe": "this_month",
+                    "breakdown": dimension,
+                },
+            )
+            for dimension in DEMOGRAPHICS
+        ),
+    )
+    items = [answer or {} for answer in answers]
+    facebook = _value(items[0].get("facebook_views"))
+    actions = _breakdown(items[1].get("profile_activity"))
+    return MediaDetails(
+        totals={} if facebook is None else {"facebook_views": facebook},
+        breakdowns=known(
+            Breakdown("profile_actions", {k.upper(): v for k, v in actions.items()}),
+            *(
+                Breakdown(
+                    name,
+                    {GENDERS.get(k, k): v for k, v in _breakdown(found.get(metric)).items()},
+                    of,
+                )
+                for metric, of in AUDIENCES.items()
+                for found, name in zip(items[2:], DEMOGRAPHICS.values(), strict=True)
+            ),
+        ),
+        partial=partial,
+    )
 
 
 # ---------------------------------------------------------------- accounts

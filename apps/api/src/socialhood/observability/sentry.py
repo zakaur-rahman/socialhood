@@ -12,8 +12,8 @@ line says Sentry is off. With a DSN, every event and transaction passes ``scrub_
 - free-text fields (``text``, ``body``, ``caption``…) are dropped by name, secret-looking keys are
   redacted, and emails, bearer tokens, JWTs and long token-like strings are masked in any text.
 
-Customer message text is never attached on purpose; the scrubber is the safety net. The Gemini and
-Pydantic AI integrations are off, so prompts never become span data.
+Customer message text is never attached on purpose; the scrubber is the safety net. The Pydantic AI
+integration is off, so prompts never become span data.
 """
 
 from __future__ import annotations
@@ -27,7 +27,6 @@ import sentry_sdk
 import structlog
 from sentry_sdk.integrations.asyncio import enable_asyncio_integration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.google_genai import GoogleGenAIIntegration
 from sentry_sdk.integrations.logging import ignore_logger
 from sentry_sdk.integrations.pydantic_ai import PydanticAIIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
@@ -121,7 +120,7 @@ def init_sentry(
             StarletteIntegration(transaction_style="url"),
             FastApiIntegration(transaction_style="url"),
         ],
-        disabled_integrations=[GoogleGenAIIntegration(), PydanticAIIntegration()],
+        disabled_integrations=[PydanticAIIntegration()],
         **options,
     )
     sentry_sdk.get_global_scope().set_tag("component", component)

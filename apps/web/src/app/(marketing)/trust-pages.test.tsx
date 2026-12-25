@@ -67,7 +67,7 @@ describe("the footer (C-156)", () => {
     // The name at full width closes the page, decorative.
     expect(footer.querySelector(".foot-word")).toHaveAttribute("aria-hidden");
     expect(footer.querySelector("nav.foot-two")).toHaveAttribute("aria-labelledby", "footer-legal");
-    expect(footer).toHaveTextContent("Amplychat isn't affiliated with or endorsed by Meta. Instagram and WhatsApp are trademarks of Meta Platforms, Inc.");
+    expect(footer).toHaveTextContent("Amplychat isn't affiliated with or endorsed by Meta. Instagram, Facebook and WhatsApp are trademarks of Meta Platforms, Inc.");
   });
 
   it("shows Status only when the status page is configured", () => {
@@ -162,7 +162,7 @@ describe("safety, what's new and AI info (C-156)", () => {
     render(<ChangelogPage />);
     const months = changelogByMonth();
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(months.map((month) => month.month));
-    expect(months[0].month).toBe("November 2026");
+    expect(months[0].month).toBe("December 2026");
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(CHANGELOG.length);
     for (const entry of CHANGELOG) expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(changelogUpdated()).toBe(CHANGELOG.map((entry) => entry.date).sort().at(-1));
@@ -206,8 +206,8 @@ describe("safety, what's new and AI info (C-156)", () => {
     const { container } = render(await AiInfoPage());
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(container).toHaveTextContent("UNCHARTD, Bihar, India");
-    expect(container).toHaveTextContent("Meta App Review");
-    expect(container).toHaveTextContent("No SOC 2");
+    expect(container).toHaveTextContent("human agent tag");
+    expect(container).toHaveTextContent("SOC 2, ISO 27001, HIPAA or otherwise certified");
     expect(screen.getByRole("heading", { level: 2, name: "Claims to avoid" })).toBeInTheDocument();
     expect(container).toHaveTextContent("coming soon, can't be bought yet");
     expect(container.textContent).not.toMatch(/₹|\$\d/);

@@ -23,6 +23,7 @@ from socialhood.db.session import get_session
 from socialhood.db.tenancy import current_workspace_id
 from socialhood.errors import ApiError
 from socialhood.models.identity import Role, User, Workspace, WorkspaceMember, WorkspaceStatus
+from socialhood.observability import posthog
 from socialhood.observability.logging import get_logger
 from socialhood.repositories import users
 from socialhood.security import ratelimit
@@ -68,6 +69,7 @@ async def current_user(request: Request, session: Session) -> User:
             raise ApiError("internal")
 
     structlog.contextvars.bind_contextvars(user_id=str(user.id))
+    posthog.person.set(user.clerk_user_id)
     await _touch_last_seen(request, session, user)
     return user
 
@@ -178,6 +180,26 @@ CanManageIntegrations = Annotated[
 CanManagePublishing = Annotated[
     WorkspaceContext, Depends(require_permission(Permission.PUBLISHING_MANAGE))
 ]
+
+
+def writes_posts(ctx: WorkspaceContext) -> bool:
+    """GR-48: owners and admins write posts; agents only while the workspace's posts need
+    approval (their posts then wait for an owner or admin)."""
+    return has_permission(ctx.role, Permission.PUBLISHING_MANAGE) or (
+        has_permission(ctx.role, Permission.PUBLISHING_DRAFT) and ctx.workspace.posts_need_approval
+    )
+
+
+async def _post_writer(
+    ctx: Annotated[WorkspaceContext, Depends(workspace_ctx)],
+) -> WorkspaceContext:
+    if not writes_posts(ctx):
+        raise ApiError("forbidden")
+    return ctx
+
+
+_post_writer.permission = Permission.PUBLISHING_DRAFT  # type: ignore[attr-defined]
+CanWritePosts = Annotated[WorkspaceContext, Depends(_post_writer)]
 CanDeleteComments = Annotated[
     WorkspaceContext, Depends(require_permission(Permission.COMMENTS_DELETE))
 ]

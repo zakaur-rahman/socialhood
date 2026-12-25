@@ -56,7 +56,7 @@ function sections(): LegalSection[] {
         <>
           <p>
             {N} is an inbox and automation tool for Instagram professional accounts, WhatsApp Business numbers, Facebook
-            Pages (with Meta&apos;s approval) and website chat. It brings messages and comments into one place, suggests or
+            Pages and website chat. It brings messages and comments into one place, suggests or
             sends replies with AI using your knowledge base, runs comment and DM automations, schedules and publishes posts,
             takes orders with payment links, and shows analytics.
           </p>
@@ -95,8 +95,7 @@ function sections(): LegalSection[] {
               <strong>Free</strong> costs nothing and needs no card. <strong>Creator</strong>, <strong>Business</strong> and <strong>Agency</strong> are
               subscriptions, paid monthly or every six months where our pricing page offers it. Until Agency is offered there, contact us if you are
               interested. What each plan includes and costs is shown on our{" "}
-              <Link href="/pricing">pricing page</Link> and in the app. Paid plans aren&apos;t on sale yet; the trial and billing
-              terms below apply once it is.
+              <Link href="/pricing">pricing page</Link> and in the app. The trial and billing terms below apply to paid plans.
             </li>
             <li>
               <strong>Trial.</strong> Monthly Creator starts with a 7-day free trial, once per workspace. A card is needed to start it.
@@ -252,8 +251,8 @@ function sections(): LegalSection[] {
             </li>
             <li>Ask {N} only reads your data and prepares drafts for you to review. It never acts by itself.</li>
             <li>
-              The AI runs on Google&apos;s Gemini API. Our <Link href="/privacy#ai">Privacy Policy</Link> explains what we
-              send to Google and how Google may use it.
+              The AI runs on Amazon Bedrock, a service of Amazon Web Services. Our <Link href="/privacy#ai">Privacy Policy</Link> explains what we
+              send to AWS and how it may be used.
             </li>
           </ul>
         </>

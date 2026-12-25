@@ -1395,7 +1395,7 @@ async def _inbox(
                     needs_reply=reading.needs_reply,
                     needs_human=reading.needs_human,
                     needs_human_reason=reading.reason,
-                    model="gemini-3.5-flash-lite",
+                    model="moonshotai.kimi-k2.5",
                     prompt_version="analysis.v1",
                     input_tokens=400,
                     output_tokens=60,

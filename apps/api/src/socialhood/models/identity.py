@@ -97,6 +97,8 @@ class Workspace(IdMixin, TimestampMixin, Base):
     # C-165: what AI clients connected over MCP may do here (models/mcp.AiConnectionsMode): off,
     # read_only, read_drafts or full. The plan caps it (billing/plans.py ai_connections).
     ai_connections_mode: Mapped[str] = mapped_column(Text, server_default=text("'full'"))
+    # GR-48: posts that agents schedule wait for an owner or admin (off by default).
+    posts_need_approval: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 
     __table_args__ = (
         CheckConstraint("lead_cold_days BETWEEN 1 AND 90", name="lead_cold_days"),

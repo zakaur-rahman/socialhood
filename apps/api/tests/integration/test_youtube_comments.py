@@ -164,6 +164,54 @@ async def test_the_first_poll_is_a_backfill_and_later_polls_stop_early(tube: Tub
     assert third == youtube_comments.PollResult(pages=1, stored=0, backfill=False)
 
 
+async def test_replies_made_on_youtube_answer_the_comments_they_name(tube: Tube) -> None:
+    """C-233: the channel's replies on YouTube show on the comments and end "needs a reply"."""
+    store, now = tube.fake.comment_threads, datetime.now(UTC)
+    ago = lambda minutes: now - timedelta(minutes=minutes)  # noqa: E731
+    top = store.add(VIDEO, "What flour?", author="UCana", name="@ana", at=ago(60))
+    ben = store.add(VIDEO, "Which oven?", author="UCben", name="@ben", parent_id=top, at=ago(50))
+    benny = store.add(VIDEO, "How?", author="UCbenny", name="@benny", parent_id=top, at=ago(45))
+    await tube.poll()
+
+    async def replies() -> dict[str, str | None]:
+        rows = await tube.rows("SELECT platform_comment_id, our_reply_text FROM comments")
+        return {r["platform_comment_id"]: r["our_reply_text"] for r in rows}
+
+    channel = {"author": CHANNEL.id, "name": CHANNEL.title}
+    store.add(VIDEO, "@ben a gas one", parent_id=top, at=ago(40), **channel)
+    await tube.clear_events()
+    await tube.poll()
+    assert await replies() == {top: None, ben: "@ben a gas one", benny: None}
+    kinds = [kind for kind, _ in await stream(tube.redis, tube.world.wid)]
+    assert kinds == ["comment.updated", "post.updated"]
+
+    store.add(VIDEO, "Strong white", parent_id=top, at=ago(30), **channel)
+    await tube.poll()
+    assert await replies() == {top: "Strong white", ben: "@ben a gas one", benny: None}
+    # A question asked after the reply still waits.
+    later = store.add(VIDEO, "And how much?", author="UCana", name="@ana", parent_id=top)
+    await tube.poll()
+    assert (await replies())[later] is None
+
+
+async def test_once_an_hour_the_poll_reads_on_through_the_last_7_days(tube: Tube) -> None:
+    store, now = tube.fake.comment_threads, datetime.now(UTC)
+    store.page_size = 1
+    store.add(VIDEO, "Very old, is it?", at=now - timedelta(days=9))
+    old = store.add(VIDEO, "How long to prove?", at=now - timedelta(days=5))
+    store.add(VIDEO, "Which tin?", at=now - timedelta(hours=1))
+    await tube.poll()  # the backfill
+    store.add(VIDEO, "Two hours", parent_id=old, author=CHANNEL.id, name=CHANNEL.title)
+
+    assert await tube.poll() == youtube_comments.PollResult(pages=1, stored=0)
+    await tube.redis.delete(f"ytreread:{tube.channel}")  # an hour later
+    assert await tube.poll() == youtube_comments.PollResult(pages=3, stored=0)
+    [row] = await tube.rows(
+        "SELECT our_reply_text FROM comments WHERE platform_comment_id = :p", p=old
+    )
+    assert row["our_reply_text"] == "Two hours"
+
+
 async def test_polling_skips_once_the_day_s_units_pass_8000(tube: Tube) -> None:
     seed(tube)
     now = datetime.now(UTC)
@@ -234,7 +282,7 @@ async def test_writes_stop_when_the_day_s_units_are_nearly_used(tube: Tube) -> N
 
     with pytest.raises(ApiError) as refused:
         await tube.act(
-            "reply", await tube.comment_id(ids["first"]), text="Thanks!", now=datetime.now(UTC)
+            "reply", await tube.comment_id(ids["third"]), text="Sorry!", now=datetime.now(UTC)
         )
 
     assert (refused.value.code, refused.value.detail) == ("rate_limited", YOUTUBE_QUOTA_REACHED)

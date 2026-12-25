@@ -29,7 +29,7 @@ Small talk (C-062): Auto may answer a greeting, thanks or goodbye. Check 11 asks
 source unless the caller found the message to be small talk by its words alone (``small_talk``,
 from services/suggestions/small_talk): the analysis' intent is the model's reading of the customer's
 text, so it can't be what lets a reply out without a source. A small-talk reply (the model's under
-suggest.v3, or the fixed one) is sent when it passes the rest like any reply: confidence at least
+suggest.v4, or the fixed one) is sent when it passes the rest like any reply: confidence at least
 AUTO_MIN_CONFIDENCE, no escalation signal, the rate cap and the output filter. An analysis with a
 FACT_INTENT still needs a source, as does "Hi, what's the price?". Escalation phrases are the
 built-in ones below plus the workspace's own (FR-SUG-06), matched as whole words or phrases in
@@ -112,7 +112,7 @@ class PolicyInput:
     allowed_texts: Sequence[str]  # knowledge and brand settings (check 13)
     escalation_phrases: Sequence[str] = ()
     min_confidence: float = 0.75  # AUTO_MIN_CONFIDENCE
-    min_similarity: float = 0.60  # AI_RETRIEVAL_MIN_SIM
+    min_similarity: float = 0.25  # AUTO_MIN_SIMILARITY
     # GR-22: the account's hours say Auto works only while closed, and it is open now.
     auto_hours_blocked: bool = False
     small_talk: bool = False  # the whole message is small talk, by its words alone (check 11)

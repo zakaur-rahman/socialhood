@@ -17,7 +17,7 @@ const BENEFITS: Record<AuthMode, Benefit[]> = {
     },
     {
       title: "One inbox, with a hand-off",
-      body: "Instagram DMs and WhatsApp chats arrive in real time. Unsure or upset? It goes to Needs you.",
+      body: "Instagram DMs, Messenger and WhatsApp chats arrive in real time. Unsure or upset? It goes to Needs you.",
     },
     {
       title: "Comment and DM automations",

@@ -34,6 +34,7 @@ export const POST_STATUS: Record<ScheduledPostStatus, StatusMeta> = {
   partially_published: { label: "Partly published", tone: "warning", border: "border-l-success", group: "published" },
   failed: { label: "Failed", tone: "danger", border: "border-l-danger", group: "failed" },
   canceled: { label: "Cancelled", tone: "neutral", border: "border-l-danger", group: "failed" },
+  pending_approval: { label: "Waiting for approval", tone: "warning", border: "border-l-warning", group: "pending" },
 };
 
 /** The post status chip's fill and text: the one tone map (lib/ui/tone), under its old name. */
@@ -45,6 +46,7 @@ export const STATUS_GROUPS: { value: ScheduledPostView; label: string }[] = [
   { value: "drafts", label: "Drafts" },
   { value: "published", label: "Published" },
   { value: "failed", label: "Failed" },
+  { value: "pending", label: "Waiting for approval" },
 ];
 
 /** FR-PUB-08: only drafts and scheduled posts move; publishing and published ones never do. */
