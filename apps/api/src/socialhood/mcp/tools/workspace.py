@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +16,7 @@ from socialhood.models.connections import AccountStatus
 from socialhood.models.identity import User
 from socialhood.models.mcp import AiConnectionsMode
 from socialhood.repositories import social_accounts
+from socialhood.schemas.accounts import AccountPlatformName
 from socialhood.services.scheduled_posts import calendar, slots, views
 
 # ---------------------------------------------------------------- get_workspace
@@ -129,7 +129,7 @@ async def get_workspace(call: ToolCall, args: GetWorkspaceInput) -> WorkspaceRes
 
 
 class ListAccountsInput(ToolInput):
-    platform: Literal["instagram", "facebook", "whatsapp", "web", "youtube"] | None = Field(
+    platform: AccountPlatformName | None = Field(
         default=None, description="Only this platform's accounts."
     )
 

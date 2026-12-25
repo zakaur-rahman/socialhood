@@ -46,6 +46,7 @@ const API_NAME = {
   facebook: "Facebook Pages API",
   web: "Website chat widget",
   youtube: "YouTube Data API",
+  telegram: "Telegram Bot API",
 } as const;
 
 export type AccountActions = {
@@ -93,7 +94,7 @@ export function AccountCard({
   actions: AccountActions;
 }) {
   const now = useNow();
-  const whatsapp = account.platform === "whatsapp";
+  const comments = account.platform !== "whatsapp" && account.platform !== "telegram";
   const platformName = PLATFORM_LABEL[account.platform];
   const handle = account.username ? `@${account.username}` : (account.display_name ?? account.phone_number ?? "this account");
   const name = account.display_name ?? account.username ?? `${platformName} account`;
@@ -315,7 +316,7 @@ export function AccountCard({
               onCheckedChange={(checked) => actions.onChange({ ai_analysis_enabled: checked })}
             />
           </Setting>
-          {whatsapp ? null : (
+          {comments ? (
             <Setting id={`spam-${account.id}`} label="Hide spam comments" hint="Hides comments the AI marks as spam">
               <Switch
                 id={`spam-${account.id}`}
@@ -324,10 +325,16 @@ export function AccountCard({
                 onCheckedChange={(checked) => actions.onChange({ auto_hide_spam: checked })}
               />
             </Setting>
-          )}
+          ) : null}
         </CardInset>
       ) : null}
 
+      {live && account.platform === "telegram" && account.status === "active" && !account.capabilities.includes("dm_send") ? (
+        <p className="text-xs text-fg-secondary" data-testid="telegram-no-reply">
+          Telegram lets us read these chats but not answer them. To reply from here, open Telegram Business › Chatbots in
+          Telegram&apos;s settings and allow replying to messages.
+        </p>
+      ) : null}
       {live && account.platform === "youtube" && account.status === "active" && !account.capabilities.includes("account_insights") ? (
         <p className="text-xs text-fg-secondary" data-testid="reconnect-insights">
           Reconnect to add watch time and subscriber changes

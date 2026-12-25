@@ -265,6 +265,7 @@ async function main() {
     GOOGLE_PROVIDER: "fake", // GR-27: sheets live in Redis, shared by the API and the worker
     // C-195/C-196: YouTube is on for every e2e workspace (the "off" state is covered by unit and API tests).
     YOUTUBE_WORKSPACES: "*",
+    TELEGRAM_WORKSPACES: "*", // C-239, likewise; the bot itself has no token here
     YOUTUBE_PROVIDER: "fake",
     GOOGLE_REDIRECT_URI: `${apiUrl}/v1/oauth/google/callback`,
     SHOPIFY_PROVIDER: "fake", // GR-31: a built-in store, its products in Redis (API and worker share it)

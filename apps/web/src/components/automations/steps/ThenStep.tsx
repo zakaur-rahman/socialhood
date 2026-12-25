@@ -39,7 +39,7 @@ import {
 } from "@/lib/automations/definition";
 import type { StepKind } from "@/lib/automations/flow";
 import { formatCount } from "@/lib/automations/format";
-import { messageLimit, messageSize, networkName, overLimitCopy } from "@/lib/automations/limits";
+import { hasNoFollowers, messageLimit, messageSize, networkName, overLimitCopy } from "@/lib/automations/limits";
 import {
   AI_INSTRUCTIONS_MAX,
   BUTTON_TEXT_MAX_CHARS,
@@ -600,14 +600,16 @@ function FollowNudge({
   const text = draft.follow_nudge_text ?? "";
   const problem = errorsFor(errors, "follow_nudge_text")[0] ?? (on ? followNudgeProblem(text) : null);
 
-  if (platform === "facebook") {
-    // Messenger doesn't say whether someone follows a Page (GR-29): the line can't be sent, and
+  if (hasNoFollowers(platform)) {
+    // Nothing says whether someone follows a Page (GR-29) or a Telegram account (C-239): the line can't be sent, and
     // one left on from another account is switched off here, where the API would refuse it.
     return (
       <CardInset className="space-y-3" data-testid="follow-nudge-unavailable">
         <p className="text-sm font-medium">Follow message</p>
         <p className="text-xs text-fg-secondary">
-          Messenger doesn&apos;t say whether someone follows your Page, so the follow message isn&apos;t available on Facebook.
+          {platform === "telegram"
+            ? "Telegram accounts have no followers to check, so the follow message isn't available."
+            : "Messenger doesn't say whether someone follows your Page, so the follow message isn't available on Facebook."}
         </p>
         {on ? (
           <Button variant="secondary" size="sm" onClick={() => change({ follow_nudge: false })}>

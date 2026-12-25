@@ -50,6 +50,11 @@ function sections(): LegalSection[] {
             is not our subprocessor.
           </li>
           <li>
+            <strong>Telegram</strong>, if a business connects a Telegram account. Its replies and automated messages go to
+            Telegram through the official Bot API. Telegram runs its service under its own terms and is not our
+            subprocessor.
+          </li>
+          <li>
             <strong>Dodo Payments</strong>. As merchant of record it runs checkout, takes payments,
             charges tax and issues invoices, and it decides how it handles payment data under its own{" "}
             <a href="https://dodopayments.com/privacy-policy" rel="noopener noreferrer">

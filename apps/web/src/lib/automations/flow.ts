@@ -24,7 +24,7 @@ import type {
   Platform,
 } from "@/lib/api/types";
 
-import { messageLimit, messageSize, networkName, overLimitCopy } from "./limits";
+import { hasNoFollowers, messageLimit, messageSize, networkName, overLimitCopy } from "./limits";
 import {
   BUTTON_TEXT_MAX_CHARS,
   renderFields,
@@ -817,6 +817,11 @@ export type FlowContext = {
 };
 
 /** What a Facebook Page can't do in a flow, in the API's words (services/automations/flows.py). */
+export const TELEGRAM_FLOW_COPY = {
+  follows: "Telegram accounts have no followers to check. Remove this branch or use another condition.",
+  consent: "Telegram doesn't record marketing consent yet. Turn off the consent question.",
+} as const;
+
 export const FACEBOOK_FLOW_COPY = {
   follows:
     "Messenger doesn't say whether someone follows your Page. Remove this branch or use another condition.",
@@ -887,7 +892,7 @@ export function stepProblems(node: EditorStep, ctx: FlowContext): StepProblems {
       else if (node.text.trim()) textProblems(node.text, node.buttons.length > 0, "message to send");
       node.buttons.forEach((button, index) => {
         if (button.profile) {
-          if (ctx.platform === "facebook") out[`buttons.${index}`] = FACEBOOK_FLOW_COPY.profileButton;
+          if (hasNoFollowers(ctx.platform)) out[`buttons.${index}`] = FACEBOOK_FLOW_COPY.profileButton;
           return;
         }
         if (!button.title.trim()) out[`buttons.${index}.title`] = "Give the button a title.";
@@ -914,7 +919,9 @@ export function stepProblems(node: EditorStep, ctx: FlowContext): StepProblems {
           out[part] = overLimitCopy(ctx.platform, "it", false);
         }
       }
-      if (node.consent && ctx.platform === "facebook") out.consent = FACEBOOK_FLOW_COPY.consent;
+      if (node.consent && hasNoFollowers(ctx.platform)) {
+        out.consent = (ctx.platform === "telegram" ? TELEGRAM_FLOW_COPY : FACEBOOK_FLOW_COPY).consent;
+      }
       if (node.field_key === null) {
         if (node.expect === "text") out.field_key = "Choose the field to save the answer to.";
       } else {
@@ -931,8 +938,8 @@ export function stepProblems(node: EditorStep, ctx: FlowContext): StepProblems {
         const when = rule.when;
         if (when.kind === "tag" && !ctx.tagIds.has(when.tag_id)) {
           out[`rules.${index}.when`] = "Choose a tag.";
-        } else if (when.kind === "follows_business" && ctx.platform === "facebook") {
-          out[`rules.${index}.when`] = FACEBOOK_FLOW_COPY.follows;
+        } else if (when.kind === "follows_business" && hasNoFollowers(ctx.platform)) {
+          out[`rules.${index}.when`] = (ctx.platform === "telegram" ? TELEGRAM_FLOW_COPY : FACEBOOK_FLOW_COPY).follows;
         } else if (when.kind === "field") {
           if (!ctx.fields.some((field) => field.key === when.key)) out[`rules.${index}.when`] = "Choose a field.";
           else if (when.op === "equals" && !(when.value ?? "").trim()) out[`rules.${index}.when`] = "Write the value to compare with.";

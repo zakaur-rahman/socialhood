@@ -59,13 +59,23 @@ const FACEBOOK_UNAVAILABLE: Partial<Record<TriggerName, string>> = {
   story_mention: "Facebook Pages have no story mentions.",
 };
 
+/** Telegram has messages only (C-239), so an automation starts from one. */
+const TELEGRAM_TRIGGERS: readonly TriggerName[] = ["dm_keyword", "first_message", "default_reply"];
+
+/** Why the account can't use the trigger, or null. */
+function unavailable(trigger: TriggerName, platform: string | undefined): string | null {
+  if (platform === "facebook") return FACEBOOK_UNAVAILABLE[trigger] ?? null;
+  if (platform === "telegram" && !TELEGRAM_TRIGGERS.includes(trigger)) return "Telegram automations start from a message.";
+  return null;
+}
+
 /** The trigger's hint, said for the account's platform. */
 function hintFor(trigger: TriggerName | null | undefined, platform: string | undefined): string {
   if (!trigger) return "Choose what starts this automation.";
   const base = TRIGGERS.find((item) => item.value === trigger)?.hint ?? "Choose what starts this automation.";
+  const reason = unavailable(trigger, platform);
+  if (reason) return `${reason} Choose another trigger.`;
   if (platform !== "facebook") return base;
-  const unavailable = FACEBOOK_UNAVAILABLE[trigger];
-  if (unavailable) return `${unavailable} Choose another trigger.`;
   if (trigger === "ad_click") return "Someone opens a chat from a Click-to-Messenger ad. Answer any ad, or only the ads you list.";
   if (trigger === "entry_link") {
     return "Someone opens a chat from one of your m.me links or QR codes. Make the links on the Entry links page.";
@@ -73,7 +83,7 @@ function hintFor(trigger: TriggerName | null | undefined, platform: string | und
   return base.replace("Instagram", "Facebook");
 }
 
-/** UX-SCR-03 When: the account (an Instagram account or a Facebook Page) and the trigger. */
+/** UX-SCR-03 When: the account (Instagram, a Facebook Page or Telegram) and the trigger. */
 export function WhenStep({
   draft,
   change,
@@ -102,7 +112,7 @@ export function WhenStep({
   // when the account can't use it, because then the next thing to do is choose another.
   const current = TRIGGERS.find((item) => item.value === draft.trigger);
   const [picking, setPicking] = useState(false);
-  const unusable = platform === "facebook" && current !== undefined && Boolean(FACEBOOK_UNAVAILABLE[current.value]);
+  const unusable = current !== undefined && unavailable(current.value, platform) !== null;
   const listOpen = picking || !current || Boolean(triggerError) || unusable;
 
   // The control that had focus goes away on each switch, so focus moves to the one that replaces it.
@@ -188,7 +198,7 @@ export function WhenStep({
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  disabled={platform === "facebook" && Boolean(FACEBOOK_UNAVAILABLE[value])}
+                  disabled={unavailable(value, platform) !== null}
                   // A single group ignores a click on its chosen item, so this is how to keep it.
                   onClick={() => {
                     if (value === draft.trigger) showList(false);

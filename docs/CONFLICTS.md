@@ -10869,6 +10869,40 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Kept:** disconnecting a channel still revokes its grant with Google, as the privacy policy says.
 - **Watch:** all channels share the project's 10,000 units and 100 uploads a day.
 
+## C-239: The Telegram inbox (owner, 2026-12-26)
+
+- **Why:** the owner asked for a business's Telegram chats in the inbox. This is step 1 of three;
+  posting to channels is next, and a business's own bot, broadcasts and channel comments wait for
+  demand.
+- **Decided:**
+  - **One Amplychat bot for everyone.** The business adds it in Telegram (Settings > Telegram
+    Business > Chatbots) and replies go out in its own name. Nothing to copy, and no Premium.
+  - **Permission is asked in Telegram.** The bot names the workspace, says its team will read the
+    chats and that the AI provider (Amazon Bedrock) may read them, and waits for Connect. Telegram's
+    developer terms (5.4) want the account owner's explicit agreement before messages reach an AI,
+    and the person in Telegram may be someone else than the member who made the link. AI replies
+    stay off until the workspace turns them on, as everywhere.
+  - **Never stored:** chats of accounts that aren't connected, Telegram's service chat (login
+    codes), chats with other bots, groups, and what people type to the bot itself.
+  - **The stored credential is the connection id,** encrypted. It is useless without our bot's token.
+  - **Limits:** `accounts_per_platform`, like Facebook. Behind `TELEGRAM_WORKSPACES` (empty: off).
+  - **An account connected in one workspace stays there** until it is disconnected.
+  - **Automations** start from a message: DM keyword, first message, any other message. Link buttons
+    and quick replies work. A tapped quick reply is looked up on our own stored message, since
+    Telegram allows 64 bytes in a button.
+- **Replies** only within 24 hours of the customer's last message, as Telegram allows; there is no
+  exception to buy, so later messages are refused with that reason.
+- **Not in it:** reactions (Telegram doesn't offer them to bots in these chats), documents other than
+  PDF, customers' profile pictures, older messages from before connecting, broadcasts and sequences,
+  marketing consent questions, and entry links.
+- **Shortcut:** the id of a bot added before Connect is pressed is kept in Redis only; if it is lost
+  the business adds the bot again.
+- **To switch on:** create the bot in @BotFather with Business Mode and the privacy policy's address,
+  set TELEGRAM_BOT_TOKEN and TELEGRAM_WORKSPACES, then run `python -m socialhood.ops telegram setup`.
+- **The public pages** don't mention Telegram yet, except the privacy policy and the subprocessors
+  page. Add it to the feature and pricing pages when it opens to everyone.
+- **Unverified until a real bot is used:** see docs/verification.md row 55.
+
 ## C-234: The Insights tab on a post (owner, 2026-12-24)
 
 - **Why:** the owner sent Instagram's own insights pages and asked for the same, with everything

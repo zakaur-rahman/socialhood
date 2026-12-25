@@ -232,3 +232,32 @@ def test_localize_only_changes_the_words_for_a_page() -> None:
     assert validation.localize("Instagram allows it", "facebook") == "Facebook allows it"
     assert validation.localize("Instagram allows it", "instagram") == "Instagram allows it"
     assert validation.localize("Instagram allows it", None) == "Instagram allows it"
+
+
+# ---------------------------------------------------------------- Telegram (C-239)
+
+
+@pytest.mark.parametrize("trigger", ["dm_keyword", "first_message", "default_reply"])
+def test_telegram_automations_start_from_a_message(trigger: str) -> None:
+    telegram = AccountInfo(platform="telegram", status="active")
+    d = replace(COMMENT, account=telegram, trigger=trigger, public_reply_texts=[])
+    assert problems(d) == {}
+    refused = replace(d, trigger="comment_keyword")
+    assert problems(refused) == {"trigger": validation.COPY["telegram_trigger"]}
+    nudged = replace(d, follow_nudge=True, follow_nudge_text="Follow us")
+    assert problems(nudged) == {"follow_nudge": validation.COPY["telegram_follow"]}
+    long = replace(d, message_text="x" * 4097, message_buttons=[])
+    assert problems(long)["message_text"].startswith("Telegram allows 4,096 characters.")
+
+
+def test_a_telegram_flow_has_no_followers_and_no_consent_question() -> None:
+    branch = {
+        "type": "branch",
+        "id": "b",
+        "rules": [{"when": {"kind": "follows_business", "follows": True}, "next": None}],
+    }
+    ask = {"type": "ask", "id": "a", "text": "Email?", "expect": "email", "consent": True}
+    assert found(flow({**ask, "next": "b"}, branch), ctx("telegram")) == {
+        "flow.steps.0.consent": flows.COPY["telegram_consent"],
+        "flow.steps.1.rules.0.when": flows.COPY["telegram_follows"],
+    }

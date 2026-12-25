@@ -59,6 +59,7 @@ CLIENT_ID_NAMESPACE = uuid.UUID("5d3f0b8e-9c1a-4e27-8b6d-2f4a7c9e1b03")
 WINDOW_CLOSED_COPY = {  # §4.7 reply_window_closed
     "instagram": "Instagram allows replies for 24 hours after the customer's last message.",
     "facebook": "Facebook allows replies for 24 hours after the customer's last message.",
+    "telegram": "Telegram allows replies for 24 hours after the customer's last message.",
     "whatsapp": (
         "WhatsApp allows free-form replies for 24 hours after the customer's last message. "
         "Send an approved template instead."

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { FacebookGlyph } from "./FacebookGlyph";
 import { InstagramGlyph } from "./InstagramGlyph";
 import { PLATFORM_LOGO_BG, PlatformGlyph } from "./PlatformGlyph";
+import { TelegramGlyph } from "./TelegramGlyph";
 import { WhatsAppGlyph } from "./WhatsAppGlyph";
 import { YouTubeGlyph } from "./YouTubeGlyph";
 
@@ -44,6 +45,7 @@ export function AddAccountMenu({
   websiteHref,
   busy,
   onYouTube,
+  onTelegram,
 }: {
   onInstagram: () => void;
   onFacebook: () => void;
@@ -53,6 +55,8 @@ export function AddAccountMenu({
   busy: boolean;
   /** Only passed while the workspace has YouTube switched on. */
   onYouTube?: () => void;
+  /** Only passed while the workspace has Telegram switched on. */
+  onTelegram?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -104,6 +108,17 @@ export function AddAccountMenu({
             </span>
           </Link>
         </DropdownMenuItem>
+        {onTelegram ? (
+          <DropdownMenuItem onSelect={onTelegram} className="items-center gap-3 py-2">
+            <LogoTile className={PLATFORM_LOGO_BG.telegram}>
+              <TelegramGlyph className="size-4" />
+            </LogoTile>
+            <span className="flex flex-col">
+              <span className="font-medium">Telegram</span>
+              <span className="text-xs text-fg-secondary">The chats of your own Telegram account</span>
+            </span>
+          </DropdownMenuItem>
+        ) : null}
         {onYouTube ? (
           <DropdownMenuItem onSelect={onYouTube} className="items-center gap-3 py-2">
             <LogoTile className="bg-youtube-logo">

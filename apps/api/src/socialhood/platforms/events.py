@@ -71,6 +71,7 @@ class InboundMessage(Inbound):
     postback_payload: str | None = None  # the ice breaker or button they tapped (GR-01, GR-11)
     referral: ReferralInfo | None = None  # an ad the message came from (GR-01)
     order: CartOrder | None = None  # a WhatsApp cart (GR-33)
+    contact_username: str | None = None  # Telegram sends it with each message (C-239)
 
 
 @dataclass(frozen=True, kw_only=True)

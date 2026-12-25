@@ -45,7 +45,7 @@ class ListConversationsInput(ToolInput):
         max_length=100,
         description="Words in the messages, or the customer's name or @username.",
     )
-    platform: Literal["instagram", "whatsapp", "facebook"] | None = None
+    platform: Literal["instagram", "whatsapp", "facebook", "telegram"] | None = None
     account: str | None = Field(
         default=None, max_length=100, description="A connected account's id or @handle."
     )

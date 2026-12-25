@@ -14,7 +14,8 @@
               "whatsapp",
               "facebook",
               "web",
-              "youtube"
+              "youtube",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -7325,7 +7326,8 @@
               "instagram",
               "whatsapp",
               "facebook",
-              "web"
+              "web",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -8799,7 +8801,8 @@
                   "instagram",
                   "whatsapp",
                   "facebook",
-                  "web"
+                  "web",
+                  "telegram"
                 ],
                 "type": "string"
               },
@@ -8980,7 +8983,8 @@
                   "instagram",
                   "whatsapp",
                   "facebook",
-                  "web"
+                  "web",
+                  "telegram"
                 ],
                 "type": "string"
               },
@@ -10172,7 +10176,8 @@
               "instagram",
               "whatsapp",
               "facebook",
-              "web"
+              "web",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -10636,7 +10641,8 @@
               "instagram",
               "whatsapp",
               "facebook",
-              "web"
+              "web",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -17492,7 +17498,8 @@
                 "whatsapp",
                 "facebook",
                 "web",
-                "youtube"
+                "youtube",
+                "telegram"
               ],
               "type": "string"
             },
@@ -19585,7 +19592,8 @@
               "instagram",
               "whatsapp",
               "facebook",
-              "web"
+              "web",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -21674,7 +21682,7 @@
       },
       "SandboxAccountCreate": {
         "additionalProperties": false,
-        "description": "Which sandbox account to make (dev and e2e): an Instagram account, a Facebook Page (GR-29),\na WhatsApp number with approved templates (GR-23) or a YouTube channel (C-195). No body makes\nan Instagram one.",
+        "description": "Which sandbox account to make (dev and e2e): an Instagram account, a Facebook Page (GR-29),\na WhatsApp number with approved templates (GR-23), a YouTube channel (C-195) or Telegram chats\n(C-239). No body makes an Instagram one.",
         "properties": {
           "platform": {
             "default": "instagram",
@@ -21682,7 +21690,8 @@
               "instagram",
               "facebook",
               "whatsapp",
-              "youtube"
+              "youtube",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -22342,7 +22351,8 @@
               "instagram",
               "whatsapp",
               "facebook",
-              "web"
+              "web",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -25158,7 +25168,8 @@
               "whatsapp",
               "facebook",
               "web",
-              "youtube"
+              "youtube",
+              "telegram"
             ],
             "title": "Platform",
             "type": "string"
@@ -26359,6 +26370,36 @@
           "social_account_id"
         ],
         "title": "TargetIn",
+        "type": "object"
+      },
+      "TelegramConnectStart": {
+        "description": "Where to go next: the bot's address, with a token that works once, until ``expires_at``.",
+        "properties": {
+          "bot_username": {
+            "title": "Bot Username",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "qr": {
+            "title": "Qr",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "qr",
+          "bot_username",
+          "expires_at"
+        ],
+        "title": "TelegramConnectStart",
         "type": "object"
       },
       "TemplateInfo": {
@@ -28820,7 +28861,10 @@
           },
           "features": {
             "items": {
-              "const": "youtube",
+              "enum": [
+                "youtube",
+                "telegram"
+              ],
               "type": "string"
             },
             "title": "Features",
@@ -29022,7 +29066,10 @@
         "properties": {
           "features": {
             "items": {
-              "const": "youtube",
+              "enum": [
+                "youtube",
+                "telegram"
+              ],
               "type": "string"
             },
             "title": "Features",
@@ -37154,7 +37201,8 @@
                     "instagram",
                     "whatsapp",
                     "facebook",
-                    "web"
+                    "web",
+                    "telegram"
                   ],
                   "type": "string"
                 },
@@ -37568,7 +37616,8 @@
                     "instagram",
                     "whatsapp",
                     "facebook",
-                    "web"
+                    "web",
+                    "telegram"
                   ],
                   "type": "string"
                 },
@@ -37889,7 +37938,8 @@
                     "instagram",
                     "whatsapp",
                     "facebook",
-                    "web"
+                    "web",
+                    "telegram"
                   ],
                   "type": "string"
                 },
@@ -38831,7 +38881,8 @@
                     "instagram",
                     "whatsapp",
                     "facebook",
-                    "web"
+                    "web",
+                    "telegram"
                   ],
                   "type": "string"
                 },
@@ -40023,7 +40074,7 @@
     },
     "/v1/w/{wid}/dev/sandbox/accounts": {
       "post": {
-        "description": "Connect a fake Instagram account for local development: with ``platform: facebook`` a fake\nFacebook Page (GR-29), with ``platform: whatsapp`` a fake WhatsApp number with approved\ntemplates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195).",
+        "description": "Connect a fake Instagram account for local development: with ``platform: facebook`` a fake\nFacebook Page (GR-29), with ``platform: whatsapp`` a fake WhatsApp number with approved\ntemplates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195), with\n``platform: telegram`` fake Telegram chats (C-239).",
         "operationId": "create_sandbox_account",
         "parameters": [
           {
@@ -49344,6 +49395,60 @@
         "summary": "Start Instagram Connect",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/v1/w/{wid}/social-accounts/telegram/connect": {
+      "post": {
+        "description": "The bot's address to open in Telegram, good for one hour. 404 where Telegram isn't switched\non, 503 until the bot is set up, 402 over accounts_per_platform or Free's channels in total.",
+        "operationId": "start_telegram_connect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramConnectStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Start Telegram Connect",
+        "tags": [
+          "telegram"
         ]
       }
     },

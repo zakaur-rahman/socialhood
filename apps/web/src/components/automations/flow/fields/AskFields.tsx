@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { AskNode } from "@/lib/automations/flow";
 import { formatCount } from "@/lib/automations/format";
-import { messageLimit, messageSize } from "@/lib/automations/limits";
+import { hasNoFollowers, messageLimit, messageSize } from "@/lib/automations/limits";
 import { MESSAGE_MAX_CHARS } from "@/lib/automations/render";
 import { cn } from "@/lib/utils";
 
@@ -169,7 +169,7 @@ export function AskFields({ node }: { node: AskNode }) {
         {problems.confirm_text ? <p className="text-xs text-danger-fg">{problems.confirm_text.message}</p> : null}
       </Field>
 
-      {env.platform === "facebook" ? null : (
+      {hasNoFollowers(env.platform) ? null : (
         <div className="space-y-3 rounded-lg bg-field p-3">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-0.5">

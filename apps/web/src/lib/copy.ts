@@ -1,5 +1,6 @@
 /** UI copy from §4.7 (UX-COPY-01). Plain, specific, no apologies. */
 import { ApiError } from "@/lib/api/errors";
+import type { Platform } from "@/lib/api/types";
 import { SITE_NAME } from "@/lib/marketing/site";
 
 export const SUPPORT_EMAIL = "support@amplychat.com";
@@ -106,7 +107,7 @@ export function scheduledPlatformEmpty(platformLabel: string): { title: string; 
 // ---- sending (§4.7 error codes, F-07)
 
 type SendContext = {
-  platform: "instagram" | "whatsapp" | "facebook" | "web" | "youtube";
+  platform: Platform;
   /** @username on Instagram and Facebook; the display name or number on WhatsApp; the widget's name on the website. */
   handle?: string | null;
 };
@@ -127,6 +128,7 @@ const PLATFORM_NAME = {
   facebook: "Facebook",
   web: "The website chat",
   youtube: "YouTube",
+  telegram: "Telegram",
 } as const;
 
 /**

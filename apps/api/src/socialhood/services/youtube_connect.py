@@ -1,6 +1,6 @@
 """Connecting a YouTube channel through Google (C-195), modelled on Facebook Pages (GR-29).
 
-Only where the operator switched YouTube on (YOUTUBE_WORKSPACES, platforms/youtube/switch.py):
+Only where the operator switched YouTube on (YOUTUBE_WORKSPACES, platforms/switches.py):
 elsewhere every step answers 404.
 
 1. ``start``: store a single-use OAuth state and return Google's authorize URL (one scope,
@@ -35,9 +35,9 @@ from socialhood.observability.logging import get_logger
 from socialhood.platforms.deps import PlatformDeps
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.sandbox.adapter import is_sandbox
+from socialhood.platforms.switches import youtube_enabled
 from socialhood.platforms.youtube import oauth
 from socialhood.platforms.youtube.client import Channel
-from socialhood.platforms.youtube.switch import youtube_enabled
 from socialhood.repositories import social_accounts as accounts
 from socialhood.repositories import workspaces
 from socialhood.schemas.youtube import YouTubeChannel, YouTubeChannelList

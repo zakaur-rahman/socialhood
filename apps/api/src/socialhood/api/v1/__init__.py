@@ -54,6 +54,7 @@ from socialhood.api.v1 import (
     sequences,
     stories,
     team,
+    telegram,
     wa_catalogue,
     whatsapp,
     widget,
@@ -83,6 +84,7 @@ ROUTERS: tuple[APIRouter, ...] = (
     whatsapp.router,
     facebook.router,
     youtube.router,  # C-195
+    telegram.router,  # C-239
     youtube.dev_router,  # C-196: the sandbox channel's upload address (dev only)
     automations.router,
     posts.router,

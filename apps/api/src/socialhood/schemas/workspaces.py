@@ -14,8 +14,9 @@ from socialhood.schemas.inbox import ContactSummary, EscalationReason, IntentNam
 from socialhood.schemas.posts import CommentStats
 
 RoleName = Literal["owner", "admin", "agent"]
-# Features switched on per workspace by the operator (C-195: YOUTUBE_WORKSPACES).
-FeatureName = Literal["youtube"]
+# Features switched on per workspace by the operator (C-195: YOUTUBE_WORKSPACES,
+# C-239: TELEGRAM_WORKSPACES).
+FeatureName = Literal["youtube", "telegram"]
 PlanName = Literal["free", "pro", "max", "agency"]
 
 

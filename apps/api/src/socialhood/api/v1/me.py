@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request
 from socialhood.auth.accept_invitations import accept_for_user
 from socialhood.auth.deps import CurrentUser, Session
 from socialhood.auth.memberships import memberships_for
-from socialhood.platforms.youtube.switch import features_for
+from socialhood.platforms.switches import features_for
 from socialhood.schemas.workspaces import Me, WorkspaceList, WorkspaceSummary
 
 router = APIRouter(prefix="/v1", tags=["me"])

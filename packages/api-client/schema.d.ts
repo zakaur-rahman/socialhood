@@ -2430,7 +2430,8 @@ export interface paths {
          * Create Sandbox Account
          * @description Connect a fake Instagram account for local development: with ``platform: facebook`` a fake
          *     Facebook Page (GR-29), with ``platform: whatsapp`` a fake WhatsApp number with approved
-         *     templates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195).
+         *     templates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195), with
+         *     ``platform: telegram`` fake Telegram chats (C-239).
          */
         post: operations["create_sandbox_account"];
         delete?: never;
@@ -4750,6 +4751,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/social-accounts/telegram/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Telegram Connect
+         * @description The bot's address to open in Telegram, good for one hour. 404 where Telegram isn't switched
+         *     on, 503 until the bot is set up, 402 over accounts_per_platform or Free's channels in total.
+         */
+        post: operations["start_telegram_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/social-accounts/whatsapp/embedded-signup": {
         parameters: {
             query?: never;
@@ -5341,7 +5363,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web" | "youtube";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "youtube" | "telegram";
             /**
              * Status
              * @enum {string}
@@ -7804,7 +7826,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "telegram";
             /**
              * Send At
              * Format: date-time
@@ -8435,7 +8457,7 @@ export interface components {
             /** Min Lead Score */
             min_lead_score?: number | null;
             /** Platform */
-            platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+            platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
             /** Q */
             q?: string | null;
             /** Stages */
@@ -8470,7 +8492,7 @@ export interface components {
             /** Min Lead Score */
             min_lead_score?: number | null;
             /** Platform */
-            platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+            platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
             /** Q */
             q?: string | null;
             /** Stages */
@@ -8843,7 +8865,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "telegram";
             reply_window: components["schemas"]["ReplyWindow"];
             /** Reply Window Closes At */
             reply_window_closes_at?: string | null;
@@ -8956,7 +8978,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "telegram";
             /** Reply Window Closes At */
             reply_window_closes_at?: string | null;
             /** Signal */
@@ -11386,7 +11408,7 @@ export interface components {
             /** Oldest Waiting Since */
             oldest_waiting_since: string | null;
             /** Platforms Connected */
-            platforms_connected: ("instagram" | "whatsapp" | "facebook" | "web" | "youtube")[];
+            platforms_connected: ("instagram" | "whatsapp" | "facebook" | "web" | "youtube" | "telegram")[];
             previous: components["schemas"]["OverviewPeriod"];
             /** Priority Queue */
             priority_queue: components["schemas"]["PriorityConversation"][];
@@ -12193,7 +12215,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "telegram";
             /** Priority */
             priority: ("critical" | "high" | "medium" | "low") | null;
             /** Waiting Since */
@@ -12922,8 +12944,8 @@ export interface components {
         /**
          * SandboxAccountCreate
          * @description Which sandbox account to make (dev and e2e): an Instagram account, a Facebook Page (GR-29),
-         *     a WhatsApp number with approved templates (GR-23) or a YouTube channel (C-195). No body makes
-         *     an Instagram one.
+         *     a WhatsApp number with approved templates (GR-23), a YouTube channel (C-195) or Telegram chats
+         *     (C-239). No body makes an Instagram one.
          */
         SandboxAccountCreate: {
             /**
@@ -12931,7 +12953,7 @@ export interface components {
              * @default instagram
              * @enum {string}
              */
-            platform: "instagram" | "facebook" | "whatsapp" | "youtube";
+            platform: "instagram" | "facebook" | "whatsapp" | "youtube" | "telegram";
         };
         /** SandboxCartItem */
         SandboxCartItem: {
@@ -13154,7 +13176,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "telegram";
             /**
              * Send At
              * Format: date-time
@@ -14095,7 +14117,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "instagram" | "whatsapp" | "facebook" | "web" | "youtube";
+            platform: "instagram" | "whatsapp" | "facebook" | "web" | "youtube" | "telegram";
             /** Profile Picture Url */
             profile_picture_url?: string | null;
             /**
@@ -14546,6 +14568,23 @@ export interface components {
              * Format: uuid
              */
             social_account_id: string;
+        };
+        /**
+         * TelegramConnectStart
+         * @description Where to go next: the bot's address, with a token that works once, until ``expires_at``.
+         */
+        TelegramConnectStart: {
+            /** Bot Username */
+            bot_username: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Qr */
+            qr: string;
+            /** Url */
+            url: string;
         };
         /** TemplateInfo */
         TemplateInfo: {
@@ -15351,7 +15390,7 @@ export interface components {
              */
             created_at: string;
             /** Features */
-            features: "youtube"[];
+            features: ("youtube" | "telegram")[];
             /**
              * Id
              * Format: uuid
@@ -15422,7 +15461,7 @@ export interface components {
         /** WorkspaceSummary */
         WorkspaceSummary: {
             /** Features */
-            features: "youtube"[];
+            features: ("youtube" | "telegram")[];
             /**
              * Id
              * Format: uuid
@@ -20180,7 +20219,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 tag_id?: string[] | null;
-                platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+                platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
                 account_id?: string | null;
                 has_email?: boolean | null;
                 has_phone?: boolean | null;
@@ -20281,7 +20320,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 tag_id?: string[] | null;
-                platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+                platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
                 account_id?: string | null;
                 has_email?: boolean | null;
                 has_phone?: boolean | null;
@@ -20336,7 +20375,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 tag_id?: string[] | null;
-                platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+                platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
                 account_id?: string | null;
                 has_email?: boolean | null;
                 has_phone?: boolean | null;
@@ -20784,7 +20823,7 @@ export interface operations {
         parameters: {
             query?: {
                 view?: "all" | "unread" | "needs_reply" | "needs_you" | "leads" | "closing_soon" | "ai_handled" | "mine" | "unassigned" | "archived" | "snoozed";
-                platform?: ("instagram" | "whatsapp" | "facebook" | "web") | null;
+                platform?: ("instagram" | "whatsapp" | "facebook" | "web" | "telegram") | null;
                 account_id?: string | null;
                 assignee_id?: string | null;
                 q?: string | null;
@@ -27356,6 +27395,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectStart"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_telegram_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramConnectStart"];
                 };
             };
             /** @description Validation error */
