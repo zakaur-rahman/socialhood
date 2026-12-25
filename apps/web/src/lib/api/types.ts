@@ -573,6 +573,9 @@ export type ReportIntent = Schemas["ReportIntent"];
 export type ReportQuestion = Schemas["ReportQuestion"];
 export type ReportPost = Schemas["ReportPost"];
 
+// The Help box (C-237)
+export type HelpMessage = Schemas["HelpMessage"];
+
 // ---- team (GR-19)
 
 export type WorkspacePermissions = Schemas["WorkspacePermissions"];

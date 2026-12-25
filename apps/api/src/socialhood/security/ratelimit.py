@@ -94,6 +94,7 @@ LIMITS: dict[str, Limit] = {
         Limit("knowledge_ingest", 120, 3600),
         Limit("upload_signature", 200, 3600),
         Limit("upload_signature_day", 1000, 86_400),
+        Limit("help", 10, 3600),
     )
 }
 

@@ -9,7 +9,6 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/api/types";
-import { SUPPORT_EMAIL } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import { EYEBROW } from "@/styles/tokens";
 
@@ -44,6 +43,8 @@ type Props = {
   notifications?: ReactNode;
   /** Ask Amplychat's button (FR-AGT-01), under the header; the card around it is drawn here. */
   ask?: ReactNode;
+  /** Opens the Help box, which the shell renders so it outlives the mobile drawer (C-237). */
+  onHelp: () => void;
   /** Called when a link is followed, so the mobile drawer can close. */
   onNavigate?: () => void;
   /** "Show setup checklist" in the workspace menu (UI-058); absent where the user can't change the workspace. */
@@ -76,6 +77,7 @@ export function AppSidebar({
   notifications,
   ask,
   onNavigate,
+  onHelp,
   onShowChecklist,
   className,
 }: Props) {
@@ -189,9 +191,13 @@ export function AppSidebar({
             onNavigate={onNavigate}
           />
         ))}
-        <WithTooltip label={`Help: ${SUPPORT_EMAIL}`} enabled={collapsed}>
-          <a
-            href={`mailto:${SUPPORT_EMAIL}`}
+        <WithTooltip label="Help" enabled={collapsed}>
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              onHelp();
+            }}
             aria-label={collapsed ? "Help" : undefined}
             className={sidebarRowClass()}
           >
@@ -199,7 +205,7 @@ export function AppSidebar({
             <span aria-hidden={collapsed} className={sidebarLabelClass(collapsed)}>
               Help
             </span>
-          </a>
+          </button>
         </WithTooltip>
       </div>
 
