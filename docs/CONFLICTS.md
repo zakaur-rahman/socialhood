@@ -10922,3 +10922,19 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   were unevenly spaced and collided on a phone. The last two are in the shared line chart.
 - **Not done:** no server cache. The report still runs about 70 small queries; grouping the eight
   weeks into one query each is the next step if it is slow with real data.
+
+## C-236: The Insights tab's layout (owner, 2026-12-24)
+
+- **Why:** the owner found the cards badly placed. Cards in a row had different heights, a card or
+  a figure was left alone beside an empty space, seven figures looked equally important, and up to
+  six near-identical bar cards followed each other.
+- **Decided:**
+  - **Rows are filled.** Cards side by side share one height, and a card left on its own takes the
+    whole row, because each platform gives a different set of parts (C-234).
+  - **Four figures lead;** the rest follow, smaller, in the same columns.
+  - **Breakdowns that answer one question share a card:** where views came from (sources, searches,
+    sites, ads, shares) and where it was watched (places, devices, systems), one shown at a time.
+  - **Rates sit beside views over time,** since they explain it.
+  - **The post card holds Overview, Engagement and Audience,** so there is one bar fewer on top.
+  - Follows and unfollows moved from their own card into Interactions.
+- Nothing the platforms give was removed.
