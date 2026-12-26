@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { applyComment, removeComment, type CommentPages, type PostPages } from "@/lib/comments/cache";
+import { applyComment, applyPost, removeComment, type CommentPages, type PostPages } from "@/lib/comments/cache";
 
 import { toastError } from "@/lib/toast-error";
 
@@ -17,6 +17,8 @@ import type {
   PostDetail,
   PostList,
   PostSort,
+  PostText,
+  PostTextUpdate,
 } from "../types";
 import { keys } from "./keys";
 import { expectOk, unwrap } from "./unwrap";
@@ -118,6 +120,28 @@ export function useRefreshPostSummary(wid: string, postId: string) {
   return useMutation<void, Error, void>({
     mutationFn: () =>
       expectOk(api.POST("/v1/w/{wid}/posts/{post_id}/summary", { params: { path: { wid, post_id: postId } } })),
+  });
+}
+
+/** C-243: the published post's text as the platform has it now, read each time the editor opens. */
+export function usePostText(wid: string, postId: string) {
+  const api = useApi();
+  return useQuery<PostText>({
+    queryKey: keys.postText(wid, postId),
+    queryFn: () => unwrap(api.GET("/v1/w/{wid}/posts/{post_id}/text", { params: { path: { wid, post_id: postId } } })),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** C-243: change the published post's text on its platform. */
+export function useEditPost(wid: string, postId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation<PostDetail, Error, PostTextUpdate>({
+    mutationFn: (body) =>
+      unwrap(api.PUT("/v1/w/{wid}/posts/{post_id}/text", { params: { path: { wid, post_id: postId } }, body })),
+    onSuccess: (post) => applyPost(queryClient, wid, post),
   });
 }
 

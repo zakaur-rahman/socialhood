@@ -499,3 +499,22 @@ async def post_comment(
         raise for_write(error) from error.__cause__
     created = body.get("id") if isinstance(body, dict) else None
     return str(created) if created else None
+
+
+async def edit_post(
+    http: PlatformHttp, graph: Callable[[str], str], token: str, media_ref: str, text: str
+) -> None:
+    """New text for a published Page post. Facebook allows it only for a post this app made
+    (Pages API, "Update a post"). Unverified until a real Page post is edited."""
+    try:
+        body = await http.request(
+            "POST",
+            graph(_id(media_ref, "post")),
+            endpoint="post.update",
+            token=token,
+            json={"message": text},
+        )
+    except PlatformError as error:
+        raise for_write(_refine(error)) from error.__cause__
+    if isinstance(body, dict) and body.get("success") is False:
+        raise PlatformError("platform_rejected", message="Facebook didn't change the post.")

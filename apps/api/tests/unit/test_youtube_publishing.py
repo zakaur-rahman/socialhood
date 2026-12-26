@@ -394,3 +394,69 @@ async def test_the_stream_sends_pieces_and_goes_on_from_an_offset() -> None:
     assert video.title == "Bread"
     assert ranges == ["bytes=524288-"]
     assert [c["start"] for c in fake.named("put_chunk")] == [512 * 1024, 768 * 1024]
+
+
+STORED = {
+    "id": "vid1",
+    "snippet": {
+        "title": "Old",
+        "description": "Old text",
+        "categoryId": "26",
+        "tags": ["bread"],
+        "defaultAudioLanguage": "hi",
+        "channelId": "UC1",
+    },
+    "status": {
+        "privacyStatus": "public",
+        "embeddable": True,
+        "license": "youtube",
+        "publicStatsViewable": True,
+        "uploadStatus": "processed",
+    },
+}
+
+
+def updates(sent: list[tuple[str, dict[str, Any]]]) -> HttpVideos:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"items": [STORED]})
+        sent.append((request.url.params["part"], json.loads(request.content)))
+        return httpx.Response(200, json=STORED)
+
+    return http_videos(handler)
+
+
+async def test_an_update_keeps_embedding_and_the_public_view_count() -> None:
+    """YouTube turns off what a status update leaves out (C-243)."""
+    sent: list[tuple[str, dict[str, Any]]] = []
+    wanted = {"title": "New", "privacy": "public", "made_for_kids": False, "synthetic_media": False}
+    await updates(sent).update("token", "vid1", wanted)
+    [(part, body)] = sent
+    assert part == "snippet,status"
+    assert body["status"] == {
+        "embeddable": True,
+        "license": "youtube",
+        "publicStatsViewable": True,
+        "privacyStatus": "public",
+        "selfDeclaredMadeForKids": False,
+        "containsSyntheticMedia": False,
+    }
+    assert body["snippet"] == {
+        "defaultAudioLanguage": "hi",
+        "title": "New",
+        "description": "",
+        "categoryId": "26",
+    }
+
+
+async def test_an_edit_sends_the_snippet_only_and_keeps_the_rest_of_it() -> None:
+    sent: list[tuple[str, dict[str, Any]]] = []
+    await updates(sent).edit("token", "vid1", title="New", description="New text")
+    snippet = {
+        "categoryId": "26",
+        "tags": ["bread"],
+        "defaultAudioLanguage": "hi",
+        "title": "New",
+        "description": "New text",
+    }
+    assert sent == [("snippet", {"id": "vid1", "snippet": snippet})]

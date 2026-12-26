@@ -164,7 +164,7 @@ export function CommentsPage() {
 
   return (
     <PageFrame
-      title="Comments"
+      title="Posts"
       actions={
         <>
           <Button asChild variant="secondary" size="lg">

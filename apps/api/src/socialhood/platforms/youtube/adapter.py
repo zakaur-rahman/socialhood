@@ -255,6 +255,20 @@ class YouTubeAdapter:
     async def _video(self, acct: SocialAccount, video_id: str) -> Video | None:
         return await videos_for(acct, self.deps).get(await self.access_token(acct), video_id)
 
+    async def post_text(self, acct: SocialAccount, media_ref: str) -> tuple[str, str]:
+        """A video's title and description, as YouTube has them now."""
+        video = await self._video(acct, media_ref)
+        if video is None:
+            raise PlatformError("platform_rejected", message=GONE)
+        return video.title or "", video.description or ""
+
+    async def edit_post(
+        self, acct: SocialAccount, media_ref: str, *, title: str, text: str
+    ) -> None:
+        await videos_for(acct, self.deps).edit(
+            await self.access_token(acct), media_ref, title=title, description=text
+        )
+
     async def get_media_counts(self, acct: SocialAccount, media_ref: str) -> MediaCounts | None:
         video = await self._video(acct, media_ref)
         if video is None:

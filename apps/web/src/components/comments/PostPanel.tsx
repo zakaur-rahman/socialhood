@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Pencil } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,8 +12,10 @@ import type { PostDetail, SocialAccount } from "@/lib/api/types";
 import { PLATFORM_LABEL } from "@/lib/inbox/format";
 import { accountLabel } from "@/lib/automations/accounts";
 import { analysingText, formatCount, isAnalysing } from "@/lib/comments/format";
+import { PERMISSION, useCan } from "@/lib/permissions";
 import { formatDayTime } from "@/lib/tz";
 
+import { EditPostDialog } from "./EditPostDialog";
 import { PostThumb } from "./PostThumb";
 import { SentimentBar, SentimentLegend } from "./SentimentBar";
 
@@ -52,6 +54,8 @@ export function PostPanel({
   const caption = post.caption?.trim() ?? "";
   const long = caption.length > LONG_CAPTION;
   const { stats } = post;
+  const { can } = useCan();
+  const [editing, setEditing] = useState(false);
   const analysisOff = account?.ai_analysis_enabled === false;
 
   return (
@@ -98,6 +102,14 @@ export function PostPanel({
               >
                 Open in {account ? PLATFORM_LABEL[account.platform] : "Instagram"} <ExternalLink className="size-3" aria-hidden />
               </a>
+            ) : null}
+            {post.editable && account && can(PERMISSION.managePublishing) ? (
+              <div>
+                <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden /> Edit
+                </Button>
+                <EditPostDialog open={editing} onOpenChange={setEditing} postId={post.id} platform={account.platform} />
+              </div>
             ) : null}
           </div>
         </div>

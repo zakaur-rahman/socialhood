@@ -18733,6 +18733,17 @@
             ],
             "title": "Comments Count"
           },
+          "editable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editable"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -19360,6 +19371,58 @@
           "stats"
         ],
         "title": "PostSummary",
+        "type": "object"
+      },
+      "PostText": {
+        "description": "GET \u2026/posts/{post_id}/text: a published post's text as the platform has it now.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PostText",
+        "type": "object"
+      },
+      "PostTextUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 63206,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PostTextUpdate",
         "type": "object"
       },
       "PostTopic": {
@@ -46264,6 +46327,142 @@
           }
         },
         "summary": "Refresh Post Summary",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/v1/w/{wid}/posts/{post_id}/text": {
+      "get": {
+        "description": "A published post's text to edit (C-243), YouTube's read from YouTube. 409\ncapability_unavailable when the platform doesn't let us change this post.",
+        "operationId": "get_post_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostText"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Get Post Text",
+        "tags": [
+          "posts"
+        ]
+      },
+      "put": {
+        "description": "Change a published post's text on its platform (C-243): a YouTube video's title and\ndescription, or the text of a Facebook post Amplychat published. Refusals as for a comment\nreply.",
+        "operationId": "update_post_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostTextUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Update Post Text",
         "tags": [
           "posts"
         ]

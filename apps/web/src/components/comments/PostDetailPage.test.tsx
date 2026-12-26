@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handOff, resetAgentHandoff, useAgentHandoff } from "@/lib/agent/handoff";
-import type { CommentFilter, PostComment, PostDetail, SocialAccount, WorkspaceSummary } from "@/lib/api/types";
+import type { CommentFilter, PostComment, PostDetail, PostText, SocialAccount, WorkspaceSummary } from "@/lib/api/types";
 import { matchesFilter, SECOND_PRIVATE_REPLY } from "@/lib/comments/format";
 import { applyRealtimeEvent } from "@/lib/realtime/events";
 import {
@@ -65,6 +65,9 @@ type State = {
   summary?: () => Response;
   suggestReply?: () => Response | Promise<Response>;
   account?: SocialAccount;
+  text?: PostText;
+  edit?: () => Response;
+  permissions?: string[];
 };
 
 function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
@@ -78,6 +81,9 @@ function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
     ws,
     handlers: {
       "GET /v1/w/:wid/posts/:id": () => (state.detail instanceof Response ? state.detail : json(state.detail)),
+      "GET /v1/w/:wid/posts/:id/text": () => json(state.text),
+      "PUT /v1/w/:wid/posts/:id/text": () => state.edit?.() ?? json(state.detail),
+      ...(state.permissions ? { "GET /v1/w/:wid/permissions": () => json({ role: "admin", permissions: state.permissions }) } : {}),
       "GET /v1/w/:wid/social-accounts": () => json({ items: [state.account ?? account({ capabilities: ["dm_send", "dm_attachments", "comments", "private_reply"] })] }),
       "GET /v1/w/:wid/posts/:id/comments": (call) => {
         const filter = (call.url.searchParams.get("filter") ?? "all") as CommentFilter;
@@ -116,6 +122,59 @@ function send(queryClient: Parameters<typeof applyRealtimeEvent>[0], event: stri
   act(() => applyRealtimeEvent(queryClient, "w1", { id: "9-0", event, data: JSON.stringify(data) }));
 }
 
+describe("Editing a published post (C-243)", () => {
+  const video = { editable: true, media_type: "video", caption: "Old text" } as const;
+  const channel = account({ platform: "youtube", capabilities: ["publish", "comments"] });
+
+  it("changes a video's title and description on YouTube", async () => {
+    const user = userEvent.setup();
+    const { calls } = setup({
+      detail: postDetail(video),
+      account: channel,
+      text: { title: "Old title", text: "Old text" },
+      permissions: ["publishing.manage"],
+    });
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit video" });
+    const title = await within(dialog).findByLabelText("Title");
+    expect(title).toHaveValue("Old title");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.clear(title);
+    await user.type(title, "New title");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Changed on YouTube"));
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ title: "New title", text: "Old text" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("shows what YouTube refuses beside the field and keeps the text", async () => {
+    const user = userEvent.setup();
+    setup({
+      detail: postDetail(video),
+      account: channel,
+      text: { title: "Old title", text: "Old text" },
+      permissions: ["publishing.manage"],
+      edit: () => json({ type: "about:blank", title: "Invalid", status: 422, code: "validation_error", errors: [{ field: "title", message: "YouTube titles can't contain < or >." }] }, 422),
+    });
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.type(await screen.findByLabelText("Title"), " <b>");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("YouTube titles can't contain < or >.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("Old title <b>");
+  });
+
+  it("offers no Edit for a post that can't be changed, or to a member who can't publish", async () => {
+    const fixed = setup({ detail: postDetail({ editable: false }), permissions: ["publishing.manage"] });
+    await screen.findByRole("region", { name: "Post" });
+    await screen.findByRole("list", { name: "Comments" });
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    fixed.unmount();
+    setup({ detail: postDetail(video), account: channel, permissions: ["inbox.reply"] });
+    await screen.findByRole("list", { name: "Comments" });
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Post detail: the post, summary and topics (FR-CMT-04, UX-SCR-05)", () => {
   it("shows the post, caption, counts and sentiment split", async () => {
     setup();
@@ -127,7 +186,7 @@ describe("Post detail: the post, summary and topics (FR-CMT-04, UX-SCR-05)", () 
     expect(within(panel).getByRole("list", { name: "Comment counts" })).toHaveTextContent("Spam 1");
     expect(within(panel).getByRole("link", { name: "Open in Instagram" })).toHaveAttribute("href", "https://www.instagram.com/p/po1/");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Photo from /);
-    expect(screen.getByRole("link", { name: "Comments" })).toHaveAttribute("href", "/w/maple/comments");
+    expect(screen.getByRole("link", { name: "Posts" })).toHaveAttribute("href", "/w/maple/comments");
   });
 
   it("writes a relative day in lower case inside the title (UI-072)", async () => {
@@ -236,7 +295,7 @@ describe("Post detail: the post, summary and topics (FR-CMT-04, UX-SCR-05)", () 
   it("an unknown post says it was not found", async () => {
     setup({ detail: problem(404, "not_found") });
     expect(await screen.findByText("This post doesn't exist or was deleted")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Comments" })).toHaveAttribute("href", "/w/maple/comments");
+    expect(screen.getByRole("link", { name: "Back to Posts" })).toHaveAttribute("href", "/w/maple/comments");
   });
 
   it("shows the post's performance beside the comments (FR-ANL-02)", async () => {

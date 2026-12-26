@@ -1220,7 +1220,7 @@ function Composer({
               {server.status === "published" || server.status === "partially_published"
                 ? youtubeOnly
                   ? youtubeCopy.stillOnYouTube
-                  : "It stays on Instagram and in Comments; only the Schedule copy is removed."
+                  : "It stays on Instagram and in Posts; only the Schedule copy is removed."
                 : `It won't be published, and it can't be restored.${anyOnYouTube ? ` ${youtubeCopy.removedFromChannel}` : ""}`}
             </AlertDialogDescription>
           </AlertDialogHeader>

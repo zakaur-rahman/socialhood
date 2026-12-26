@@ -11,15 +11,25 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from socialhood.api import ratelimit
-from socialhood.auth.deps import AnyMember, CanReply, Session
+from socialhood.auth.deps import AnyMember, CanManagePublishing, CanReply, Session
 from socialhood.billing.entitlements import credits_gate
-from socialhood.schemas.posts import CommentFilter, CommentList, PostDetail, PostList, PostSort
+from socialhood.platforms.deps import deps_from
+from socialhood.realtime.events import commit_and_publish
+from socialhood.schemas.posts import (
+    CommentFilter,
+    CommentList,
+    PostDetail,
+    PostList,
+    PostSort,
+    PostText,
+    PostTextUpdate,
+)
 from socialhood.services.automations import queries
+from socialhood.services.comments import edit_post, summaries
 from socialhood.services.comments import queries as comment_queries
-from socialhood.services.comments import summaries
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["posts"])
 
@@ -53,7 +63,41 @@ async def list_posts(
 async def get_post(post_id: uuid.UUID, ctx: AnyMember, session: Session) -> PostDetail:
     """FR-CMT-04: the post with its counts, sentiment split, summary and topics (at most 6,
     largest first). post.updated carries the same shape when any of them change."""
-    return await comment_queries.get_post(session, post_id, now=datetime.now(UTC))
+    detail = await comment_queries.get_post(session, post_id, now=datetime.now(UTC))
+    item = await comment_queries.post_or_404(session, post_id)
+    detail.editable = await edit_post.editable(session, item)
+    return detail
+
+
+@router.get("/posts/{post_id}/text", operation_id="get_post_text")
+async def get_post_text(
+    request: Request, post_id: uuid.UUID, ctx: CanManagePublishing, session: Session
+) -> PostText:
+    """A published post's text to edit (C-243), YouTube's read from YouTube. 409
+    capability_unavailable when the platform doesn't let us change this post."""
+    state = request.app.state
+    return await edit_post.read(
+        session, state.redis, deps_from(state.http, state.settings), post_id
+    )
+
+
+@router.put(
+    "/posts/{post_id}/text", operation_id="update_post_text", dependencies=[ratelimit.SENDS]
+)
+async def update_post_text(
+    request: Request,
+    post_id: uuid.UUID,
+    body: PostTextUpdate,
+    ctx: CanManagePublishing,
+    session: Session,
+) -> PostDetail:
+    """Change a published post's text on its platform (C-243): a YouTube video's title and
+    description, or the text of a Facebook post Amplychat published. Refusals as for a comment
+    reply."""
+    state = request.app.state
+    await edit_post.edit(session, state.redis, deps_from(state.http, state.settings), post_id, body)
+    await commit_and_publish(session, state.redis)
+    return await get_post(post_id, ctx, session)
 
 
 @router.post(

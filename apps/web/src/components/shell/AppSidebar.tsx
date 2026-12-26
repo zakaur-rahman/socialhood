@@ -89,7 +89,7 @@ export function AppSidebar({
 
   const badges: Record<string, Badge> = {
     inbox: { count: unreadCount, label: "unread" },
-    comments: { count: commentsCount, label: commentsCount === 1 ? "needs a reply" : "need a reply" },
+    comments: { count: commentsCount, label: commentsCount === 1 ? "comment needs a reply" : "comments need a reply" },
     knowledge: { count: knowledgeCount, label: "waiting for approval" },
   };
   const collapseHint = shortcutHint(modifier, "[");

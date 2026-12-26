@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from socialhood.models.publishing import STORED_CAPTION_MAX_CHARS, YOUTUBE_TITLE_MAX_CHARS
 from socialhood.schemas.common import RequestModel, ResponseModel
 from socialhood.schemas.inbox import IntentName
 
@@ -124,6 +125,21 @@ class PostDetail(PostSummary):
     summary: str | None = None  # None until summarize_post first runs
     summary_updated_at: datetime | None = None
     topics: list[PostTopic]  # at most 6
+    # Whether the published post's text can be changed from here (C-243). None in post.updated: a
+    # client keeps the answer it already has.
+    editable: bool | None = None
+
+
+class PostText(ResponseModel):
+    """GET …/posts/{post_id}/text: a published post's text as the platform has it now."""
+
+    title: str | None = None  # YouTube only
+    text: str
+
+
+class PostTextUpdate(RequestModel):
+    title: str | None = Field(default=None, max_length=YOUTUBE_TITLE_MAX_CHARS)  # YouTube only
+    text: str = Field(max_length=STORED_CAPTION_MAX_CHARS)
 
 
 # ---- comments

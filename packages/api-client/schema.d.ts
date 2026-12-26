@@ -3953,6 +3953,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/posts/{post_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post Text
+         * @description A published post's text to edit (C-243), YouTube's read from YouTube. 409
+         *     capability_unavailable when the platform doesn't let us change this post.
+         */
+        get: operations["get_post_text"];
+        /**
+         * Update Post Text
+         * @description Change a published post's text on its platform (C-243): a YouTube video's title and
+         *     description, or the text of a Facebook post Amplychat published. Refusals as for a comment
+         *     reply.
+         */
+        put: operations["update_post_text"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/products": {
         parameters: {
             query?: never;
@@ -11986,6 +12013,8 @@ export interface components {
             caption?: string | null;
             /** Comments Count */
             comments_count?: number | null;
+            /** Editable */
+            editable?: boolean | null;
             /**
              * Id
              * Format: uuid
@@ -12182,6 +12211,23 @@ export interface components {
             stats: components["schemas"]["CommentStats"];
             /** Thumbnail Url */
             thumbnail_url?: string | null;
+        };
+        /**
+         * PostText
+         * @description GET …/posts/{post_id}/text: a published post's text as the platform has it now.
+         */
+        PostText: {
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
+        };
+        /** PostTextUpdate */
+        PostTextUpdate: {
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
         };
         /**
          * PostTopic
@@ -25477,6 +25523,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_post_text: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostText"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_post_text: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostTextUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDetail"];
                 };
             };
             /** @description Validation error */

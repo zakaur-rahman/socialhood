@@ -5,7 +5,7 @@ import {
   Funnel,
   House,
   Inbox,
-  MessageSquare,
+  Images,
   Plug,
   Receipt,
   Settings,
@@ -49,7 +49,7 @@ function route(path: string): Route {
 
 const HOME: NavItem = { key: "home", label: "Home", icon: House, segment: "home", roles: EVERYONE, href: (s) => route(`/w/${s}/home`) };
 const INBOX: NavItem = { key: "inbox", label: "Inbox", icon: Inbox, segment: "inbox", roles: EVERYONE, href: (s) => route(`/w/${s}/inbox`) };
-const COMMENTS: NavItem = { key: "comments", label: "Comments", icon: MessageSquare, segment: "comments", roles: EVERYONE, href: (s) => route(`/w/${s}/comments`) };
+const COMMENTS: NavItem = { key: "comments", label: "Posts", icon: Images, segment: "comments", roles: EVERYONE, href: (s) => route(`/w/${s}/comments`) };
 const CONTACTS: NavItem = { key: "contacts", label: "Contacts", icon: Users, segment: "contacts", roles: EVERYONE, href: (s) => route(`/w/${s}/contacts`) };
 const LEADS: NavItem = { key: "leads", label: "Leads", icon: Funnel, segment: "leads", roles: EVERYONE, href: (s) => route(`/w/${s}/leads`) };
 const ORDERS: NavItem = { key: "orders", label: "Orders", icon: Receipt, segment: "orders", roles: EVERYONE, href: (s) => route(`/w/${s}/orders`) };
@@ -59,8 +59,8 @@ const KNOWLEDGE: NavItem = { key: "knowledge", label: "Knowledge", icon: BookOpe
 
 const PRODUCTS: NavItem = { key: "products", label: "Products", icon: ShoppingBag, segment: "products", roles: ADMINS, href: (s) => route(`/w/${s}/products`) };
 
-// §3.1's sections, grouped: Home alone; Engage (Inbox, Comments, Contacts, Leads, Orders); Grow, for owners and admins.
-// Agents see Home, Inbox, Comments, Contacts, Leads and Orders.
+// §3.1's sections, grouped: Home alone; Engage (Inbox, Posts, Contacts, Leads, Orders); Grow, for owners and admins.
+// Agents see Home, Inbox, Posts, Contacts, Leads and Orders.
 export const NAV_GROUPS: readonly NavGroup[] = [
   { key: "home", label: null, roles: EVERYONE, items: [HOME] },
   { key: "engage", label: "Engage", roles: EVERYONE, items: [INBOX, COMMENTS, CONTACTS, LEADS, ORDERS] },

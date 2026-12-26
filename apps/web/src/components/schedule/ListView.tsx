@@ -226,7 +226,7 @@ export function ListView({
               Delete {chosen.length} {chosen.length === 1 ? "post" : "posts"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Scheduled posts won&apos;t be published. Published posts stay on Instagram and in Comments.
+              Scheduled posts won&apos;t be published. Published posts stay on Instagram and in Posts.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

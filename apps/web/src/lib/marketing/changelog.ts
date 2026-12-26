@@ -40,6 +40,14 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-26",
+    title: "Edit a post after it's published",
+    area: "publishing",
+    body: "Open a post and press Edit to change the text of a Facebook photo or text post you published with Amplychat, or a YouTube video's title and description. Instagram doesn't let apps change a caption. The Comments page is now called Posts, because it shows each post with its comments and insights.",
+    status: "YouTube opens to everyone after Google's review",
+    prs: [343],
+  },
+  {
+    date: "2026-12-26",
     title: "Telegram in your inbox",
     area: "inbox",
     body: "Connect your own Telegram account and its private chats arrive in the same inbox, with AI replies and automations. You choose the chats in Telegram, and you can edit or unsend a reply. It is on every plan; replies go out within 24 hours of the customer's last message.",
