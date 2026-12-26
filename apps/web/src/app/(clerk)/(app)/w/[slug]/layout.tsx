@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/AppShell";
 import { PostHogWorkspace } from "@/components/shell/PostHogAnalytics";
@@ -20,13 +20,18 @@ import { WorkspaceProvider } from "@/lib/workspace";
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   const { slug } = useParams<{ slug: string; id?: string }>();
   const workspaces = useWorkspaces();
+  const [opened, setOpened] = useState<{ slug: string; id: string } | null>(null);
 
   // The shell frame stays put while the workspace loads (UI-ISS-114).
   if (workspaces.isPending) return <ShellSkeleton />;
   if (workspaces.isError) {
     return <ErrorState fullPage error={workspaces.error} onRetry={() => void workspaces.refetch()} />;
   }
-  const workspace = workspaces.data.find((w) => w.slug === slug);
+  const match = workspaces.data.find((w) => w.slug === slug);
+  if (match && (opened?.slug !== slug || opened.id !== match.id)) setOpened({ slug, id: match.id });
+  // Renamed while open: the list has the new slug before the address does, so keep the page up by
+  // id. Without this the settings page unmounts mid-save and never goes to the new address.
+  const workspace = match ?? (opened?.slug === slug ? workspaces.data.find((w) => w.id === opened.id) : undefined);
   if (!workspace) {
     return (
       <EmptyState

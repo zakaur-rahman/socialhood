@@ -20,6 +20,7 @@ export const PLATFORM_LABEL: Record<Platform, string> = {
   facebook: "Facebook",
   web: "Website",
   youtube: "YouTube",
+  telegram: "Telegram",
 };
 
 export function contactName(contact: Pick<ContactSummary, "display_name" | "username">, platform: Platform): string {
@@ -258,7 +259,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 }
 
 /**
- * Where "Open in Instagram", "Open in WhatsApp" or "Open in Messenger" goes for a contact. A
+ * Where "Open in Instagram", "Open in WhatsApp", "Open in Messenger" or "Open in Telegram" goes for a contact. A
  * Messenger person has no public profile for us to link to, so their chat opens in the Page's inbox;
  * a website visitor has no profile.
  */
@@ -271,5 +272,6 @@ export function platformContactUrl(
     const number = contact.platform_user_id?.replace(/\D/g, "");
     return number ? `https://wa.me/${number}` : "https://web.whatsapp.com/";
   }
+  if (platform === "telegram") return contact.username ? `https://t.me/${contact.username}` : "https://web.telegram.org/";
   return contact.username ? `https://www.instagram.com/${contact.username}/` : "https://www.instagram.com/direct/inbox/";
 }

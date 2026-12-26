@@ -13,7 +13,7 @@ from socialhood.auth.deps import AnyMember, CanManageSettings, Session
 from socialhood.errors import ApiError, FieldError
 from socialhood.models.billing import Subscription
 from socialhood.models.identity import WorkspaceMember
-from socialhood.platforms.youtube.switch import features_for
+from socialhood.platforms.switches import features_for
 from socialhood.repositories import users
 from socialhood.schemas.workspaces import Overview, OverviewPreset, WorkspaceOut, WorkspacePatch
 from socialhood.services import audit

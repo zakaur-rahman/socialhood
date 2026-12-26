@@ -4,6 +4,7 @@
     python -m socialhood.ops failed-events replay (--id … | --since 2h [--provider …]) [--dry-run]
     python -m socialhood.ops failed-jobs list [--task analyze_comments] [--since 2h]
     python -m socialhood.ops failed-jobs retry (--id … | --task … --since 2h) [--dry-run]
+    python -m socialhood.ops telegram setup
 
 Every run logs the operator, the filters and the counts (``ops_run``).
 """  # noqa: E501
@@ -22,13 +23,17 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, TextIO
 
+import httpx
 from procrastinate import App
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from socialhood.jobs import failed
+from socialhood.jobs.runtime import make_http_client
 from socialhood.observability.logging import get_logger
+from socialhood.platforms.telegram.client import ALLOWED_UPDATES, BotApi, webhook_secret
 from socialhood.repositories import webhook_events
 from socialhood.services.webhook_intake import enqueue_processing
+from socialhood.settings import Settings, get_settings
 
 log = get_logger("socialhood.ops")
 
@@ -166,6 +171,28 @@ async def retry_jobs(
     return report
 
 
+# ---- the Telegram bot (C-239)
+
+
+async def telegram_setup(client: httpx.AsyncClient, settings: Settings) -> Report:
+    """Point the bot at this API: after TELEGRAM_BOT_TOKEN is first set, and after it changes."""
+    report = Report("telegram setup", {})
+    api = BotApi(client, settings)
+    bot = await api.call("getMe")
+    url = f"{settings.api_base_url}/webhooks/telegram"
+    await api.call(
+        "setWebhook",
+        url=url,
+        secret_token=webhook_secret(settings),
+        allowed_updates=ALLOWED_UPDATES,
+    )
+    report.matched = 1
+    report.lines.append(f"@{bot['username']} sends its updates to {url}")
+    if not bot.get("can_connect_to_business"):
+        report.lines.append("NOT READY: turn on Business Mode (Secretary Mode) in @BotFather")
+    return report
+
+
 # ---- command line
 
 
@@ -208,6 +235,8 @@ def build_parser() -> argparse.ArgumentParser:
     jb_retry.add_argument("--task")
     jb_retry.add_argument("--since", type=parse_since)
     jb_retry.add_argument("--dry-run", action="store_true")
+    telegram = groups.add_parser("telegram").add_subparsers(dest="action", required=True)
+    telegram.add_parser("setup")
     return parser
 
 
@@ -245,6 +274,9 @@ async def run(
                 since=args.since,
                 dry_run=args.dry_run,
             )
+    if args.group == "telegram":
+        async with make_http_client() as client:
+            return await telegram_setup(client, get_settings())
     async with jobs_app.open_async():
         if args.action == "list":
             return await list_jobs(jobs_app, task=args.task, since=args.since)

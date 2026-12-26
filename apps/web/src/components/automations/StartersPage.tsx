@@ -17,7 +17,7 @@ import { ApiError } from "@/lib/api/errors";
 import { useAutomations, useIceBreakers, useSaveIceBreakers, useSocialAccounts, useSyncIceBreakers } from "@/lib/api/queries";
 import type { IceBreaker, Platform } from "@/lib/api/types";
 import { networkName } from "@/lib/automations/limits";
-import { accountLabel, automationAccounts } from "@/lib/automations/accounts";
+import { accountLabel, metaAccounts } from "@/lib/automations/accounts";
 import { toastError } from "@/lib/toast-error";
 import { useCurrentWorkspace } from "@/lib/workspace";
 
@@ -45,7 +45,7 @@ export function StartersPage() {
   const workspace = useCurrentWorkspace();
   const wid = workspace.id;
   const allAccounts = useSocialAccounts(wid);
-  const accounts = useMemo(() => automationAccounts(allAccounts.data ?? []), [allAccounts.data]);
+  const accounts = useMemo(() => metaAccounts(allAccounts.data ?? []), [allAccounts.data]);
   const [chosen, setChosen] = useState<string | null>(null);
   const accountId = chosen ?? accounts[0]?.id ?? null;
 

@@ -30,6 +30,7 @@ describe("PlatformGlyph (GR-29)", () => {
       facebook: "bg-facebook-logo",
       web: "bg-web",
       youtube: "bg-youtube-logo",
+      telegram: "bg-telegram-logo",
     });
   });
 });

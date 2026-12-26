@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { FlowButton } from "@/lib/api/types";
 import type { SendNode } from "@/lib/automations/flow";
 import { formatCount } from "@/lib/automations/format";
-import { messageLimit, messageSize } from "@/lib/automations/limits";
+import { hasNoFollowers, messageLimit, messageSize } from "@/lib/automations/limits";
 import { MAX_BUTTONS, MESSAGE_MAX_CHARS } from "@/lib/automations/render";
 import { cn } from "@/lib/utils";
 import { useCurrentWorkspace } from "@/lib/workspace";
@@ -175,8 +175,8 @@ export function SendFields({ node }: { node: SendNode }) {
                 <X aria-hidden />
               </Button>
             </div>
-          ) : env.platform === "facebook" ? null : (
-            // The profile button opens the account's Instagram profile; a Page has none (GR-29).
+          ) : hasNoFollowers(env.platform) ? null : (
+            // The profile button opens the account's Instagram profile; a Page or a Telegram account has none (GR-29).
             <Button
               variant="ghost"
               size="sm"

@@ -48,6 +48,7 @@ PLATFORM = {
     "whatsapp": "WhatsApp",
     "facebook": "Facebook",
     "web": "Website chat",
+    "telegram": "Telegram",
 }
 NO_CREDITS = "Your AI credits are used up until they reset."
 AI_UNAVAILABLE = "The AI couldn't polish this just now. Try again."

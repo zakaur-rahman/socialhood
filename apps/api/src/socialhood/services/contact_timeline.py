@@ -92,6 +92,7 @@ CHANNEL_LABEL = {
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
     "facebook": "Facebook",
+    "telegram": "Telegram",
     "email": "email",
 }
 CONSENT_SOURCE = {

@@ -24,6 +24,7 @@ from socialhood.platforms.http import PlatformHttp
 from socialhood.platforms.instagram import oauth
 from socialhood.platforms.registry import adapter_for
 from socialhood.platforms.sandbox.adapter import SANDBOX_PREFIX, is_sandbox
+from socialhood.platforms.telegram.adapter import CAN_READ, CAN_REPLY
 from socialhood.platforms.youtube.oauth import SCOPES as YOUTUBE_SCOPES
 from socialhood.repositories import social_accounts as accounts
 from socialhood.repositories import workspaces
@@ -376,8 +377,8 @@ async def connect_sandbox(
     platform: str = Platform.INSTAGRAM,
 ) -> SocialAccount:
     """A sandbox Instagram account, a sandbox Facebook Page (GR-29), a sandbox WhatsApp number
-    with approved templates (GR-23) or a sandbox YouTube channel (C-195), for local development
-    (TR-PL-07)."""
+    with approved templates (GR-23), a sandbox YouTube channel (C-195) or sandbox Telegram chats
+    (C-239), for local development (TR-PL-07)."""
     if not deps.settings.sandbox_platform_enabled:
         raise ApiError("not_found")
     whatsapp = platform == Platform.WHATSAPP
@@ -388,12 +389,14 @@ async def connect_sandbox(
     now = datetime.now(UTC)
     facebook = platform == Platform.FACEBOOK
     youtube = platform == Platform.YOUTUBE
+    telegram = platform == Platform.TELEGRAM
     acct = SocialAccount(
         platform=platform,
         platform_account_id=f"{SANDBOX_PREFIX}{suffix}",
         # A sandbox is for trying the AI, so it drafts from the start (C-204: real ones start off).
         ai_mode=AiMode.SUGGEST,
         waba_id=f"{SANDBOX_PREFIX}waba_{suffix}" if whatsapp else None,
+        app_scoped_id=f"{SANDBOX_PREFIX}connection_{suffix}" if telegram else None,
         username=(
             f"sandbox.wa.{suffix[:4]}"
             if whatsapp
@@ -401,6 +404,8 @@ async def connect_sandbox(
             if facebook
             else f"sandbox.channel.{suffix[:4]}"
             if youtube
+            else f"sandbox_tg_{suffix[:4]}"
+            if telegram
             else f"sandbox.shop.{suffix[:4]}"
         ),
         display_name=(
@@ -410,10 +415,12 @@ async def connect_sandbox(
             if facebook
             else "Sandbox channel"
             if youtube
+            else "Sandbox Telegram shop"
+            if telegram
             else "Sandbox shop"
         ),
         access_token_enc=deps.cipher.encrypt(f"sandbox-{secrets.token_hex(8)}"),
-        token_expires_at=None if facebook or youtube else now + timedelta(days=60),
+        token_expires_at=None if facebook or youtube or telegram else now + timedelta(days=60),
         token_refreshed_at=now,
         scopes=(
             []
@@ -422,6 +429,8 @@ async def connect_sandbox(
             if facebook
             else [*YOUTUBE_SCOPES]
             if youtube
+            else [CAN_READ, CAN_REPLY]
+            if telegram
             else [*oauth.BASE_SCOPES, oauth.INSIGHTS_SCOPE]
         ),
         status=AccountStatus.ACTIVE,
@@ -432,7 +441,7 @@ async def connect_sandbox(
     session.add(acct)
     await session.commit()
     await session.refresh(acct)
-    if not whatsapp:  # a WhatsApp number has no posts or history to read
+    if not whatsapp and not telegram:  # neither has posts or history to read
         await start_initial_sync(acct)
     return acct
 
@@ -573,6 +582,7 @@ PLATFORM_LABELS = {
     "facebook": "Facebook",
     "web": "Website chat",
     "youtube": "YouTube",
+    "telegram": "Telegram",
 }
 
 

@@ -22,6 +22,7 @@ import {
   type AccountFilter,
 } from "@/components/connections/filters";
 import { InstagramGlyph } from "@/components/connections/InstagramGlyph";
+import { TelegramConnectDialog } from "@/components/connections/TelegramConnectDialog";
 import { YouTubeChannelsDialog } from "@/components/connections/YouTubeChannelsDialog";
 import { SettingsFrame, SettingsPageHeader } from "@/components/settings/SettingsPageHeader";
 import { STICKY_PAGE_TOOLBAR } from "@/components/shell/PageFrame";
@@ -44,6 +45,7 @@ import {
   useWidgetSettings,
   useStartFacebookConnect,
   useStartInstagramConnect,
+  useStartTelegramConnect,
   useStartYouTubeConnect,
   useUpdateAccount,
 } from "@/lib/api/queries";
@@ -84,6 +86,9 @@ function Connections() {
   const connectYouTube = useStartYouTubeConnect(wid);
   // YouTube is behind a switch: without it nothing about YouTube is offered (an existing account still shows).
   const youtubeOn = (workspace.features ?? []).includes("youtube");
+  // Telegram likewise (C-239).
+  const telegramOn = (workspace.features ?? []).includes("telegram");
+  const connectTelegram = useStartTelegramConnect(wid);
   const update = useUpdateAccount(wid);
   const resubscribe = useResubscribeAccount(wid);
   const disconnect = useDisconnectAccount(wid);
@@ -123,6 +128,13 @@ function Connections() {
     });
   }, [connectYouTube]);
   const [youtubeNonce, setYouTubeNonce] = useQueryNonce("youtube");
+
+  // Telegram has no page to go to and come back from: a dialog waits while the person is in the app.
+  const startTelegram = () => {
+    setConnectError(null);
+    connectTelegram.mutate(undefined, { onError: (error) => toastError(error) });
+  };
+  const { reset: closeTelegram } = connectTelegram;
 
   const finishing = useConnectResult(wid, accounts.data, accounts.isError, setConnectError);
 
@@ -188,8 +200,9 @@ function Connections() {
             onWhatsApp={whatsapp.connectNew}
             whatsAppConfigured={whatsapp.configured}
             websiteHref={websiteHref}
-            busy={connect.isPending || finishing || connectFacebook.isPending || connectYouTube.isPending || whatsapp.busy}
+            busy={connect.isPending || finishing || connectFacebook.isPending || connectYouTube.isPending || connectTelegram.isPending || whatsapp.busy}
             onYouTube={youtubeOn ? startYouTube : undefined}
+            onTelegram={telegramOn ? startTelegram : undefined}
           />
         </>
       )}
@@ -318,7 +331,9 @@ function Connections() {
                           ? connectFacebook.isPending
                           : account.platform === "youtube"
                             ? connectYouTube.isPending
-                            : connect.isPending,
+                            : account.platform === "telegram"
+                              ? connectTelegram.isPending
+                              : connect.isPending,
                     retrying: resubscribe.isPending && resubscribe.variables === account.id,
                     disconnecting: disconnect.isPending && disconnect.variables?.id === account.id,
                     deleting: deleteData.isPending && deleteData.variables?.id === account.id,
@@ -345,7 +360,9 @@ function Connections() {
                           ? startFacebook
                           : account.platform === "youtube"
                             ? startYouTube
-                            : startConnect,
+                            : account.platform === "telegram"
+                              ? startTelegram
+                              : startConnect,
                     onRetrySubscribe: () =>
                       resubscribe.mutate(account.id, {
                         onSuccess: (saved) =>
@@ -381,6 +398,7 @@ function Connections() {
           )}
         </>
       )}
+      <TelegramConnectDialog wid={wid} start={connectTelegram.data ?? null} onClose={closeTelegram} />
       <YouTubeChannelsDialog key={`youtube-${youtubeNonce ?? "closed"}`} wid={wid} nonce={youtubeNonce} onClose={() => setYouTubeNonce(null)} />
       <FacebookPagesDialog key={`facebook-${facebookNonce ?? "closed"}`} wid={wid} nonce={facebookNonce} onClose={() => setFacebookNonce(null)} />
       <AutoConfirmDialog

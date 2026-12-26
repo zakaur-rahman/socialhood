@@ -55,7 +55,7 @@ export function FiltersSheet({
   /** The Leads view is already split by stage, so it leaves the stage filter out. */
   hideStage?: boolean;
 }) {
-  const { id: wid } = useCurrentWorkspace();
+  const { id: wid, features } = useCurrentWorkspace();
   const tags = useTags(wid).data ?? [];
   const definitions = useContactFields(wid).data?.items ?? [];
   const set = (patch: Partial<ContactFilters>) => onChange({ ...filters, ...patch });
@@ -159,6 +159,7 @@ export function FiltersSheet({
                 <SelectItem value="facebook">Facebook</SelectItem>
                 <SelectItem value="whatsapp">WhatsApp</SelectItem>
                 <SelectItem value="web">Website</SelectItem>
+                {features?.includes("telegram") ? <SelectItem value="telegram">Telegram</SelectItem> : null}
               </SelectContent>
             </Select>
           </Field>

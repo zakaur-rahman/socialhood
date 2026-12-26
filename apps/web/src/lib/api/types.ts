@@ -70,6 +70,7 @@ export type WhatsAppTemplate = Schemas["WhatsAppTemplate"];
 export type EmbeddedSignup = Schemas["EmbeddedSignup"];
 export type FacebookPageOption = Schemas["FacebookPageOption"];
 export type FacebookPageList = Schemas["FacebookPageList"];
+export type TelegramConnectStart = Schemas["TelegramConnectStart"];
 export type YouTubeChannel = Schemas["YouTubeChannel"];
 export type YouTubeChannelList = Schemas["YouTubeChannelList"];
 export type SandboxAccountCreate = Schemas["SandboxAccountCreate"];

@@ -79,7 +79,7 @@ async def send_read_receipt(
 
 
 async def _busy(buckets: TokenBuckets, platform: str, account_id: uuid.UUID) -> bool:
-    bucket = Bucket.WA_SEND if platform == "whatsapp" else Bucket.IG_SEND
+    bucket = {"whatsapp": Bucket.WA_SEND, "telegram": Bucket.TG_SEND}.get(platform, Bucket.IG_SEND)
     try:
         return await buckets.take(bucket, str(account_id)) > 0
     except Exception:

@@ -8,6 +8,7 @@ export * from "./scheduled";
 export * from "./whatsapp";
 export * from "./facebook";
 export * from "./youtube";
+export * from "./telegram";
 export * from "./automations";
 export * from "./flows";
 export * from "./ai";

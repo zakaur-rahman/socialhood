@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { FlowCondition, FlowFieldDefinition, FlowTag, LeadStage, Platform } from "@/lib/api/types";
+import { hasNoFollowers } from "@/lib/automations/limits";
 import { LEAD_STAGES, STAGE_LABEL } from "@/lib/leads/stages";
 
 import { NativeSelect } from "../NativeSelect";
@@ -121,7 +122,7 @@ export function ConditionEditor({
 }) {
   const id = useId();
   const choice = choiceOf(when);
-  const choices = ORDER.filter((item) => platform !== "facebook" || choice === item || (item !== "follows" && item !== "not_follows"));
+  const choices = ORDER.filter((item) => !hasNoFollowers(platform) || choice === item || (item !== "follows" && item !== "not_follows"));
   return (
     <div className="space-y-2">
       <NativeSelect

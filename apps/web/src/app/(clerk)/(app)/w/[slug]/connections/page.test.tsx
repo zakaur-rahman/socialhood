@@ -472,3 +472,60 @@ describe("connecting YouTube", () => {
     expect(calls.filter((c) => c.path.endsWith("/connect"))).toEqual([]);
   });
 });
+
+describe("connecting Telegram (C-239)", () => {
+  const ws = { ...workspace, features: ["telegram" as const] };
+  const started = {
+    url: "https://t.me/amplychat_bot?start=t0ken",
+    qr: "data:image/svg+xml,%3Csvg/%3E",
+    bot_username: "amplychat_bot",
+    expires_at: "2026-12-26T12:00:00Z",
+  };
+
+  it("Add account lists Telegram only when the workspace has the feature", async () => {
+    const user = userEvent.setup();
+    const handlers = { "GET /v1/w/:wid/social-accounts": () => json({ items: [account()] }) };
+    renderWithApi(<ConnectionsPage />, { handlers });
+    await user.click(await screen.findByRole("button", { name: /Add account/ }));
+    await screen.findByRole("menuitem", { name: /Facebook/ });
+    expect(screen.queryByRole("menuitem", { name: /Telegram/ })).toBeNull();
+  });
+
+  it("shows the steps, then closes by itself when a new account connects", async () => {
+    const user = userEvent.setup();
+    const existing = account({ id: "t0", platform: "telegram", username: "oldshop", connected_at: "2026-12-01T00:00:00Z" });
+    let items = [existing];
+    renderWithApi(<ConnectionsPage />, {
+      ws,
+      handlers: {
+        "GET /v1/w/:wid/social-accounts": () => json({ items }),
+        "POST /v1/w/:wid/social-accounts/telegram/connect": () => json(started),
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: /Add account/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Telegram/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect Telegram" });
+    expect(within(dialog).getByRole("link", { name: "Open Telegram" })).toHaveAttribute("href", started.url);
+    expect(within(dialog).getByRole("img", { name: /QR code/ })).toHaveAttribute("src", started.qr);
+    expect(toast.success).not.toHaveBeenCalled(); // the account that was there already doesn't count
+
+    items = [existing, account({ id: "t1", platform: "telegram", username: "maplebakery", connected_at: "2026-12-26T11:00:00Z" })];
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("@maplebakery is connected"), { timeout: 4500 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a refusal is a toast, with no dialog", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<ConnectionsPage />, {
+      ws,
+      handlers: {
+        "GET /v1/w/:wid/social-accounts": () => json({ items: [account()] }),
+        "POST /v1/w/:wid/social-accounts/telegram/connect": () => problem(503, "service_unavailable", "Not ready yet."),
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: /Add account/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Telegram/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

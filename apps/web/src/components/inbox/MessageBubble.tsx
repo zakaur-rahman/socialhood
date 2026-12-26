@@ -38,6 +38,7 @@ const UNSUPPORTED_LINK: Partial<Record<Platform, string>> = {
   instagram: "https://www.instagram.com/direct/inbox/",
   whatsapp: "https://web.whatsapp.com/",
   facebook: "https://business.facebook.com/latest/inbox/messenger",
+  telegram: "https://web.telegram.org/",
   // A website chat has no inbox outside Amplychat, so it has no link.
 };
 

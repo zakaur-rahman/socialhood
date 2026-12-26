@@ -17,11 +17,11 @@ from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.registry import adapter_for
+from socialhood.platforms.switches import features_for, youtube_enabled
 from socialhood.platforms.youtube.adapter import OWN_UPLOAD, YouTubeAdapter
 from socialhood.platforms.youtube.client import UPLOAD_LIMIT, map_google_error
 from socialhood.platforms.youtube.fake import FakeYouTube
 from socialhood.platforms.youtube.oauth import ANALYTICS_SCOPE, SCOPE, SCOPES, HttpYouTubeOAuth
-from socialhood.platforms.youtube.switch import features_for, youtube_enabled
 from socialhood.security.crypto import TokenCipher, new_key
 from socialhood.services.connections import refresh_due
 
@@ -181,7 +181,7 @@ async def test_an_access_token_is_minted_per_use_and_invalid_grant_needs_reconne
 )
 def test_the_feature_switch(switch: str, on: bool) -> None:
     wid = uuid.uuid4()
-    s: Any = settings(youtube_workspaces=switch)
+    s: Any = settings(youtube_workspaces=switch, telegram_workspaces="")
     assert youtube_enabled(s, wid, "maple") is on
     assert features_for(s, wid, "maple") == (["youtube"] if on else [])
     by_id: Any = settings(youtube_workspaces=str(wid))

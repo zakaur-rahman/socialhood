@@ -33,6 +33,7 @@ const PLATFORM_GLYPH = {
   whatsapp: "text-whatsapp",
   facebook: "text-facebook",
   web: "text-web",
+  telegram: "text-telegram",
 } as const;
 
 type Props = {
@@ -208,7 +209,7 @@ export function ThreadHeader({
                 </>
               ) : null}
               <DropdownMenuSeparator />
-              {conversation.platform === "web" ? null : (
+              {conversation.platform === "web" || (conversation.platform === "telegram" && !conversation.contact.username) ? null : (
                 <DropdownMenuItem asChild>
                   <a href={platformContactUrl(conversation.platform, conversation.contact)} target="_blank" rel="noreferrer">
                     Open in {platform}

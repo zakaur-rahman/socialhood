@@ -54,7 +54,7 @@ from socialhood.models.billing import Plan, SubscriptionStatus
 from socialhood.models.connections import Platform
 from socialhood.models.identity import Workspace
 from socialhood.observability.logging import get_logger
-from socialhood.platforms.youtube.switch import youtube_enabled
+from socialhood.platforms.switches import telegram_enabled, youtube_enabled
 from socialhood.realtime import events
 from socialhood.repositories import payments, social_accounts, subscriptions, workspaces
 from socialhood.repositories.subscriptions import LIVE_STATUSES
@@ -242,7 +242,10 @@ async def billing_state(
                 limit=total,
             )
         )
-    for platform in (Platform.INSTAGRAM, Platform.WHATSAPP, Platform.FACEBOOK):
+    platforms = [Platform.INSTAGRAM, Platform.WHATSAPP, Platform.FACEBOOK]
+    if telegram_enabled(settings, workspace.id, workspace.slug):
+        platforms.append(Platform.TELEGRAM)  # C-239
+    for platform in platforms:
         if platform == Platform.WHATSAPP and not allows(plan, "whatsapp") and not whatsapp_used:
             continue  # no WhatsApp tile where the plan has none
         if total is not None and platform != Platform.WHATSAPP:

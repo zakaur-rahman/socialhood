@@ -35,6 +35,7 @@ from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.events import InboundMediaRef
 from socialhood.platforms.facebook.adapter import CAPABILITIES as FACEBOOK_CAPABILITIES
 from socialhood.platforms.instagram.adapter import CAPABILITIES
+from socialhood.platforms.telegram.adapter import capabilities as telegram_capabilities
 from socialhood.platforms.whatsapp.adapter import CAPABILITIES as WHATSAPP_CAPABILITIES
 from socialhood.platforms.whatsapp.health import NumberHealth
 from socialhood.platforms.whatsapp.templates import MessageTemplate
@@ -61,6 +62,8 @@ class SandboxAdapter:
             return FACEBOOK_CAPABILITIES | {Capability.HUMAN_AGENT}
         if acct.platform == "whatsapp":
             return WHATSAPP_CAPABILITIES
+        if acct.platform == "telegram":
+            return telegram_capabilities(acct.scopes)
         if acct.platform == "youtube":
             # C-196: the registry gives sandbox channels the YouTube adapter (SandboxVideos)
             return YOUTUBE_CAPABILITIES

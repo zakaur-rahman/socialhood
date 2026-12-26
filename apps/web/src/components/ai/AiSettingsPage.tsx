@@ -60,6 +60,7 @@ const API_NAME = {
   whatsapp: "WhatsApp Cloud API",
   web: "Website chat widget",
   youtube: "YouTube Data API",
+  telegram: "Telegram Bot API",
 } as const;
 
 const STATUS_DOT: Record<AccountStatus, string> = {
