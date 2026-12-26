@@ -102,7 +102,7 @@ export function MentionsPage() {
   return (
     <PageFrame
       title="Story mentions"
-      back={{ href: `/w/${workspace.slug}/comments` as Route, label: "Comments" }}
+      back={{ href: `/w/${workspace.slug}/comments` as Route, label: "Posts" }}
       actions={
         accounts.length > 1 ? (
           <Select value={accountId ?? ALL} onValueChange={(value) => setAccountId(value === ALL ? null : value)}>

@@ -311,6 +311,14 @@ class FakeYouTube:
             publish_at=_when(metadata),
         )
 
+    async def edit(self, token: str, video_id: str, *, title: str, description: str) -> None:
+        self._enter("edit", video_id=video_id, title=title, description=description)
+        channel = self._channel_of(token)
+        video = self.videos.get(video_id)
+        if video is None or video.channel_id != channel:
+            raise PlatformError("platform_rejected", platform_code="videoNotFound")
+        self.videos[video_id] = replace(video, title=title, description=description)
+
     async def delete(self, token: str, video_id: str) -> None:
         self._enter("delete", video_id=video_id)
         self._channel_of(token)

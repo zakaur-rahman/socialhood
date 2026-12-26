@@ -331,7 +331,7 @@ function StoryRepliesBody() {
             ),
           },
           // Trigger story_mention (GR-07): needs nothing but a message; a Mentions page lists them.
-          { icon: AtSign, body: <><strong>Story mention</strong>: someone tags you in their Story. It needs nothing but a message, and the Mentions page under Comments lists every mention.</> },
+          { icon: AtSign, body: <><strong>Story mention</strong>: someone tags you in their Story. It needs nothing but a message, and the Mentions page under Posts lists every mention.</> },
           // story_heart: Instagram's heart sticker ahead of the message.
           { icon: Heart, body: <><strong>A heart back</strong>: a story reply automation can send Instagram&apos;s heart reaction before its message.</> },
         ]}
@@ -440,7 +440,7 @@ const STORY_REPLIES: AutomationPage = {
     {
       question: "Where do I see everyone who mentioned me?",
       answer:
-        "On the Mentions page under Comments, and each mention is also a conversation in the inbox, so you can reply by hand when you want to.",
+        "On the Mentions page under Posts, and each mention is also a conversation in the inbox, so you can reply by hand when you want to.",
     },
   ],
   sources: [META.messaging, META.limits, META.policy],

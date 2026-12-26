@@ -28,8 +28,8 @@ function PostTitle({ postId }: { postId: string }) {
   const post = usePost(workspace.id, postId);
   useDocumentTitle(
     post.data
-      ? `Comments · ${mediaTypeLabel(post.data.media_type)} from ${formatDay(post.data.posted_at, workspace.timezone, now)}`
-      : "Comments",
+      ? `Posts · ${mediaTypeLabel(post.data.media_type)} from ${formatDay(post.data.posted_at, workspace.timezone, now)}`
+      : "Posts",
   );
   return null;
 }

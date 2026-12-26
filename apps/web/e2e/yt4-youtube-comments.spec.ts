@@ -48,5 +48,14 @@ test.describe("YT4 YouTube comments", () => {
     await row.getByRole("button", { name: "Send reply" }).click();
     await expect(row.getByTestId("public-reply")).toContainText("Thanks! It's in the link in the description.");
     await expect(row.getByText("Important", { exact: true })).toHaveCount(0);
+
+    // C-243: the video's title and description, changed on YouTube from here.
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit video" });
+    await dialog.getByLabel("Title").fill("Sourdough, faster");
+    await dialog.getByLabel("Description").fill("The new description");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Post", exact: true })).toContainText("The new description");
   });
 });

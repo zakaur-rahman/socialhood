@@ -11061,3 +11061,19 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   countries, devices, age groups, genders, subscriber share) and the AI drafts for comments.
 - **Not covered:** YouTube's rules on showing its numbers next to other platforms' totals. Check them
   before the quota form, which is a separate YouTube review.
+
+## C-243: edit a published post, and Comments becomes Posts (2026-12-26)
+
+- **Why:** the owner asked for an Edit button on the platforms that allow it, and for a better name
+  for the page, which holds each post with its comments and insights.
+- **Edit, owners and admins, on the post's page:**
+  - YouTube: any video's title and description. An edit takes 50 of the project's daily units, like a
+    comment reply.
+  - Facebook: the text of a Page post Amplychat published. Facebook lets an app change only its own
+    posts, and documents no edit for videos and Reels. Not tried on a real Page yet.
+  - Instagram: no button, its API can't change a caption.
+  - Nobody can replace the photo or video itself.
+- **Posts:** the menu item, page title and links to it. The address stays `/comments`, so old links work.
+- **Fixed with it:** changing a scheduled YouTube video turned off embedding and hid its public view
+  count, because YouTube resets what `videos.update` leaves out. Both are sent back now.
+- The copy on the Schedule page keeps the text the post was published with.

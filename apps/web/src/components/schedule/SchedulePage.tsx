@@ -664,7 +664,7 @@ function deleteDescription(post: ScheduledPostSummary): string {
       return `"${captionLine(post.caption)}" won't be published.`;
     case "published":
     case "partially_published":
-      return "It stays on Instagram and in Comments.";
+      return "It stays on Instagram and in Posts.";
     case "failed":
     case "canceled":
       return "It won't be retried.";

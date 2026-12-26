@@ -52,6 +52,7 @@ from socialhood.models.inbox import (
     MessageSource,
     MessageStatus,
 )
+from socialhood.models.media import MediaItem
 from socialhood.platforms.base import PlatformAdapter
 from socialhood.platforms.buckets import (
     YOUTUBE_QUOTA_REACHED,
@@ -123,7 +124,7 @@ def _alive(comment: Comment) -> None:
 async def _account(
     session: AsyncSession,
     deps: PlatformDeps,
-    comment: Comment,
+    comment: Comment | MediaItem,
     needs: Capability,
     *,
     sends: bool = False,

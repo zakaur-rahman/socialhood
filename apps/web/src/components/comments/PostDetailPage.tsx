@@ -82,12 +82,12 @@ export function PostDetailPage({ postId }: { postId: string }) {
   };
   const back = {
     href: `/w/${workspace.slug}/comments` as Route,
-    label: "Comments",
+    label: "Posts",
   };
 
   if (post.isPending) return <DetailSkeleton />;
   if (post.isError) {
-    if (isNotFound(post.error)) return <NotFoundState thing="post" backHref={back.href} backLabel="Back to Comments" />;
+    if (isNotFound(post.error)) return <NotFoundState thing="post" backHref={back.href} backLabel="Back to Posts" />;
     return <ErrorState error={post.error} onRetry={() => void post.refetch()} />;
   }
 

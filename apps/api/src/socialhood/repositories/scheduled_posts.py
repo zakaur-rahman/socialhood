@@ -130,6 +130,16 @@ async def targets_for(
     return [(row[0], row[1]) for row in result.all()]
 
 
+async def published_here(session: AsyncSession, account_id: uuid.UUID, media_id: str) -> bool:
+    """Whether Amplychat published this post of the account."""
+    statement = select(ScheduledPostTarget.id).where(
+        ScheduledPostTarget.social_account_id == account_id,
+        ScheduledPostTarget.status == TargetStatus.PUBLISHED,
+        ScheduledPostTarget.platform_media_id == media_id,
+    )
+    return (await session.scalars(statement.limit(1))).first() is not None
+
+
 async def published_items(
     session: AsyncSession, target_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:

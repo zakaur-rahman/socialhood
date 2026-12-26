@@ -61,6 +61,10 @@ SANDBOX_PREFIX = "sandbox_"  # platforms/sandbox/adapter.SANDBOX_PREFIX (no impo
 SANDBOX_VIDEO = "sandbox_yt_"
 SANDBOX_UPLOADS = "/v1/dev/sandbox/youtube-uploads/"
 DEFAULT_CATEGORY = "22"  # People & Blogs: videos.update needs a category with the snippet
+# videos.update clears or resets what a part leaves out (no embedding, no public view count), so
+# an update sends back what the video has.
+KEEP_SNIPPET = ("defaultLanguage", "defaultAudioLanguage")
+KEEP_STATUS = ("embeddable", "license", "publicStatsViewable")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -134,6 +138,10 @@ def video_from(item: dict[str, Any]) -> Video:
 
 
 # ---------------------------------------------------------------- the metadata we send
+
+
+def _kept(part: dict[str, Any], names: tuple[str, ...]) -> dict[str, Any]:
+    return {name: part[name] for name in names if name in part}
 
 
 def snippet_body(meta: dict[str, Any], category_id: str | None = None) -> dict[str, Any]:
@@ -211,6 +219,10 @@ class Videos(Protocol):
 
     async def update(self, token: str, video_id: str, metadata: dict[str, Any]) -> None:
         """videos.update of the snippet and status (50 units)."""
+        ...
+
+    async def edit(self, token: str, video_id: str, *, title: str, description: str) -> None:
+        """videos.update of a video's title and description, everything else kept (50 units)."""
         ...
 
     async def delete(self, token: str, video_id: str) -> None:
@@ -441,7 +453,7 @@ class HttpVideos:
             self, http, session_uri, source_url, offset=offset, total=total
         )
 
-    async def get(self, token: str, video_id: str) -> Video | None:
+    async def _item(self, token: str, video_id: str) -> dict[str, Any] | None:
         body = await self.http.request(
             "GET",
             f"{API}/videos",
@@ -450,24 +462,46 @@ class HttpVideos:
             params={"part": "snippet,status,processingDetails,statistics", "id": video_id},
         )
         items = (body or {}).get("items") or []
-        return video_from(items[0]) if items else None
+        return items[0] if items else None
 
-    async def update(self, token: str, video_id: str, metadata: dict[str, Any]) -> None:
-        current = await self.get(token, video_id)  # its category, which the snippet must carry
-        if current is None:
+    async def get(self, token: str, video_id: str) -> Video | None:
+        item = await self._item(token, video_id)
+        return video_from(item) if item else None
+
+    async def _current(self, token: str, video_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The video's snippet and status as YouTube has them."""
+        item = await self._item(token, video_id)
+        if item is None:
             raise PlatformError("platform_rejected", message="The video is no longer on YouTube.")
+        return item.get("snippet") or {}, item.get("status") or {}
+
+    async def _put(self, token: str, part: str, body: dict[str, Any]) -> None:
         await self.http.request(
             "PUT",
             f"{API}/videos",
             endpoint="videos.update",
             token=token,
-            params={"part": "snippet,status"},
-            json={
-                "id": video_id,
-                "snippet": snippet_body(metadata, current.category_id or DEFAULT_CATEGORY),
-                "status": status_body(metadata),
-            },
+            params={"part": part},
+            json=body,
         )
+
+    async def update(self, token: str, video_id: str, metadata: dict[str, Any]) -> None:
+        snippet, status = await self._current(token, video_id)
+        category = snippet.get("categoryId") or DEFAULT_CATEGORY  # the snippet must carry one
+        body = {
+            "id": video_id,
+            "snippet": _kept(snippet, KEEP_SNIPPET) | snippet_body(metadata, category),
+            "status": _kept(status, KEEP_STATUS) | status_body(metadata),
+        }
+        await self._put(token, "snippet,status", body)
+
+    async def edit(self, token: str, video_id: str, *, title: str, description: str) -> None:
+        snippet, _ = await self._current(token, video_id)
+        kept = _kept(snippet, ("categoryId", "tags", *KEEP_SNIPPET))
+        body = (
+            {"categoryId": DEFAULT_CATEGORY} | kept | {"title": title, "description": description}
+        )
+        await self._put(token, "snippet", {"id": video_id, "snippet": body})
 
     async def delete(self, token: str, video_id: str) -> None:
         response = await self._raw(
@@ -606,6 +640,9 @@ class SandboxVideos:
         return self._video(video_id) if video_id.startswith(SANDBOX_VIDEO) else None
 
     async def update(self, token: str, video_id: str, metadata: dict[str, Any]) -> None:
+        return None
+
+    async def edit(self, token: str, video_id: str, *, title: str, description: str) -> None:
         return None
 
     async def delete(self, token: str, video_id: str) -> None:

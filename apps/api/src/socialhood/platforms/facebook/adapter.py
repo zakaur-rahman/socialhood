@@ -512,6 +512,11 @@ class FacebookAdapter:
             self.http, self._graph, self._token(acct), media_ref, text
         )
 
+    async def edit_post(self, acct: SocialAccount, media_ref: str, text: str) -> None:
+        from socialhood.platforms.facebook import publishing
+
+        await publishing.edit_post(self.http, self._graph, self._token(acct), media_ref, text)
+
 
 def text_content(message: OutboundMessage) -> dict[str, object]:
     """Text, text with quick replies (tap first, FR-AUT-21), or text with link buttons as

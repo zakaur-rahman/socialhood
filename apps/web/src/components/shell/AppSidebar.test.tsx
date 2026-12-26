@@ -55,7 +55,7 @@ describe("AppSidebar (UX-SH-01)", () => {
   it("shows labels, the workspace, the plan and every section for an owner when expanded", () => {
     renderSidebar({ userName: "Priya Nair", userEmail: "priya@aria.example" });
     const nav = mainNav();
-    for (const label of ["Home", "Inbox", "Comments", "Contacts", "Leads", "Orders", "Schedule", "Automations", "Knowledge", "Products", "Settings", "Help"]) {
+    for (const label of ["Home", "Inbox", "Posts", "Contacts", "Leads", "Orders", "Schedule", "Automations", "Knowledge", "Products", "Settings", "Help"]) {
       expect(within(nav).getByText(label)).toBeInTheDocument();
     }
     expect(within(nav).getByText("Amplychat")).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe("navigation groups by role", () => {
       const { unmount } = renderSidebar({ workspace: { ...owner, role } });
       const engage = screen.getByRole("group", { name: "Engage" });
       const grow = screen.getByRole("group", { name: "Grow" });
-      expect(linkNames(engage)).toEqual(["Inbox", "Comments", "Contacts", "Leads", "Orders"]);
+      expect(linkNames(engage)).toEqual(["Inbox", "Posts", "Contacts", "Leads", "Orders"]);
       expect(linkNames(grow)).toEqual(["Schedule", "Automations", "Knowledge", "Products"]);
       const home = screen.getByRole("link", { name: "Home" });
       expect(home.closest('[role="group"]')).toBeNull();
@@ -164,7 +164,7 @@ describe("navigation groups by role", () => {
   it("agents: Home, Inbox, Comments, Contacts, Leads and Orders; the Grow group, label and all, is hidden", () => {
     renderSidebar({ workspace: { ...owner, role: "agent" } });
     const nav = mainNav();
-    expect(linkNames(screen.getByRole("group", { name: "Engage" }))).toEqual(["Inbox", "Comments", "Contacts", "Leads", "Orders"]);
+    expect(linkNames(screen.getByRole("group", { name: "Engage" }))).toEqual(["Inbox", "Posts", "Contacts", "Leads", "Orders"]);
     expect(screen.queryByRole("group", { name: "Grow" })).not.toBeInTheDocument();
     expect(within(nav).queryByText("Grow")).not.toBeInTheDocument();
     for (const hidden of ["Automations", "Schedule", "Knowledge", "Products"]) {
@@ -175,18 +175,18 @@ describe("navigation groups by role", () => {
   it("collapsed, the labels become dividers but still name the groups", () => {
     renderSidebar({ collapsed: true });
     const engage = screen.getByRole("group", { name: "Engage" });
-    expect(linkNames(engage)).toEqual(["Inbox", "Comments", "Contacts", "Leads", "Orders"]);
+    expect(linkNames(engage)).toEqual(["Inbox", "Posts", "Contacts", "Leads", "Orders"]);
     // The heading fades out (it is hidden from assistive tech) but still names the group.
     expect(within(engage).getByText("Engage")).toHaveAttribute("aria-hidden", "true");
   });
 });
 
 describe("badges", () => {
-  it("Inbox shows unread conversations and Comments the comments waiting for a reply", () => {
+  it("Inbox shows unread conversations and Posts the comments waiting for a reply", () => {
     renderSidebar({ unreadCount: 3, commentsCount: 1 });
     expect(screen.getByRole("link", { name: "Inbox, 3 unread" })).toHaveAttribute("href", "/w/aria/inbox");
     expect(screen.getByTestId("inbox-badge")).toHaveTextContent("3");
-    expect(screen.getByRole("link", { name: "Comments, 1 needs a reply" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Posts, 1 comment needs a reply" })).toBeInTheDocument();
     expect(screen.getByTestId("comments-badge")).toHaveTextContent("1");
   });
 
@@ -205,7 +205,7 @@ describe("badges", () => {
     expect(screen.getByRole("link", { name: "Inbox" })).toBeInTheDocument();
     expect(screen.getByTestId("comments-badge")).toHaveTextContent("99+");
     rerender({ collapsed: true, unreadCount: 4 });
-    expect(screen.getByRole("link", { name: "Comments, 99+ need a reply" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Posts, 99+ comments need a reply" })).toBeInTheDocument();
     expect(screen.getByTestId("comments-badge")).toHaveTextContent("9+");
     expect(screen.getByRole("link", { name: "Inbox, 4 unread" })).toBeInTheDocument();
     expect(screen.getByTestId("inbox-badge")).toHaveTextContent("4");

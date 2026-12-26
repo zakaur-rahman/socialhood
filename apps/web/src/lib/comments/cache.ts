@@ -78,9 +78,15 @@ function upsertPost(data: PostPages, key: QueryKey, post: PostSummary): PostPage
 
 /** post.updated (F-12): the card's counts and sentiment bar, and the open post detail. */
 export function applyPost(queryClient: QueryClient, wid: string, post: PostDetail): void {
-  // The event does not carry needs_reply_count (null): keep the count the cache already has.
+  // The event does not carry needs_reply_count and editable (null): keep what the cache already has.
   queryClient.setQueryData<PostDetail>(keys.post(wid, post.id), (current) =>
-    current ? { ...post, needs_reply_count: post.needs_reply_count ?? current.needs_reply_count ?? null } : current,
+    current
+      ? {
+          ...post,
+          needs_reply_count: post.needs_reply_count ?? current.needs_reply_count ?? null,
+          editable: post.editable ?? current.editable ?? null,
+        }
+      : current,
   );
   const summary = toSummary(post);
   for (const [key, data] of queryClient.getQueriesData<PostPages>({ queryKey: keys.postLists(wid) })) {

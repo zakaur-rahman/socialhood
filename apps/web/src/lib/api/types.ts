@@ -242,6 +242,8 @@ export type KnowledgeGapList = Schemas["KnowledgeGapList"];
 // ---- comments and post analytics (P6: FR-CMT-02…04, FR-ANL-02, UX-SCR-05)
 
 export type PostDetail = Schemas["PostDetail"];
+export type PostText = Schemas["PostText"];
+export type PostTextUpdate = Schemas["PostTextUpdate"];
 export type PostTopic = Schemas["PostTopic"];
 export type CommentStats = Schemas["CommentStats"];
 /** A comment on a post ("Comment" alone would shadow the DOM's Comment node type). */

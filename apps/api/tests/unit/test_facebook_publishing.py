@@ -377,3 +377,11 @@ def test_a_zero_median_does_not_divide_by_zero() -> None:
     days, enough = best_times.suggest(posts, "UTC")
     assert enough is True
     assert days[0].lift_percent is None  # nothing to compare against
+
+
+async def test_a_page_post_s_text_is_changed_by_its_id() -> None:
+    recorder = Recorder({"success": True})
+    await adapter(recorder).edit_post(account(), f"{PAGE}_555", "New words")
+    assert recorder.requests[0].method == "POST"
+    assert recorder.requests[0].url.path.endswith(f"/{PAGE}_555")
+    assert recorder.body() == {"message": "New words"}
