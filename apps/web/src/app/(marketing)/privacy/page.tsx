@@ -84,7 +84,8 @@ function sections(): LegalSection[] {
             granted, and access tokens that let {N} act for the account. We never ask for or receive your Instagram or
             Facebook password, and we store access tokens encrypted. When you connect a YouTube channel, Google gives us the
             channel&apos;s ID, name, handle and picture, and a token we store encrypted; see{" "}
-            <a href="#google-user-data">Google user data</a>.
+            <a href="#google-user-data">Google user data</a>. When you connect a Telegram account, Telegram gives us the
+            account&apos;s ID, name and username, a connection ID we store encrypted, and which rights you gave our bot.
           </p>
           <h3>Messages, comments and the people who send them</h3>
           <ul>
@@ -92,6 +93,11 @@ function sections(): LegalSection[] {
               Instagram direct messages, Messenger messages to a connected Facebook Page, and WhatsApp messages sent to and
               from your connected accounts: text, photos, videos, voice notes and other attachments, reactions, and whether
               each was sent, delivered and read.
+            </li>
+            <li>
+              Telegram messages in the private chats you let our bot into, from when you connect: text, attachments, edits
+              and deletions, and the name and username of the person you are chatting with. You choose the chats in
+              Telegram. We drop Telegram&apos;s own service messages, such as login codes, without storing them.
             </li>
             <li>Comments and replies on your Instagram posts and Reels and on your Facebook Page&apos;s posts.</li>
             <li>
@@ -307,6 +313,10 @@ function sections(): LegalSection[] {
           </p>
           <ul>
             <li>
+              Telegram messages reach the AI only for accounts whose owner agreed to it: our bot asks in Telegram, before
+              anything is connected, and names Amazon Bedrock.
+            </li>
+            <li>
               Each connected account has an AI mode: <strong>Off</strong>, <strong>Suggest</strong> (the AI drafts, a person
               sends) or <strong>Auto</strong> (the AI replies by itself when it&apos;s confident, and hands anything else to a
               person). Auto sends without a person reviewing the reply, and only if the business turns it on.
@@ -474,6 +484,10 @@ function sections(): LegalSection[] {
             <strong>Google (YouTube).</strong> If you connect a YouTube channel, the videos you post there and their
             details, and your replies to comments and your choices to hide or delete them, go to YouTube through
             Google&apos;s official API.
+          </p>
+          <p>
+            <strong>Telegram.</strong> If you connect a Telegram account, your replies and automated messages go to Telegram
+            through its official Bot API.
           </p>
           <p>
             <strong>Our subprocessors</strong>, the service providers that process data for us, only to run {N}. The list is

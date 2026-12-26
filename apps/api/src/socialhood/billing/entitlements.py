@@ -63,7 +63,14 @@ CREDITS = "ai_credits_monthly"
 
 # The channels the Free total counts (C-172): the website chat's account is platform "web";
 # a YouTube channel counts too (C-195).
-CHANNEL_PLATFORMS: tuple[str, ...] = ("instagram", "facebook", "whatsapp", "web", "youtube")
+CHANNEL_PLATFORMS: tuple[str, ...] = (
+    "instagram",
+    "facebook",
+    "whatsapp",
+    "web",
+    "youtube",
+    "telegram",
+)
 
 # §4.7 entitlement_required: "{Feature} is part of {plans}." (C-172: Free, Creator, Business.)
 FEATURES = {

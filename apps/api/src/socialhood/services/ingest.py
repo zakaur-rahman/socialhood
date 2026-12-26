@@ -370,6 +370,7 @@ class _Ingest:
             contact_id=contact.id,
             platform=self.acct.platform,
         )
+        contact.username = event.contact_username or contact.username
         if not event.is_echo and not self.backfill:
             self._entry(conv, contact, event, new_conversation=new_conversation)
         if event.is_echo and await self._own_send(conv, event):

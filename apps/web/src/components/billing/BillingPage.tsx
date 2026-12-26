@@ -85,6 +85,7 @@ const ENTITLEMENT_FOR_METRIC: Record<string, string> = {
   whatsapp_accounts: "accounts_per_platform",
   facebook_accounts: "accounts_per_platform",
   youtube_accounts: "youtube_accounts",
+  telegram_accounts: "accounts_per_platform",
 };
 
 const METER_ICON: Record<string, ReactNode> = {
@@ -97,6 +98,7 @@ const METER_ICON: Record<string, ReactNode> = {
   whatsapp_accounts: <PlatformGlyph platform="whatsapp" />,
   facebook_accounts: <PlatformGlyph platform="facebook" />,
   youtube_accounts: <PlatformGlyph platform="youtube" />,
+  telegram_accounts: <PlatformGlyph platform="telegram" />,
 };
 
 const METER_ICON_BG: Record<string, string> = {
@@ -104,10 +106,11 @@ const METER_ICON_BG: Record<string, string> = {
   whatsapp_accounts: `${PLATFORM_LOGO_BG.whatsapp} text-on-brand`,
   facebook_accounts: `${PLATFORM_LOGO_BG.facebook} text-on-brand`,
   youtube_accounts: `${PLATFORM_LOGO_BG.youtube} text-on-brand`,
+  telegram_accounts: `${PLATFORM_LOGO_BG.telegram} text-on-brand`,
 };
 
 /** Places, not allowances (VH-007): filling them is normal use, so the meter never warns. */
-const SLOT_METRICS = new Set(["instagram_accounts", "whatsapp_accounts", "facebook_accounts", "youtube_accounts", "active_automations"]);
+const SLOT_METRICS = new Set(["instagram_accounts", "whatsapp_accounts", "facebook_accounts", "youtube_accounts", "telegram_accounts", "active_automations"]);
 
 /** FR-BIL-07, said before the owner cancels: what moving to Free changes. Nothing is deleted. */
 const DOWNGRADE_EFFECTS =

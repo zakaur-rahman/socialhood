@@ -225,6 +225,12 @@ class Settings(BaseSettings):
     youtube_provider: Literal["google", "fake"] = "google"
     youtube_workspaces: str = ""
 
+    # C-239: Telegram chats through one bot of ours, made in @BotFather with business mode on. After
+    # the token is set or changed: python -m socialhood.ops telegram setup. Unset: connecting
+    # answers 503. TELEGRAM_WORKSPACES is the feature switch, like YOUTUBE_WORKSPACES.
+    telegram_bot_token: SecretStr | None = None
+    telegram_workspaces: str = ""
+
     # GR-31: the Shopify app (owner track O-10: a Partner account and an app listing). All unset by
     # default: connecting Shopify then answers 503 "not configured" and the webhook route refuses.
     # The API key and secret are the app's client credentials (the secret also signs the webhooks

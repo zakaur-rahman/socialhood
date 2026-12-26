@@ -48,6 +48,7 @@ from socialhood.schemas.contacts import (
     TagPatch,
     TimelineList,
 )
+from socialhood.schemas.inbox import PlatformName
 from socialhood.services import audit, contact_segments, contact_timeline, contacts_import
 from socialhood.services import contacts as service
 from socialhood.services.contacts import ContactFilter
@@ -58,7 +59,7 @@ router = APIRouter(prefix="/v1/w/{wid}", tags=["contacts"])
 def _filter(
     q: Annotated[str | None, Query(max_length=100)] = None,
     tag_id: Annotated[list[uuid.UUID] | None, Query(max_length=10)] = None,
-    platform: Annotated[Literal["instagram", "whatsapp", "facebook", "web"] | None, Query()] = None,
+    platform: Annotated[PlatformName | None, Query()] = None,
     account_id: uuid.UUID | None = None,
     has_email: bool | None = None,
     has_phone: bool | None = None,
@@ -95,7 +96,7 @@ async def list_contacts(
     session: Session,
     q: Annotated[str | None, Query(max_length=100)] = None,
     tag_id: Annotated[list[uuid.UUID] | None, Query(max_length=10)] = None,
-    platform: Annotated[Literal["instagram", "whatsapp", "facebook", "web"] | None, Query()] = None,
+    platform: Annotated[PlatformName | None, Query()] = None,
     account_id: uuid.UUID | None = None,
     has_email: bool | None = None,
     has_phone: bool | None = None,
@@ -132,7 +133,7 @@ async def count_contacts(
     session: Session,
     q: Annotated[str | None, Query(max_length=100)] = None,
     tag_id: Annotated[list[uuid.UUID] | None, Query(max_length=10)] = None,
-    platform: Annotated[Literal["instagram", "whatsapp", "facebook", "web"] | None, Query()] = None,
+    platform: Annotated[PlatformName | None, Query()] = None,
     account_id: uuid.UUID | None = None,
     has_email: bool | None = None,
     has_phone: bool | None = None,
@@ -166,7 +167,7 @@ async def export_contacts(
     session: Session,
     q: Annotated[str | None, Query(max_length=100)] = None,
     tag_id: Annotated[list[uuid.UUID] | None, Query(max_length=10)] = None,
-    platform: Annotated[Literal["instagram", "whatsapp", "facebook", "web"] | None, Query()] = None,
+    platform: Annotated[PlatformName | None, Query()] = None,
     account_id: uuid.UUID | None = None,
     has_email: bool | None = None,
     has_phone: bool | None = None,

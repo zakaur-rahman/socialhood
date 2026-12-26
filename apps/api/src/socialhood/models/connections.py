@@ -32,6 +32,7 @@ class Platform(StrEnum):
     LINKEDIN = "linkedin"
     WEB = "web"  # the website chat widget (GR-28)
     YOUTUBE = "youtube"  # a YouTube channel, publish only (C-195)
+    TELEGRAM = "telegram"  # a business's private Telegram chats (C-239)
 
 
 class AccountStatus(StrEnum):
@@ -52,6 +53,7 @@ class SocialAccount(IdMixin, TimestampMixin, TenantScoped, Base):
 
     platform: Mapped[str] = mapped_column(Text)
     platform_account_id: Mapped[str] = mapped_column(Text)
+    # Instagram and Facebook: the person's id for our app. Telegram: the connection id (C-239).
     app_scoped_id: Mapped[str | None] = mapped_column(Text)
     waba_id: Mapped[str | None] = mapped_column(Text)
     display_name: Mapped[str | None] = mapped_column(Text)

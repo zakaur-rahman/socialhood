@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { toDefinition } from "@/lib/automations/definition";
+import { messageLimit } from "@/lib/automations/limits";
 import { account, automation, renderWithApi } from "@/test/api";
 
 import { ThenStep } from "./ThenStep";
@@ -58,7 +59,7 @@ describe("When, on a Facebook Page (GR-29)", () => {
   });
 });
 
-function renderThen(patch: Partial<ReturnType<typeof automation>>, platform: "facebook" | "instagram", change = vi.fn()) {
+function renderThen(patch: Partial<ReturnType<typeof automation>>, platform: "facebook" | "instagram" | "telegram", change = vi.fn()) {
   const draft = toDefinition(automation({ trigger: "dm_keyword", public_reply_texts: [], action: "send_message", ...patch }));
   renderWithApi(
     <ThenStep
@@ -117,5 +118,24 @@ describe("Then, on a Facebook Page (GR-29)", () => {
     renderThen({ follow_nudge: false }, "instagram");
     expect(screen.queryByTestId("follow-nudge-unavailable")).toBeNull();
     expect(screen.getByLabelText(/Suggest following to people who don/)).toBeInTheDocument();
+  });
+});
+
+describe("on Telegram (C-239)", () => {
+  const tg = account({ id: "t1", platform: "telegram", username: "maplebakery" });
+
+  it("an automation starts from a message only", async () => {
+    renderWhen("t1", [ig, tg]);
+    expect(screen.getByText("Telegram automations start from a message. Choose another trigger.")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Telegram DM keyword" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "First message (welcome)" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "Telegram comment keyword" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Telegram entry link" })).toBeDisabled();
+  });
+
+  it("has no follow message, and Telegram's own length limit", () => {
+    renderThen({ message_text: "Hi" }, "telegram");
+    expect(screen.getByText(/Telegram accounts have no followers to check/)).toBeInTheDocument();
+    expect(messageLimit("telegram")).toEqual({ limit: 4096, unit: "characters" });
   });
 });

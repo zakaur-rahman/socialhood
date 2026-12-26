@@ -8,7 +8,7 @@ import type { AccountAttention } from "@/lib/api/types";
 function problem(account: AccountAttention): string {
   const fallback = {
     whatsapp: "Your WhatsApp number", facebook: "Your Facebook Page", instagram: "Your Instagram account",
-    web: "Your website chat", youtube: "Your YouTube channel",
+    web: "Your website chat", youtube: "Your YouTube channel", telegram: "Your Telegram account",
   };
   const name = account.username ? `@${account.username}` : fallback[account.platform];
   return account.status === "needs_reconnect"

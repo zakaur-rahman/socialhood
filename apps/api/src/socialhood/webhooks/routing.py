@@ -38,6 +38,24 @@ async def resolve_account(
     return RoutedAccount(account_id=row[0], workspace_id=row[1]) if row else None
 
 
+async def resolve_telegram_connection(
+    session: AsyncSession, connection_id: str
+) -> RoutedAccount | None:
+    """The live account of a Telegram business connection (C-239): messages name the connection,
+    not the business's Telegram user id."""
+    with tenant_bypass_scope():
+        row = (
+            await session.execute(
+                select(SocialAccount.id, SocialAccount.workspace_id).where(
+                    SocialAccount.platform == "telegram",
+                    SocialAccount.app_scoped_id == connection_id,
+                    SocialAccount.status != AccountStatus.DISCONNECTED,
+                )
+            )
+        ).one_or_none()
+    return RoutedAccount(account_id=row[0], workspace_id=row[1]) if row else None
+
+
 async def resolve_waba_accounts(session: AsyncSession, waba_id: str) -> list[RoutedAccount]:
     """The live WhatsApp numbers of one WhatsApp Business Account: events about the account
     (a number's quality or tier) arrive under its id, not a phone number's (GR-23)."""

@@ -77,6 +77,14 @@ const RULES: Record<Platform, Partial<Record<FileKind, Rule>>> = {
   web: {},
   // YouTube has no DMs; its videos are uploaded from the composer, not attached to a message.
   youtube: {},
+  // Telegram fetches the file by its address (C-239): photos up to 5 MB, the rest 20 MB, and as a
+  // document only PDF.
+  telegram: {
+    image: { label: "Images", extensions: ["jpg", "jpeg", "png", "webp", "heic"], maxBytes: 5 * MB },
+    video: { label: "Videos", extensions: ["mp4", "mov", "webm", "avi"], maxBytes: 20 * MB },
+    audio: { label: "Audio files", extensions: ["mp3", "m4a"], maxBytes: 20 * MB },
+    file: { label: "Files", extensions: ["pdf"], maxBytes: 20 * MB },
+  },
 };
 
 const PLATFORM_NAME: Record<Platform, string> = {
@@ -85,6 +93,7 @@ const PLATFORM_NAME: Record<Platform, string> = {
   facebook: "Facebook",
   web: "Website chat",
   youtube: "YouTube",
+  telegram: "Telegram",
 };
 
 export function extensionOf(name: string): string {
@@ -139,6 +148,7 @@ export const ATTACHMENT_RULES: Record<Platform, { accept: string; check: (file: 
   facebook: { accept: acceptFor("facebook"), check: checkFor("facebook") },
   web: { accept: acceptFor("web"), check: checkFor("web") },
   youtube: { accept: acceptFor("youtube"), check: checkFor("youtube") },
+  telegram: { accept: acceptFor("telegram"), check: checkFor("telegram") },
 };
 
 /** WhatsApp stickers: 512 x 512 WebP up to 500 KB (the API checks the size in pixels). */

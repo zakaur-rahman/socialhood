@@ -25,6 +25,7 @@ from socialhood.services.webhook_handlers import (
     instagram,
     razorpay,
     shopify,
+    telegram,
     whatsapp,
 )
 
@@ -46,6 +47,7 @@ HANDLERS: dict[str, Handler] = {
     WebhookProvider.FACEBOOK: facebook.handle,  # GR-29
     WebhookProvider.SHOPIFY: shopify.handle,  # GR-31
     WebhookProvider.RAZORPAY: razorpay.handle,  # GR-32
+    WebhookProvider.TELEGRAM: telegram.handle,  # C-239
 }
 
 

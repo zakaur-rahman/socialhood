@@ -44,7 +44,7 @@ import {
   useUpdateEntryLink,
 } from "@/lib/api/queries";
 import type { Automation, EntryLink, QrFormat } from "@/lib/api/types";
-import { accountLabel, automationAccounts } from "@/lib/automations/accounts";
+import { accountLabel, metaAccounts } from "@/lib/automations/accounts";
 import { formatCount } from "@/lib/comments/format";
 import { emptyStates } from "@/lib/copy";
 import { toastError } from "@/lib/toast-error";
@@ -293,7 +293,7 @@ function CreateDialog({
 }) {
   const create = useCreateEntryLink(wid);
   const allAccounts = useSocialAccounts(wid);
-  const accounts = useMemo(() => automationAccounts(allAccounts.data ?? []), [allAccounts.data]);
+  const accounts = useMemo(() => metaAccounts(allAccounts.data ?? []), [allAccounts.data]);
   const [name, setName] = useState("");
   const [accountId, setAccountId] = useState<string | null>(null);
   const [automationId, setAutomationId] = useState<string | null>(null);

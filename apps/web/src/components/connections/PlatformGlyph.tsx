@@ -2,6 +2,7 @@ import type { Platform } from "@/lib/api/types";
 
 import { FacebookGlyph } from "./FacebookGlyph";
 import { InstagramGlyph } from "./InstagramGlyph";
+import { TelegramGlyph } from "./TelegramGlyph";
 import { WebGlyph } from "./WebGlyph";
 import { WhatsAppGlyph } from "./WhatsAppGlyph";
 import { YouTubeGlyph } from "./YouTubeGlyph";
@@ -12,6 +13,7 @@ export function PlatformGlyph({ platform, className }: { platform: Platform; cla
   if (platform === "whatsapp") return <WhatsAppGlyph className={className} />;
   if (platform === "facebook") return <FacebookGlyph className={className} />;
   if (platform === "youtube") return <YouTubeGlyph className={className} />;
+  if (platform === "telegram") return <TelegramGlyph className={className} />;
   return <InstagramGlyph className={className} />;
 }
 
@@ -25,6 +27,7 @@ export const PLATFORM_LOGO_BG: Record<Platform, string> = {
   facebook: "bg-facebook-logo",
   web: "bg-web",
   youtube: "bg-youtube-logo",
+  telegram: "bg-telegram-logo",
 };
 
 /** The same logo colours as a ring, for an account's avatar or a post's thumbnail (C-230). Instagram takes its logo's pink. */
@@ -34,4 +37,5 @@ export const PLATFORM_LOGO_RING: Record<Platform, string> = {
   facebook: "ring-facebook-logo",
   web: "ring-web",
   youtube: "ring-youtube-logo",
+  telegram: "ring-telegram-logo",
 };

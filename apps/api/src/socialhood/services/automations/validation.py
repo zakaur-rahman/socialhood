@@ -48,7 +48,12 @@ from socialhood.services.automations import render, templates
 
 INSTAGRAM_MESSAGE_BYTES = 1000  # TR-PL-10
 FACEBOOK_MESSAGE_CHARS = 2000  # Messenger's text limit (unverified, GR-29)
-AUTOMATION_PLATFORMS = ("instagram", "facebook")
+TELEGRAM_MESSAGE_CHARS = 4096
+AUTOMATION_PLATFORMS = ("instagram", "facebook", "telegram")
+# Where nothing says whether someone follows the account: no follow line, no branch on it.
+NO_FOLLOWERS = frozenset({"facebook", "telegram"})
+# C-239: a Telegram chat has messages only: no comments, stories, ads, entry links or starters.
+TELEGRAM_TRIGGERS = frozenset({"dm_keyword", "first_message", "default_reply"})
 PUBLIC_REPLY_CHARS = 300  # FR-AUT-14
 BUTTON_TITLE_CHARS = 20  # FR-AUT-13
 BUTTON_TEXT_CHARS = 640  # the button template's text (services/sending.BUTTON_TEXT_LIMITS)
@@ -72,6 +77,11 @@ COPY = {
         "Messenger doesn't say whether someone follows your Page, so the follow line can't be "
         "used. Turn it off."
     ),
+    "telegram_trigger": (
+        "On Telegram an automation starts from a message. Choose DM keyword, First message or "
+        "Any other message."
+    ),
+    "telegram_follow": "Telegram accounts have no followers to check. Turn the follow line off.",
     "account_disconnected": "This account is disconnected. Reconnect it or choose another.",
     "trigger_missing": "Choose what starts the automation.",
     "keywords_missing": "Add at least one keyword.",
@@ -104,21 +114,26 @@ COPY = {
 }
 
 
+NAMES = {"facebook": "Facebook", "telegram": "Telegram"}
+
+
 def localize(text: str, platform: str | None) -> str:
     """Copy written for Instagram, said for the account's platform."""
-    return text.replace("Instagram", "Facebook") if platform == "facebook" else text
+    return text.replace("Instagram", NAMES.get(platform or "", "Instagram"))
 
 
 def message_limit(platform: str | None) -> tuple[int, str]:
     """(the most a message may be, its unit) on the platform (TR-PL-10)."""
     if platform == "facebook":
         return FACEBOOK_MESSAGE_CHARS, "characters"
+    if platform == "telegram":
+        return TELEGRAM_MESSAGE_CHARS, "characters"
     return INSTAGRAM_MESSAGE_BYTES, "bytes"
 
 
 def message_size(platform: str | None, text: str, disclosure: str | None) -> int:
     """The message in its longest rendering with the disclosure line, in the platform's unit."""
-    if platform == "facebook":
+    if message_limit(platform)[1] == "characters":
         return len(render.with_disclosure(render.longest_render(text), disclosure))
     return message_bytes(text, disclosure)
 
@@ -130,7 +145,7 @@ def too_long_copy(
     limit, unit = message_limit(platform)
     if size <= limit:
         return None
-    name = "Facebook" if platform == "facebook" else "Instagram"
+    name = localize("Instagram", platform)
     return (
         f"{name} allows {limit:,} {unit}. With a long name"
         f"{' and the disclosure line' if disclosure else ''} this {what} is "
@@ -257,6 +272,8 @@ def _account_errors(d: Definition) -> list[FieldError]:
 def _trigger_errors(d: Definition) -> list[FieldError]:
     if d.trigger is None:
         return [FieldError("trigger", COPY["trigger_missing"])]
+    if d.platform == "telegram" and d.trigger not in TELEGRAM_TRIGGERS:
+        return [FieldError("trigger", COPY["telegram_trigger"])]
     if d.platform == "facebook":
         if d.trigger in ("story_reply", "story_mention"):
             return [FieldError("trigger", COPY["facebook_stories"])]
@@ -328,8 +345,8 @@ def _message_settings_errors(d: Definition, disclosure: str | None) -> list[Fiel
         errors += _message_errors(d, disclosure)
     if d.taps_first:
         errors += _opening_errors(d, disclosure)
-    if d.nudges and d.platform == "facebook":
-        errors.append(FieldError("follow_nudge", COPY["facebook_follow"]))
+    if d.nudges and d.platform in NO_FOLLOWERS:
+        errors.append(FieldError("follow_nudge", COPY[f"{d.platform}_follow"]))
     elif d.nudges:
         errors += _nudge_errors(d)
     return errors

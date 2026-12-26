@@ -5,7 +5,7 @@
 import type { ProblemField } from "@/lib/api/errors";
 import type { Automation, AutomationDefinition, LinkButton, Platform, TriggerName } from "@/lib/api/types";
 
-import { messageLimit, messageSize, overLimitCopy } from "./limits";
+import { hasNoFollowers, messageLimit, messageSize, overLimitCopy } from "./limits";
 import { BUTTON_TITLE_MAX, charCount, clampChars, FOLLOW_NUDGE_MAX, OPENING_BUTTON_MAX } from "./render";
 
 export type StepId = "when" | "posts" | "keywords" | "then" | "settings";
@@ -287,9 +287,9 @@ export function stepComplete(
       const tapFirst = usesTapFirst(draft);
       const imageOk = !isCommentTrigger(draft.trigger) || tapFirst || !draft.message_media_asset_id;
       const openingOk = !tapFirst || Object.keys(openingProblems(draft, disclosure, platform)).length === 0;
-      // Messenger doesn't say who follows a Page, so the follow line can't be on (GR-29).
+      // Where nobody can be seen to follow (a Page, Telegram), the follow line can't be on (GR-29).
       const nudgeOk =
-        platform === "facebook"
+        hasNoFollowers(platform)
           ? !usesFollowNudge(draft)
           : !usesFollowNudge(draft) || followNudgeProblem(draft.follow_nudge_text) === null;
       return messageOk && imageOk && openingOk && nudgeOk;

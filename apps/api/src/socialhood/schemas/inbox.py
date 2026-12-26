@@ -15,7 +15,7 @@ from pydantic import Field
 
 from socialhood.schemas.common import RequestModel, ResponseModel
 
-PlatformName = Literal["instagram", "whatsapp", "facebook", "web"]
+PlatformName = Literal["instagram", "whatsapp", "facebook", "web", "telegram"]
 MessageSourceName = Literal[
     "customer", "human", "ai_auto", "automation", "broadcast", "native_app", "system"
 ]

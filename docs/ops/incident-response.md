@@ -47,6 +47,7 @@ Then rotate whatever may have leaked. Every secret lives in `/opt/amplychat/api.
 | Clerk | `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` | Roll in the Clerk dashboard; end sessions there if accounts may be taken over |
 | Meta | `META_APP_SECRET`, `IG_APP_SECRET`, `IG_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Reset in the Meta App Dashboard. Resetting the secret doesn't revoke tokens already given to businesses: if those leaked, ask the owners to disconnect and reconnect, and ask Meta for help |
 | AWS Bedrock | none in env: the `amplychat-ec2` instance role | If the role's credentials may have leaked, revoke its sessions in IAM (Revoke active sessions) and review its policy |
+| Telegram | `TELEGRAM_BOT_TOKEN` | @BotFather, Revoke current token; set the new one, restart, then `python -m socialhood.ops telegram setup` |
 | Google (Sheets, YouTube) | `GOOGLE_CLIENT_SECRET`, `YOUTUBE_CLIENT_SECRET` | Reset in the Google Cloud console |
 | Shopify | `SHOPIFY_API_SECRET` | Rotate in the Shopify Partner dashboard |
 | Cloudinary | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Create a new key, then disable the old one |

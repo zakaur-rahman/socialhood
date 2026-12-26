@@ -95,6 +95,7 @@ PLATFORM_NAMES = {
     "facebook": "Facebook",
     "web": "Website",
     "youtube": "YouTube",
+    "telegram": "Telegram",
 }
 DEFAULT_TAKEOVER_MINUTES = 120
 # ai_paused_until = 'infinity' means "until resumed" (§5.4); asyncpg writes datetime.max as that.
@@ -120,6 +121,7 @@ TEXT_LIMITS: dict[str, TextLimit] = {
     "whatsapp": TextLimit(4096, "characters"),
     "facebook": TextLimit(2000, "characters"),  # Messenger's text limit (unverified, GR-29)
     "web": TextLimit(2000, "characters"),  # GR-28: the widget shows short chat bubbles
+    "telegram": TextLimit(4096, "characters"),
 }
 KB = 1024
 MB = 1024 * KB
@@ -163,14 +165,23 @@ SEND_RULES: dict[str, dict[str, SendRule]] = {
         ),
         "sticker": SendRule("Stickers", 500 * KB, frozenset({"webp"})),
     },
+    # Telegram fetches the file from our address: 5 MB for photos, 20 MB for the rest, and only PDF
+    # and ZIP documents. shortcut: other documents need an upload (up to 50 MB); add it when asked.
+    "telegram": {
+        "image": SendRule("Images", 5 * MB),
+        "video": SendRule("Videos", 20 * MB),
+        "audio": SendRule("Audio files", 20 * MB, frozenset({"mp3", "m4a"})),
+        "file": SendRule("Files", 20 * MB, frozenset({"pdf"})),
+    },
 }
 # Link buttons (FR-AUT-13) are Instagram's button template: its text is at most 640 characters
 # (Meta's docs, checked 2026-09-29; T0.9 item 10). Platforms not listed have no link buttons.
-BUTTON_TEXT_LIMITS: dict[str, int] = {"instagram": 640, "facebook": 640}
+# Telegram (C-239) puts them under any text; 640 keeps the builder's one rule.
+BUTTON_TEXT_LIMITS: dict[str, int] = {"instagram": 640, "facebook": 640, "telegram": 640}
 MAX_BUTTONS = 3
 # Quick replies (FR-AUT-21): Instagram takes up to 13 with a text message (Meta's docs, checked
 # 2026-09-29). Platforms not listed have none.
-QUICK_REPLY_LIMITS: dict[str, int] = {"instagram": 13, "facebook": 13}
+QUICK_REPLY_LIMITS: dict[str, int] = {"instagram": 13, "facebook": 13, "telegram": 13}
 HEART = "\u2764\ufe0f"  # Instagram's built-in heart sticker, stored as its emoji
 STICKER_SIZE = 512  # WhatsApp stickers are 512 x 512
 
@@ -953,6 +964,8 @@ def _quote_first(msg: Message, parts: list[Part]) -> list[Part]:
 def _bucket(platform: str, *, media: bool) -> Bucket:
     if platform == "whatsapp":
         return Bucket.WA_SEND
+    if platform == "telegram":
+        return Bucket.TG_SEND
     # Images share the 10/s media bucket until T0.9 confirms their limit (TR-PL-09). A Facebook
     # Page uses the same buckets (they are per account); Messenger's own limits are higher
     # (unverified, GR-29), so these only pace us.

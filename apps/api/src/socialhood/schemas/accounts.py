@@ -27,7 +27,7 @@ CapabilityName = Literal[
 
 # The platforms an account can be on. YouTube (C-195) publishes only, so it is never a
 # conversation's platform (schemas/inbox.PlatformName).
-AccountPlatformName = Literal["instagram", "whatsapp", "facebook", "web", "youtube"]
+AccountPlatformName = Literal["instagram", "whatsapp", "facebook", "web", "youtube", "telegram"]
 
 
 class SocialAccountOut(ResponseModel):
@@ -81,10 +81,10 @@ class InstagramConnectComplete(RequestModel):
 
 class SandboxAccountCreate(RequestModel):
     """Which sandbox account to make (dev and e2e): an Instagram account, a Facebook Page (GR-29),
-    a WhatsApp number with approved templates (GR-23) or a YouTube channel (C-195). No body makes
-    an Instagram one."""
+    a WhatsApp number with approved templates (GR-23), a YouTube channel (C-195) or Telegram chats
+    (C-239). No body makes an Instagram one."""
 
-    platform: Literal["instagram", "facebook", "whatsapp", "youtube"] = "instagram"
+    platform: Literal["instagram", "facebook", "whatsapp", "youtube", "telegram"] = "instagram"
 
 
 class SandboxCartItem(RequestModel):

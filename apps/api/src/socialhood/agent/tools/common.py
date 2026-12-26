@@ -62,7 +62,7 @@ FACEBOOK_NOT_CONNECTED = (
     "only Instagram (and WhatsApp for messages) is covered."
 )
 
-PlatformName = Literal["instagram", "whatsapp", "facebook"]
+PlatformName = Literal["instagram", "whatsapp", "facebook", "telegram"]
 
 
 def limit_field(default: int = LIST_DEFAULT, maximum: int = LIST_MAX) -> Any:

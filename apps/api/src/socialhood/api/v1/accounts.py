@@ -27,6 +27,7 @@ from socialhood.platforms.facebook.webhooks import split_payload as split_facebo
 from socialhood.platforms.instagram.webhooks import split_payload
 from socialhood.platforms.sandbox import whatsapp as sandbox_whatsapp
 from socialhood.platforms.sandbox.adapter import is_sandbox
+from socialhood.platforms.telegram.webhooks import split_update as split_telegram
 from socialhood.platforms.whatsapp.webhooks import split_payload as whatsapp_split
 from socialhood.repositories import messages as messages_repo
 from socialhood.repositories import social_accounts as accounts
@@ -198,7 +199,8 @@ async def create_sandbox_account(
 ) -> SocialAccountOut:
     """Connect a fake Instagram account for local development: with ``platform: facebook`` a fake
     Facebook Page (GR-29), with ``platform: whatsapp`` a fake WhatsApp number with approved
-    templates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195)."""
+    templates (GR-23), with ``platform: youtube`` a fake YouTube channel (C-195), with
+    ``platform: telegram`` fake Telegram chats (C-239)."""
     _require_sandbox(request)
     acct = await service.connect_sandbox(
         session,
@@ -228,6 +230,8 @@ async def sandbox_inbound(
         return SandboxInboundResult(stored=len(stored))
     if acct.platform == "whatsapp":
         return await _sandbox_whatsapp(session, acct, body)
+    if acct.platform == "telegram":
+        return await _sandbox_telegram(session, acct, body)
     if body.kind in ("status", "quality", "order"):
         raise ApiError("conflict", "Statuses, orders and quality updates are for WhatsApp numbers.")
     payload = _sandbox_payload(acct.platform_account_id, body)
@@ -260,6 +264,34 @@ async def _sandbox_youtube(session: AsyncSession, acct: SocialAccount) -> Sandbo
     await session.commit()
     await enqueue_poll(acct.id, acct.workspace_id)
     return SandboxInboundResult(stored=0)
+
+
+async def _sandbox_telegram(
+    session: AsyncSession, acct: SocialAccount, body: SandboxInbound
+) -> SandboxInboundResult:
+    """A customer's Telegram message, as the update the bot would get. A ``from_id`` of digits is
+    the customer's Telegram id."""
+    if body.kind != "dm":
+        raise ApiError("conflict", "Telegram chats take DMs only.")
+    chosen = body.from_id or ""
+    sender = int(chosen) if chosen.isdigit() else 10**9 + secrets.randbelow(10**9)
+    person = {"id": sender, "is_bot": False, "first_name": body.from_username or "Sandbox customer"}
+    event = split_telegram(
+        {
+            "update_id": secrets.randbits(48),
+            "business_message": {
+                "business_connection_id": acct.app_scoped_id,
+                "message_id": secrets.randbits(31),
+                "date": int(time.time()),
+                "from": person,
+                "chat": {**person, "type": "private", "username": body.from_username},
+                "text": body.text or "",
+            },
+        }
+    )
+    assert event is not None
+    stored = await store_and_enqueue(session, WebhookProvider.TELEGRAM, [event])
+    return SandboxInboundResult(stored=len(stored))
 
 
 async def _sandbox_whatsapp(

@@ -76,6 +76,8 @@ _LONG_TOKEN = re.compile(
     r"(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{40,}"
     r"(?![A-Za-z0-9_-])"
 )
+# Telegram puts the bot token in the address: /bot<id>:<secret>/ (C-239).
+_BOT_TOKEN = re.compile(r"\bbot\d+(?::|%3A)[A-Za-z0-9_-]+")
 _QUERY = re.compile(r"\?[^\s\"'#]*")
 
 _initialized: Component | None = None
@@ -203,6 +205,7 @@ def scrub_text(value: str) -> str:
     value = _BEARER.sub(r"\1 [redacted]", value)
     value = _JWT.sub("[jwt]", value)
     value = _LONG_TOKEN.sub("[token]", value)
+    value = _BOT_TOKEN.sub("bot[token]", value)
     return value
 
 

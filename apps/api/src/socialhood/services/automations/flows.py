@@ -18,7 +18,8 @@ Structure, checked on every save (a broken graph is never stored):
 
 On a Facebook Page (GR-29) a message is at most 2,000 characters, and three things Messenger lacks
 are refused: a branch on following the Page, the "View profile" button (Instagram's profile) and
-a question that asks for marketing consent (no consent record for Facebook yet).
+a question that asks for marketing consent (no consent record for Facebook yet). Telegram (C-239)
+lacks the same three; its messages may have 4,096 characters.
 
 And what Instagram allows along every path from the start (``_path_errors``):
 - a comment's flow starts with its first message, a private reply: text and buttons only, no
@@ -105,11 +106,17 @@ COPY = {
         "Messenger doesn't say whether someone follows your Page. Remove this branch or use "
         "another condition."
     ),
+    "telegram_follows": (
+        "Telegram accounts have no followers to check. Remove this branch or use another condition."
+    ),
     "facebook_profile_button": (
         "The profile button opens an Instagram profile. Give this button a link instead."
     ),
     "facebook_consent": (
         "Facebook doesn't record marketing consent yet. Turn off the consent question."
+    ),
+    "telegram_consent": (
+        "Telegram doesn't record marketing consent yet. Turn off the consent question."
     ),
     "ai_instructions": validation.COPY["ai_instructions_missing"],
     "answer_field": "Choose the field to save the answer to.",
@@ -469,7 +476,7 @@ def _send_errors(i: int, step: SendStep, ctx: Context) -> list[FieldError]:
     for b, button in enumerate(step.buttons):
         where = path(i, f"buttons.{b}.url")
         if button.profile:
-            if ctx.platform == "facebook":
+            if ctx.platform in validation.NO_FOLLOWERS:
                 errors.append(FieldError(path(i, f"buttons.{b}"), COPY["facebook_profile_button"]))
             continue
         if not button.url:
@@ -496,8 +503,8 @@ def _ask_errors(i: int, step: AskStep, ctx: Context) -> list[FieldError]:
         extra = getattr(step, part)
         if extra.strip():
             errors += _text_errors(path(i, part), extra, ctx, buttons=False)
-    if step.consent and ctx.platform == "facebook":
-        errors.append(FieldError(path(i, "consent"), COPY["facebook_consent"]))
+    if step.consent and ctx.platform in validation.NO_FOLLOWERS:
+        errors.append(FieldError(path(i, "consent"), COPY[f"{ctx.platform}_consent"]))
     where = path(i, "field_key")
     if step.field_key is None:
         if step.expect == "text":
@@ -520,8 +527,8 @@ def _branch_errors(i: int, step: BranchStep, ctx: Context) -> list[FieldError]:
                 errors.append(FieldError(where, COPY["field_missing"]))
             case FieldCondition(op="equals", value=value) if not (value or "").strip():
                 errors.append(FieldError(where, COPY["value_missing"]))
-            case FollowsCondition() if ctx.platform == "facebook":
-                errors.append(FieldError(where, COPY["facebook_follows"]))
+            case FollowsCondition() if ctx.platform in validation.NO_FOLLOWERS:
+                errors.append(FieldError(where, COPY[f"{ctx.platform}_follows"]))
     return errors
 
 

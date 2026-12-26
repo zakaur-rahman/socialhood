@@ -35,6 +35,7 @@ class WebhookProvider(StrEnum):
     RAZORPAY = "razorpay"  # GR-32: payment link webhooks
     DODO = "dodo"
     CLERK = "clerk"
+    TELEGRAM = "telegram"  # C-239
 
 
 class WebhookStatus(StrEnum):

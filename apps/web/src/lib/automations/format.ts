@@ -16,6 +16,8 @@ import type {
 import { timeAgo } from "@/lib/time";
 import { formatDayTime, zonedParts } from "@/lib/tz";
 
+import { networkName } from "./limits";
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -46,10 +48,10 @@ export const TRIGGER_LABEL_IG: Record<TriggerName, string> = {
   default_reply: "Any other message (default reply)",
 };
 
-/** The same labels said for the account's platform (GR-29): a Facebook Page's say Facebook. */
+/** The same labels said for the account's platform (GR-29): "Facebook DM keyword". */
 export function triggerLabel(trigger: TriggerName, platform?: Platform | null): string {
   const label = TRIGGER_LABEL_IG[trigger];
-  return platform === "facebook" ? label.replace("Instagram", "Facebook") : label;
+  return label.replace("Instagram", networkName(platform));
 }
 
 export const MATCH_LABEL: Record<MatchMode, string> = {

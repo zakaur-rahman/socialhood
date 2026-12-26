@@ -322,4 +322,15 @@ describe("deleting an account's data (C-067)", () => {
     const { card } = renderCard({ platform: "youtube", capabilities: ["comments", "account_insights"] });
     expect(within(card).queryByTestId("reconnect-insights")).not.toBeInTheDocument();
   });
+
+  it("a Telegram account has AI replies but no comments, and says when it can't answer (C-239)", async () => {
+    const { card } = renderCard({ platform: "telegram", username: "maplebakery", capabilities: ["read_receipts"] });
+    expect(within(card).getByRole("combobox", { name: /AI replies/ })).toBeInTheDocument();
+    await openSettings(card);
+    expect(within(card).queryByText("Hide spam comments")).toBeNull();
+    expect(within(card).getByTestId("telegram-no-reply")).toBeInTheDocument();
+    cleanup();
+    const ok = renderCard({ platform: "telegram", capabilities: ["dm_send"] });
+    expect(within(ok.card).queryByTestId("telegram-no-reply")).toBeNull();
+  });
 });

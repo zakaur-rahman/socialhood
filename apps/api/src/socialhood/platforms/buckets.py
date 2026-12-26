@@ -31,6 +31,7 @@ class Bucket(StrEnum):
     IG_CONVERSATIONS = "ig_conversations"
     IG_INSIGHTS = "ig_insights"  # live counts and insights for the metric snapshots (FR-ANL-01)
     WA_SEND = "wa_send"
+    TG_SEND = "tg_send"  # Telegram, for our bot as a whole (C-239)
 
 
 PRIVATE_REPLY_BURST = 20
@@ -51,6 +52,8 @@ SPECS: dict[Bucket, BucketSpec] = {
     # paces bursts (a worker catching up after downtime) at the Conversations API's rate.
     Bucket.IG_INSIGHTS: BucketSpec(capacity=10, per_second=2),
     Bucket.WA_SEND: BucketSpec(capacity=80, per_second=80),
+    # A Telegram bot may send about 30 messages a second to everyone together.
+    Bucket.TG_SEND: BucketSpec(capacity=25, per_second=25),
 }
 
 # Tokens and last refill time in one hash; refill, then take one if available.
@@ -102,6 +105,8 @@ class TokenBuckets:
     async def take(self, bucket: Bucket, account_id: str, *, now: float | None = None) -> float:
         """Take one token. Return 0 when granted, else the seconds until one is free."""
         spec = SPECS[bucket]
+        if bucket is Bucket.TG_SEND:  # the bot's limit, shared by every account
+            account_id = "bot"
         result = await self._take(
             keys=[f"bucket:{bucket}:{account_id}"],
             args=[spec.capacity, spec.per_second, time.time() if now is None else now],
