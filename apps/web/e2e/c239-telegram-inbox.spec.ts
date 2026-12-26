@@ -23,6 +23,20 @@ test.describe("C-239 Telegram inbox", () => {
     await composer.press("Enter");
     const bubble = log.locator("[data-direction='outbound']").filter({ hasText: reply });
     await expect(bubble.getByRole("img", { name: "Sent" })).toBeVisible();
+
+    // C-240: change the sent reply, then take it back.
+    const row = log.locator("[data-direction='outbound']");
+    await row.hover();
+    await row.getByRole("button", { name: "Edit" }).click();
+    const edited = unique("Yes, until 3 pm");
+    await page.getByRole("dialog", { name: "Edit message" }).getByRole("textbox", { name: "Message" }).fill(edited);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(row.getByText(edited)).toBeVisible();
+    await expect(row.getByText("Edited ·")).toBeVisible();
+    await row.hover();
+    await row.getByRole("button", { name: "Unsend" }).click();
+    await page.getByRole("alertdialog", { name: "Unsend this message?" }).getByRole("button", { name: "Unsend" }).click();
+    await expect(row.getByText("Message unsent")).toBeVisible();
   });
 
   test("Connections offers Telegram and shows what to do there", async ({ page, api, workspace }) => {

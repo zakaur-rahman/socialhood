@@ -104,14 +104,22 @@ def tap_update(message_id: int, data: str, *, sender: dict[str, Any] = CUSTOMER)
 class FakeTelegram:
     """``said`` is what the bot wrote; ``known`` what getBusinessConnection finds."""
 
+    router: respx.MockRouter
     said: list[dict[str, Any]] = field(default_factory=list)
     known: dict[str, dict[str, Any]] = field(default_factory=dict)
     business_mode: bool = True
+    calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    photo: dict[str, str] | None = None  # the customer's profile picture, as getChat gives it
+    refuse: dict[str, str] = field(default_factory=dict)  # method -> why Telegram refuses it
 
     def answer(self, request: httpx.Request) -> httpx.Response:
         method = request.url.path.rsplit("/", 1)[-1]
         params = json.loads(request.content or b"{}")
         result: Any = True
+        self.calls.append((method, params))
+        if method in self.refuse:
+            why = {"ok": False, "description": self.refuse[method]}
+            return httpx.Response(400, json=why)
         if method == "getMe":
             result = {
                 "id": 1,
@@ -125,13 +133,19 @@ class FakeTelegram:
             result = self.known.get(params["business_connection_id"])
             if result is None:
                 return httpx.Response(400, json={"ok": False, "description": "Bad Request"})
+        elif method == "getChat":
+            result = {"id": params["chat_id"], "type": "private"}
+            if self.photo:
+                result["photo"] = self.photo
+        elif method == "getFile":
+            result = {"file_id": params["file_id"], "file_path": "profile_photos/file_1.jpg"}
         return httpx.Response(200, json={"ok": True, "result": result})
 
 
 @pytest.fixture
 def telegram() -> Iterator[FakeTelegram]:
-    fake = FakeTelegram()
     with respx.mock(assert_all_called=False, assert_all_mocked=False) as router:
+        fake = FakeTelegram(router)
         router.post(url__startswith=f"https://api.telegram.org/bot{TOKEN}/").mock(
             side_effect=fake.answer
         )

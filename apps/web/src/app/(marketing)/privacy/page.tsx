@@ -96,8 +96,8 @@ function sections(): LegalSection[] {
             </li>
             <li>
               Telegram messages in the private chats you let our bot into, from when you connect: text, attachments, edits
-              and deletions, and the name and username of the person you are chatting with. You choose the chats in
-              Telegram. We drop Telegram&apos;s own service messages, such as login codes, without storing them.
+              and deletions, and the name, username and profile picture of the person you are chatting with. We keep a copy
+              of the picture, which we delete with the account&apos;s data. You choose the chats in Telegram. We drop Telegram&apos;s own service messages, such as login codes, without storing them.
             </li>
             <li>Comments and replies on your Instagram posts and Reels and on your Facebook Page&apos;s posts.</li>
             <li>

@@ -149,6 +149,27 @@ class SandboxAdapter:
             raise failure
         outbox.record_reaction(acct.platform_account_id, recipient_ref, platform_message_id, emoji)
 
+    async def edit_message(
+        self, acct: SocialAccount, recipient_ref: str, platform_message_id: str, text: str
+    ) -> None:
+        self._change(platform_message_id, text)
+
+    async def unsend_message(self, acct: SocialAccount, platform_message_id: str) -> None:
+        self._change(platform_message_id, None)
+
+    def _change(self, platform_message_id: str, text: str | None) -> None:
+        from socialhood.platforms.sandbox import outbox
+
+        failure = outbox.failure_for_text(text, "change")
+        if failure is not None:
+            raise failure
+        outbox.CHANGES.append((platform_message_id, text))
+
+    async def show_typing(self, acct: SocialAccount, recipient_ref: str) -> None:
+        from socialhood.platforms.sandbox import outbox
+
+        outbox.TYPING.append((acct.platform_account_id, recipient_ref))
+
     async def download_media(self, acct: SocialAccount, ref: InboundMediaRef) -> MediaDownload:
         from socialhood.platforms.sandbox import history
 

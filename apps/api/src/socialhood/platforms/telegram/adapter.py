@@ -28,6 +28,7 @@ from socialhood.platforms.web.adapter import WebAdapter
 
 CAN_REPLY = "can_reply"
 CAN_READ = "can_read_messages"
+CAN_UNSEND = "can_delete_sent_messages"
 # Attachment type -> (method, the parameter that takes the file's address)
 SEND_METHODS = {
     "image": ("sendPhoto", "photo"),
@@ -40,9 +41,11 @@ SEND_METHODS = {
 def capabilities(scopes: list[str] | None) -> frozenset[Capability]:
     found: set[Capability] = set()
     if CAN_REPLY in (scopes or []):
-        found |= {Capability.DM_SEND, Capability.DM_ATTACHMENTS}
+        found |= {Capability.DM_SEND, Capability.DM_ATTACHMENTS, Capability.EDIT_SENT}
     if CAN_READ in (scopes or []):
         found.add(Capability.READ_RECEIPTS)
+    if CAN_UNSEND in (scopes or []):
+        found.add(Capability.UNSEND)
     return frozenset(found)
 
 
@@ -92,7 +95,16 @@ class TelegramAdapter(WebAdapter):
     async def fetch_contact_profile(
         self, acct: SocialAccount, platform_user_id: str
     ) -> ContactProfile | None:
-        return None  # the name and username arrive with each message
+        """Only the picture: the name and username arrive with each message. None in the answer
+        when they have no picture or hide it."""
+        chat = await self._api().call("getChat", chat_id=int(platform_user_id))
+        photo = chat.get("photo") if isinstance(chat, dict) else None
+        return ContactProfile(
+            name=None,
+            username=None,
+            profile_picture_url=None,
+            picture_media_id=photo.get("small_file_id") if isinstance(photo, dict) else None,
+        )
 
     async def send_message(
         self, acct: SocialAccount, recipient_ref: str, message: OutboundMessage
@@ -131,6 +143,33 @@ class TelegramAdapter(WebAdapter):
     ) -> None:
         raise PlatformError(
             "reaction_not_supported", message="Telegram doesn't let apps react in these chats."
+        )
+
+    async def edit_message(
+        self, acct: SocialAccount, recipient_ref: str, platform_message_id: str, text: str
+    ) -> None:
+        await self._api().call(
+            "editMessageText",
+            business_connection_id=self._connection(acct),
+            chat_id=int(recipient_ref),
+            message_id=_message_id(platform_message_id),
+            text=text,
+        )
+
+    async def unsend_message(self, acct: SocialAccount, platform_message_id: str) -> None:
+        await self._api().call(
+            "deleteBusinessMessages",
+            business_connection_id=self._connection(acct),
+            message_ids=[_message_id(platform_message_id)],
+        )
+
+    async def show_typing(self, acct: SocialAccount, recipient_ref: str) -> None:
+        """Telegram shows it for 5 seconds, or until our message arrives."""
+        await self._api().call(
+            "sendChatAction",
+            business_connection_id=self._connection(acct),
+            chat_id=int(recipient_ref),
+            action="typing",
         )
 
     async def download_media(self, acct: SocialAccount, ref: InboundMediaRef) -> MediaDownload:

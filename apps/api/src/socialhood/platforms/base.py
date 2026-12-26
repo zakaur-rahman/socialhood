@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from socialhood.models.connections import SocialAccount
 from socialhood.platforms.capabilities import Capability
@@ -32,6 +32,8 @@ class ContactProfile:
     username: str | None
     profile_picture_url: str | None
     follows_business: bool | None = None  # Instagram's is_user_follow_business (FR-AUT-22)
+    # A picture only we can fetch (Telegram's file id): services/ingest_followups stores a copy.
+    picture_media_id: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -296,6 +298,20 @@ class PublishingQuota:
     @property
     def remaining(self) -> int:
         return max(0, self.limit - self.used)
+
+
+@runtime_checkable
+class SentMessages(Protocol):
+    """What an adapter adds where the platform lets us change what we sent and show that a reply
+    is coming (Telegram, C-240). Check the account's EDIT_SENT and UNSEND first."""
+
+    async def edit_message(
+        self, acct: SocialAccount, recipient_ref: str, platform_message_id: str, text: str
+    ) -> None: ...
+
+    async def unsend_message(self, acct: SocialAccount, platform_message_id: str) -> None: ...
+
+    async def show_typing(self, acct: SocialAccount, recipient_ref: str) -> None: ...
 
 
 class PlatformAdapter(Protocol):

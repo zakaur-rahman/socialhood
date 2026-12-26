@@ -10893,7 +10893,7 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
 - **Replies** only within 24 hours of the customer's last message, as Telegram allows; there is no
   exception to buy, so later messages are refused with that reason.
 - **Not in it:** reactions (Telegram doesn't offer them to bots in these chats), documents other than
-  PDF, customers' profile pictures, older messages from before connecting, broadcasts and sequences,
+  PDF, customers' profile pictures (added in C-240), older messages from before connecting, broadcasts and sequences,
   marketing consent questions, and entry links.
 - **Shortcut:** the id of a bot added before Connect is pressed is kept in Redis only; if it is lost
   the business adds the bot again.
@@ -11002,3 +11002,27 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   - **The post card holds Overview, Engagement and Audience,** so there is one bar fewer on top.
   - Follows and unfollows moved from their own card into Interactions.
 - Nothing the platforms give was removed.
+
+## C-240: Telegram after the first real chat (owner, 2026-12-26)
+
+- **Why:** the owner connected a real account, and asked for everything the test showed to be fixed
+  and for what else the bot's permissions allow.
+- **Fixed:**
+  - Pressing Start again after Connect said the link had expired. While the bot isn't added yet, it
+    now repeats the last step, which has a button to Telegram Business (`tg://settings/business`,
+    accepted by Telegram on 2026-12-26). There is no link to the Chatbots page itself.
+  - The bot, the dialog and the account card name the permissions to turn on: Reply to Messages,
+    Mark Messages as Read and Delete Sent Messages. Telegram offers no way to choose them for the
+    owner.
+  - Caddy's access log held the webhook's secret header; it is removed before the line is written.
+- **Added:**
+  - **Edit and Unsend** on a reply sent from Amplychat (`PATCH` and `DELETE` on the message), by the
+    account's capabilities `edit_sent` and `unsend`. Editing is for plain text and inside the
+    24 hours. The message changes in the inbox only after Telegram agreed.
+  - **"typing"** in the customer's chat while Auto mode writes, only where Auto may answer. Telegram
+    shows it for 5 seconds, so a slower answer has a gap.
+  - **The customer's picture,** copied to our storage because the address of a Telegram file holds
+    the bot's token. Our copies are deleted with the account's data.
+- **Not used, on purpose:** deleting customers' messages, reading or changing the owner's profile,
+  gifts and Stars. An inbox doesn't need them, and the bot shouldn't hold rights it doesn't use.
+  Stories (`can_manage_stories`) belong with channel posting, a later step.

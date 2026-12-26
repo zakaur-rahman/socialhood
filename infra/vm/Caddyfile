@@ -46,6 +46,8 @@
 		output stdout
 		format filter {
 			wrap json
+			# The code that proves an update is from Telegram: like the signatures we check, but reusable.
+			request>headers>X-Telegram-Bot-Api-Secret-Token delete
 			request>uri query {
 				delete code
 				delete state

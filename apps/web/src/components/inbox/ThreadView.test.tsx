@@ -302,6 +302,79 @@ describe("ThreadView: reply and react (GR-42)", () => {
   });
 });
 
+describe("ThreadView: change a sent Telegram message (C-240)", () => {
+  const reply = message({
+    id: "t2",
+    conversation_id: "c5",
+    direction: "outbound",
+    source: "human",
+    status: "sent",
+    text: "Until 6",
+    occurred_at: "2026-09-28T11:56:00Z",
+  });
+  const inTelegram = message({ ...reply, id: "t3", source: "native_app", text: "Typed in Telegram" });
+
+  function open(capabilities: string[], extra: Record<string, (call: Call) => Response> = {}) {
+    threads.c5 = [inTelegram, reply, message({ id: "t1", conversation_id: "c5", text: "Is it open?", occurred_at: "2026-09-28T11:55:00Z" })];
+    const chat = conversation({ id: "c5", platform: "telegram" });
+    const telegram = { ...account(), id: chat.social_account_id, platform: "telegram", capabilities } as ReturnType<typeof account>;
+    return renderWithApi(<ThreadView key="c5" conversationId="c5" />, {
+      handlers: {
+        ...handlers(() => noContent(), { c5: chat }),
+        "GET /v1/w/:wid/social-accounts": () => json({ items: [telegram] }),
+        ...extra,
+      },
+    });
+  }
+
+  it("Edit saves the new text, and only our own Amplychat message offers it", async () => {
+    const { calls } = open(["dm_send", "edit_sent", "unsend"], {
+      "PATCH /v1/w/:wid/conversations/:id/messages/:mid": () =>
+        json({ ...reply, text: "Until 7", edited_at: "2026-09-28T11:58:00Z" }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit message" });
+    const box = within(dialog).getByRole("textbox", { name: "Message" });
+    expect(box).toHaveValue("Until 6");
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.clear(box);
+    await user.type(box, "Until 7");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const patch = calls.find((c) => c.method === "PATCH")!;
+    expect(patch.path).toContain("/conversations/c5/messages/t2");
+    expect(patch.body).toEqual({ text: "Until 7" });
+    expect(await screen.findByText("Until 7")).toBeInTheDocument();
+  });
+
+  it("Unsend asks first; a refusal keeps the message and the question", async () => {
+    let refuse = true;
+    const { calls } = open(["dm_send", "edit_sent", "unsend"], {
+      "DELETE /v1/w/:wid/conversations/:id/messages/:mid": () =>
+        refuse ? problem(502, "platform_unavailable", "Telegram didn't respond") : json({ ...reply, text: null, deleted_at: "2026-09-28T11:58:00Z" }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Unsend" }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    const ask = screen.getByRole("alertdialog", { name: "Unsend this message?" });
+    await user.click(within(ask).getByRole("button", { name: "Unsend" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    refuse = false;
+    await user.click(await within(ask).findByRole("button", { name: "Unsend" }));
+    expect(await screen.findByText("Message unsent")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("offers only what the account's permissions allow", async () => {
+    open(["dm_send", "edit_sent"]);
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unsend" })).not.toBeInTheDocument();
+  });
+});
+
 describe("ThreadView: a WhatsApp cart (C-218)", () => {
   it("shows the order card in the bubble and the order's reply in the AI draft's place", async () => {
     const cart = message({ id: "m9", conversation_id: "c9", text: "Order #1: 1 x Handloom Saree", order: { id: "o1", number: 1 } });

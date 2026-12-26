@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -190,6 +190,9 @@ async def _fetch(
         )
         return _Read(None, now)
     if profile is not None:
+        if profile.picture_media_id:
+            url = await _copy_picture(deps, acct, platform_user_id, profile.picture_media_id)
+            profile = replace(profile, profile_picture_url=url)
         cached = {**asdict(profile), "fetched_at": now.isoformat()}
         try:
             await redis.set(
@@ -200,6 +203,34 @@ async def _fetch(
         except Exception:
             log.warning("contact_profile_cache_failed", account_id=str(acct.id))
     return _Read(profile, now)
+
+
+def picture_id(workspace_id: uuid.UUID, account_id: uuid.UUID, platform_user_id: str) -> str:
+    """Where our copy of a contact's picture is stored: one per contact, so a new picture
+    replaces the old one and deleting the account finds it (services/account_deletion)."""
+    name = uuid.uuid5(account_id, platform_user_id).hex
+    return f"{workspace_folder(workspace_id, AssetPurpose.INBOUND)}/contacts/{name}"
+
+
+async def _copy_picture(
+    deps: PlatformDeps, acct: SocialAccount, platform_user_id: str, media_id: str
+) -> str | None:
+    """Our copy of a picture whose address only we may use. Best effort: None keeps initials."""
+    storage = Cloudinary(deps.http, deps.settings)
+    if not storage.configured:
+        return None
+    folder, _, name = picture_id(acct.workspace_id, acct.id, platform_user_id).rpartition("/")
+    try:
+        picture = await adapter_for(acct, deps).download_media(
+            acct, InboundMediaRef(kind="image", url=None, media_id=media_id)
+        )
+        stored = await storage.upload(
+            picture.content, folder=folder, resource_type="image", public_id=name, filename=name
+        )
+    except (PlatformError, CloudinaryError, httpx.HTTPError) as error:
+        log.warning("contact_picture_unavailable", account_id=str(acct.id), error=str(error))
+        return None
+    return stored.secure_url
 
 
 # ---------------------------------------------------------------- inbound media (TR-MED-03)

@@ -38,7 +38,9 @@ from socialhood.platforms.whatsapp.health import NumberHealth
 DIRECTIVE = re.compile(r"\[sandbox:fail=([a-z_]+)\]")
 KEEP = 200
 
-SendKind = Literal["send", "private_reply", "comment_reply", "moderation", "ice_breakers", "react"]
+SendKind = Literal[
+    "send", "private_reply", "comment_reply", "moderation", "ice_breakers", "react", "change"
+]
 ModerationAction = Literal["hide", "unhide", "delete"]
 
 
@@ -79,6 +81,8 @@ COMMENT_REPLIES: deque[SandboxCommentReply] = deque(maxlen=KEEP)
 MODERATION: deque[SandboxModeration] = deque(maxlen=KEEP)
 REACTIONS: deque[SandboxReaction] = deque(maxlen=KEEP)  # GR-42
 SEEN: deque[tuple[str, str]] = deque(maxlen=KEEP)  # (account_ref, recipient_ref) marked seen
+TYPING: deque[tuple[str, str]] = deque(maxlen=KEEP)  # (account_ref, recipient_ref) shown typing
+CHANGES: deque[tuple[str, str | None]] = deque(maxlen=KEEP)  # (message id, new text; None: unsent)
 _FAILURES: deque[tuple[SendKind | None, PlatformError]] = deque()
 ICE_BREAKERS: dict[str, list[IceBreaker]] = {}  # account ref -> the starters last set (GR-11)
 NUMBER_HEALTH: dict[str, NumberHealth] = {}  # WhatsApp account ref -> its quality and tier (GR-23)
@@ -138,6 +142,8 @@ def reset() -> None:
     MODERATION.clear()
     REACTIONS.clear()
     SEEN.clear()
+    TYPING.clear()
+    CHANGES.clear()
     _FAILURES.clear()
     FOLLOWS.clear()
     ICE_BREAKERS.clear()

@@ -25,6 +25,7 @@ from socialhood.platforms.events import (
     MessageEdit,
 )
 from socialhood.platforms.registry import adapter_for
+from socialhood.platforms.telegram.adapter import capabilities
 from socialhood.platforms.telegram.client import webhook_secret
 from socialhood.platforms.telegram.parse import parse_event
 from socialhood.platforms.telegram.webhooks import split_update
@@ -179,7 +180,9 @@ def test_what_the_business_allowed_decides_what_we_can_do(
         Capability.DM_SEND,
         Capability.DM_ATTACHMENTS,
         Capability.READ_RECEIPTS,
+        Capability.EDIT_SENT,
     }
+    assert Capability.UNSEND in capabilities(["can_delete_sent_messages"])
     acct.scopes = []
     assert adapter.capabilities_for(acct) == frozenset()
 
