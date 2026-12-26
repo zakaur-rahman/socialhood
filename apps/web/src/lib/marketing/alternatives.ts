@@ -83,10 +83,10 @@ export const ALTERNATIVES: Alternative[] = [
     name: SITE_NAME,
     channels: ["instagram", "whatsapp", "web"],
     // COMPARE_MANYCHAT "Which fits you" (ours)
-    bestFor: "Businesses and creators who want Instagram, Facebook, WhatsApp and website chat in one inbox, with AI that answers from their own knowledge.",
+    bestFor: "Businesses and creators who want Instagram, Facebook, WhatsApp, Telegram and website chat in one inbox, with AI that answers from their own knowledge.",
     strengths: [
       // OURS_CHANNELS, OURS_AI
-      "Instagram, Facebook, WhatsApp and a website chat widget in one inbox.",
+      "Instagram, Facebook, WhatsApp, Telegram and a website chat widget in one inbox.",
       "AI that answers only from your documents, Q&A, products and website pages, with hand-off to a person.",
       // OURS_COMMENT_ANALYSIS, OURS_PUBLISHING
       "Comment analysis for each post, and Instagram and Facebook publishing from a calendar.",
@@ -98,7 +98,7 @@ export const ALTERNATIVES: Alternative[] = [
       "No free-form flow canvas, and no share-to-DM or follow triggers.",
       // OURS_BROADCASTS, OURS_CHANNELS
       "WhatsApp broadcasts are coming soon.",
-      "No TikTok, Telegram, SMS or email channels.",
+      "No TikTok, SMS or email channels.",
     ],
     // OURS_PRICE (no price of ours is written; the pricing page reads the plan list)
     price: "A Free plan with no card. See the pricing page for the paid plans.",

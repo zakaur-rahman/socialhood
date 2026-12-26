@@ -20,6 +20,7 @@ CURRENT = {
     "analysis": 1,
     "suggest": 4,
     "summary": 2,
+    "comment_reply": 1,  # C-241: AI suggest in the comment reply box
     "comment_analysis": 2,  # v2: platform-neutral (YouTube comments, YT4)
     "post_summary": 1,
     # The composer's Write with AI and Suggest hashtags (FR-PUB-02, T7.4).

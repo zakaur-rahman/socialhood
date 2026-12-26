@@ -2216,7 +2216,7 @@ body:has(.site) {
     & .xp-plans-note { background: var(--s-surface); }
     & .xp-plans-note p { margin: 0; font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); }
     & .xp-detail { margin-top: var(--space-head); }
-    & .xp-groups { display: grid; gap: var(--space-6); max-width: 58rem; }
+    & .xp-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); max-width: 58rem; }
     & .xp-group { padding: var(--space-8); background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--r-xl); }
     & .xp-group-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin: 0 0 var(--space-4); font-size: var(--fs-h3); line-height: var(--lh-h3); letter-spacing: var(--tr-h3); font-weight: 700; }
     & .xp-group .ico { background: var(--s-surface-2); }

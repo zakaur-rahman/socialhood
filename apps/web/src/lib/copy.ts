@@ -31,7 +31,7 @@ export const emptyStates = {
   },
   connections: {
     title: "Connect an account",
-    body: "Messages from Instagram, Facebook and WhatsApp will appear here.",
+    body: "Messages from Instagram, Facebook, WhatsApp and Telegram will appear here.",
   },
   inboxNoConversations: {
     title: "No conversations yet",
@@ -532,7 +532,7 @@ const LIMIT_COPY: Record<string, LimitCopy> = {
   },
   accounts_per_platform: {
     limitTitle: "Account limit reached",
-    includes: (n) => `${counted(n, "WhatsApp number", "WhatsApp numbers")} and ${counted(n, "Facebook Page", "Facebook Pages")}`,
+    includes: (n) => `${counted(n, "WhatsApp number", "WhatsApp numbers")}, ${counted(n, "Facebook Page", "Facebook Pages")} and ${counted(n, "Telegram account", "Telegram accounts")}`,
     unlimited: "connected accounts",
   },
   instagram_accounts: {
@@ -542,7 +542,7 @@ const LIMIT_COPY: Record<string, LimitCopy> = {
   },
   channels_total: {
     limitTitle: "Channel limit reached",
-    includes: (n) => `any ${count.format(n)} of Instagram, Facebook or web chat`,
+    includes: (n) => `any ${count.format(n)} of Instagram, Facebook, Telegram or web chat`,
     unlimited: "channels",
   },
   knowledge_characters: {
@@ -654,7 +654,7 @@ const FEATURE_COPY: Record<string, { feature: string; plans: string; body: strin
     feature: "WhatsApp",
     plans: "Creator and Business",
     target: "pro",
-    body: "Free includes Instagram, Facebook and web chat. Creator and Business add WhatsApp.",
+    body: "Free includes Instagram, Facebook, Telegram and web chat. Creator and Business add WhatsApp.",
   },
 };
 

@@ -28,7 +28,7 @@ describe("the pricing section (C-155 layout)", () => {
     expect(pro.getByText(/A card is required to start the trial/)).toBeInTheDocument();
     expect(card("Creator")).toHaveTextContent("Then ₹999 a month after the 7-day trial. Renews until you cancel in Settings → Billing.");
     expect(pro.getByText("AI Auto mode and suggestions")).toBeInTheDocument();
-    expect(pro.getByText("3 Instagram; 1 each of WhatsApp, Facebook and web chat")).toBeInTheDocument();
+    expect(pro.getByText("3 Instagram; 1 each of WhatsApp, Facebook, Telegram and web chat")).toBeInTheDocument();
     expect(pro.getByRole("link", { name: "Start free, then try Creator" })).toHaveAttribute(
       "href",
       "/sign-up?redirect_url=%2Fapp%3Fplan%3Dpro",
@@ -37,7 +37,7 @@ describe("the pricing section (C-155 layout)", () => {
     const free = within(card("Free"));
     expect(free.getByText("No card needed")).toBeInTheDocument();
     expect(free.getByText("₹0")).toBeInTheDocument();
-    expect(free.getByText("Any 2 of Instagram, Facebook or web chat")).toBeInTheDocument();
+    expect(free.getByText("Any 2 of Instagram, Facebook, Telegram or web chat")).toBeInTheDocument();
     expect(free.queryByText(/WhatsApp/)).toBeNull();
     expect(free.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/sign-up");
 

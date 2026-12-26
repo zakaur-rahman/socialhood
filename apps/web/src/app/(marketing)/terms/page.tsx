@@ -56,7 +56,7 @@ function sections(): LegalSection[] {
         <>
           <p>
             {N} is an inbox and automation tool for Instagram professional accounts, WhatsApp Business numbers, Facebook
-            Pages and website chat. It brings messages and comments into one place, suggests or
+            Pages, Telegram accounts and website chat. It brings messages and comments into one place, suggests or
             sends replies with AI using your knowledge base, runs comment and DM automations, schedules and publishes posts,
             takes orders with payment links, and shows analytics.
           </p>
@@ -79,7 +79,7 @@ function sections(): LegalSection[] {
             they invite.
           </li>
           <li>
-            You may only connect Instagram, Facebook, WhatsApp and other accounts that you or your business own or are
+            You may only connect Instagram, Facebook, WhatsApp, Telegram and other accounts that you or your business own or are
             authorised to manage.
           </li>
         </ul>

@@ -425,7 +425,7 @@ const STORY_REPLIES: AutomationPage = {
   updated: "2026-10-31",
   sections: ["How it works in Amplychat", "Meta's rules for story messages", "Set it up", "An example", "See what it does", "Mistakes to avoid"],
   Body: StoryRepliesBody,
-  limits: [ROW_AUTOMATIONS, ROW_STEPS, { label: "Instagram accounts", free: `Any ${E.channels_total.free} of Instagram, Facebook or web chat`, pro: `${E.instagram_accounts.pro}`, max: `${E.instagram_accounts.max}` }],
+  limits: [ROW_AUTOMATIONS, ROW_STEPS, { label: "Instagram accounts", free: `Any ${E.channels_total.free} of Instagram, Facebook, Telegram or web chat`, pro: `${E.instagram_accounts.pro}`, max: `${E.instagram_accounts.max}` }],
   credits: [CREDIT_FIXED, CREDIT_AUTOMATION_AI, CREDIT_READ],
   faq: [
     {
@@ -922,7 +922,7 @@ const WHATSAPP_AUTOMATION: AutomationPage = {
     {
       question: "Is WhatsApp automation included in the Free plan?",
       answer:
-        "No. WhatsApp starts on Creator. The Free plan covers any two of Instagram, Facebook and website chat, so you can try the AI and the inbox there first. Meta's message fees are separate on every plan.",
+        "No. WhatsApp starts on Creator. The Free plan covers any two of Instagram, Facebook, Telegram and website chat, so you can try the AI and the inbox there first. Meta's message fees are separate on every plan.",
     },
     {
       question: "Can the chatbot answer in my customer's language?",
@@ -1083,7 +1083,7 @@ function WebsiteChatBody() {
       <p>
         An AI chat for your website is a chat window on your pages that answers visitors straight away, from what your business
         knows, and brings a person in when it should. {N}&apos;s website chat is on every plan, and its chats land in the same inbox
-        as your Instagram, Facebook and WhatsApp messages, with the same AI and the same team.
+        as your Instagram, Facebook, WhatsApp and Telegram messages, with the same AI and the same team.
       </p>
 
       <GuideH2>How it works in Amplychat</GuideH2>
@@ -1127,7 +1127,7 @@ function WebsiteChatBody() {
 
       <GuideH2>Where the chats go</GuideH2>
       <p>
-        Every website chat is a conversation in the same inbox as Instagram, Facebook and WhatsApp, tagged with its intent, sentiment and
+        Every website chat is a conversation in the same inbox as Instagram, Facebook, WhatsApp and Telegram, tagged with its intent, sentiment and
         a lead score, so a visitor ready to buy stands out. A visitor who leaves an email becomes a contact with that address,
         and a new lead in the leads list. Your team can be notified in the app, by email or as a push notification when a chat
         needs them, and webhooks can send each new contact to your own tools.

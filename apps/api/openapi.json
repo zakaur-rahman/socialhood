@@ -8179,6 +8179,52 @@
         "title": "CommentStats",
         "type": "object"
       },
+      "CommentSuggestRequest": {
+        "additionalProperties": false,
+        "description": "POST \u2026/comments/{comment_id}/suggest-reply (C-241).",
+        "properties": {
+          "kind": {
+            "default": "reply",
+            "enum": [
+              "reply",
+              "dm"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "CommentSuggestRequest",
+        "type": "object"
+      },
+      "CommentSuggestion": {
+        "description": "A drafted reply, neither stored nor sent; or, without ``text``, the fact the AI is missing\nto answer (``missing_info``, for the business).",
+        "properties": {
+          "missing_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Info"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "CommentSuggestion",
+        "type": "object"
+      },
       "ConnectApproval": {
         "additionalProperties": false,
         "properties": {
@@ -36600,6 +36646,80 @@
           }
         },
         "summary": "Reply To Comment",
+        "tags": [
+          "comments"
+        ]
+      }
+    },
+    "/v1/w/{wid}/comments/{comment_id}/suggest-reply": {
+      "post": {
+        "description": "AI suggest in the reply box (C-241): a reply drafted from the comment, its thread, the\npost's text and the knowledge base. 2 credits; nothing is stored or sent. 402 quota_exceeded\nwithout credits, 409 conflict when AI analysis is off for the account or the comment was\ndeleted, 503 when the AI can't answer.",
+        "operationId": "suggest_comment_reply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentSuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentSuggestion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Suggest Comment Reply",
         "tags": [
           "comments"
         ]

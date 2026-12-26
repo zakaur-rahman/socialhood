@@ -174,7 +174,7 @@ describe("prices and plans", () => {
         { key: "ai_reply_automations", value: false },
       ]),
     ).toEqual([
-      "3 each of Instagram, WhatsApp and Facebook; 1 web chat",
+      "3 each of Instagram, WhatsApp, Facebook and Telegram; 1 web chat",
       "3 team members",
       "Unlimited automations",
       "5,000 AI credits a month, up to about 2,500 AI replies",
@@ -207,7 +207,7 @@ describe("upgrade dialog copy (§4.7, F-15)", () => {
     expect(upgradeTarget("active_automations", "free")).toBe("pro");
     expect(upgradeTarget("active_automations", "pro")).toBe("max");
     expect(upgradeCopy({ code: "quota_exceeded", entitlement: "accounts_per_platform", limit: 1 }).body).toBe(
-      "Your plan includes 1 WhatsApp number and 1 Facebook Page.",
+      "Your plan includes 1 WhatsApp number, 1 Facebook Page and 1 Telegram account.",
     );
     expect(upgradeCopy({ code: "quota_exceeded", entitlement: "knowledge_characters", limit: 200_000 }, { plan: "free" }).body).toBe(
       "Free includes 200,000 characters of knowledge.",

@@ -4,12 +4,15 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { applyComment, removeComment, type CommentPages, type PostPages } from "@/lib/comments/cache";
 
+import { toastError } from "@/lib/toast-error";
+
 import type { Api } from "../client";
 import { useApi } from "../provider";
 import type {
   CommentCounts,
   CommentFilter,
   CommentList,
+  CommentSuggestion,
   PostComment,
   PostDetail,
   PostList,
@@ -133,6 +136,21 @@ export function useReplyToComment(wid: string) {
         }),
       ),
     onSuccess: (comment) => applyComment(queryClient, wid, comment),
+  });
+}
+
+/** C-241: a reply drafted by the AI for the member to edit and send (2 credits). Nothing is sent. */
+export function useSuggestCommentReply(wid: string, commentId: string) {
+  const api = useApi();
+  return useMutation<CommentSuggestion, Error, "reply" | "dm">({
+    mutationFn: (kind) =>
+      unwrap(
+        api.POST("/v1/w/{wid}/comments/{comment_id}/suggest-reply", {
+          params: { path: { wid, comment_id: commentId } },
+          body: { kind },
+        }),
+      ),
+    onError: (error) => toastError(error),
   });
 }
 

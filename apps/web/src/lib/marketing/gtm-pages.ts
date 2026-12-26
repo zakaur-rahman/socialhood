@@ -191,7 +191,7 @@ export const SWITCH_PAGE: GtmPage = {
         },
         {
           title: "Instagram, WhatsApp and Facebook",
-          body: "Facebook Pages and Messenger join the same inbox. Amplychat has no TikTok, Telegram, SMS or email channels.",
+          body: "Facebook Pages and Messenger join the same inbox, and so do the private chats of a Telegram account. Amplychat has no TikTok, SMS or email channels.",
         },
         {
           // Meta's rule against requiring a follow: Kanal (third-party; Manychat's pages don't state it), read 2026-10-22
@@ -276,7 +276,7 @@ export const COMPARE_MANYCHAT: GtmPage = {
     rows: [
       {
         feature: "Channels",
-        ours: { status: "yes", text: "Instagram, WhatsApp, and Facebook Pages with Messenger." },
+        ours: { status: "yes", text: "Instagram, WhatsApp, Facebook Pages with Messenger, Telegram private chats, and website chat." },
         // source: Manychat help centre, read 2026-10-29: Free plan (Instagram, TikTok, Messenger, Telegram), Pro plan (adds WhatsApp, SMS and email), SMS channel (through Twilio), TikTok connection (not for UK or EU accounts). Replaces "TikTok in open beta" (Kanal, 2026-10-22).
         theirs: { status: "yes", text: "Instagram, WhatsApp, Messenger, Telegram, SMS and email, and TikTok outside the UK and EU." },
       },
@@ -609,7 +609,7 @@ export const COMPARE_INTERAKT: GtmPage = {
 
 const OURS_CHANNELS: Cell = {
   status: "yes",
-  text: "Instagram, WhatsApp, Facebook Pages with Messenger, and a website chat widget in one inbox.",
+  text: "Instagram, WhatsApp, Facebook Pages with Messenger, Telegram, and a website chat widget in one inbox.",
 };
 const OURS_AI: Cell = {
   status: "yes",
@@ -920,7 +920,7 @@ export const COMPARE_INRO: GtmPage = {
   eyebrow: "Compare",
   h1: "Inrō vs Amplychat",
   intro:
-    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, Facebook, WhatsApp and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
+    "Inrō is an Instagram-only DM platform with an AI agent, DM campaigns and a CRM. As an Inrō alternative, Amplychat brings Instagram, Facebook, WhatsApp, Telegram and website chat into one inbox, with AI from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1040,7 +1040,7 @@ export const COMPARE_CREATORFLOW: GtmPage = {
   eyebrow: "Compare",
   h1: "CreatorFlow vs Amplychat",
   intro:
-    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, Facebook, WhatsApp and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
+    "CreatorFlow is a simple comment-to-DM tool for Instagram creators, with flat prices by DMs sent. As a CreatorFlow alternative, Amplychat is an inbox for Instagram, Facebook, WhatsApp, Telegram and website chat, with AI that answers from your own knowledge, comment analysis and publishing.",
   blocks: [
     {
       id: "choose",
@@ -1713,9 +1713,9 @@ export function channelsRow(label = "Connected channels"): LimitRow {
   const instagram = E.instagram_accounts as Plans<number>;
   return {
     label,
-    free: `Any ${count.format((E.channels_total as Plans<number | null>).free ?? 0)} of Instagram, Facebook or web chat, no WhatsApp`,
-    pro: `${instagram.pro} Instagram and ${per.pro} each of WhatsApp, Facebook and web chat`,
-    max: `${instagram.max} Instagram and ${per.max} each of WhatsApp and Facebook`,
+    free: `Any ${count.format((E.channels_total as Plans<number | null>).free ?? 0)} of Instagram, Facebook, Telegram or web chat, no WhatsApp`,
+    pro: `${instagram.pro} Instagram and ${per.pro} each of WhatsApp, Facebook, Telegram and web chat`,
+    max: `${instagram.max} Instagram and ${per.max} each of WhatsApp, Facebook and Telegram`,
   };
 }
 
@@ -1980,7 +1980,7 @@ export const FEATURE_AI_INBOX: GtmPage = {
       // settings.broadcasts_enabled = False (O-11, the consent review).
       { title: "WhatsApp broadcasts", status: "soon", body: "Broadcasts are built and open after our review of consent rules." },
       // SWITCH_PAGE "Instagram, WhatsApp and Facebook"; platforms/.
-      { title: "Other channels", status: "no", body: "Amplychat has no TikTok, Telegram, SMS or email inbox." },
+      { title: "Other channels", status: "no", body: "Amplychat has no TikTok, SMS or email inbox." },
     ],
     audience: {
       // models/ai.py Intent.COLLABORATION.

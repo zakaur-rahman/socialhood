@@ -84,6 +84,7 @@ const STRIP: { key: "all" | Platform; label: string }[] = [
   { key: "all", label: "All" },
   { key: "instagram", label: PLATFORM_LABEL.instagram },
   { key: "whatsapp", label: PLATFORM_LABEL.whatsapp },
+  { key: "telegram", label: PLATFORM_LABEL.telegram },
   { key: "web", label: PLATFORM_LABEL.web },
 ];
 
@@ -159,7 +160,7 @@ const ROWS: RowData[] = [
   },
   { id: "theo", name: "Theo", shade: 6, platform: "instagram", ago: "12m", unread: true, text: <span>Are you open late on Friday?</span> },
   { id: "nina", name: "Nina", shade: 3, platform: "whatsapp", ago: "26m", unread: true, text: <span>What time do you open on Sunday?</span> },
-  { id: "ria", name: "Ria", shade: 1, platform: "instagram", ago: "34m", text: <span>You: See you on Saturday!</span> },
+  { id: "ria", name: "Ria", shade: 1, platform: "telegram", ago: "34m", text: <span>You: See you on Saturday!</span> },
   { id: "lena", name: "Lena", shade: 5, platform: "instagram", ago: "38m", text: <span>Can I book a table for six?</span> },
   { id: "leo", name: "Leo M.", shade: 4, platform: "whatsapp", ago: "41m", text: <span>You: Your pickup is ready.</span> },
   { id: "visitor", name: "Visitor", shade: 1, platform: "web", ago: "52m", text: <span>Do you take bulk orders?</span> },

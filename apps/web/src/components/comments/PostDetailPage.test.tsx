@@ -63,6 +63,7 @@ type State = {
   reply?: (call: Call, c: PostComment) => Response;
   privateReply?: (call: Call, c: PostComment) => Response;
   summary?: () => Response;
+  suggestReply?: () => Response | Promise<Response>;
   account?: SocialAccount;
 };
 
@@ -88,6 +89,7 @@ function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
         const text = (call.body as { text: string }).text;
         return json(update({ ...find(p.id), public_reply: { text, platform_id: "1799", replied_at: new Date().toISOString() } }));
       },
+      "POST /v1/w/:wid/comments/:id/suggest-reply": () => state.suggestReply?.() ?? json({ text: "A reply draft", missing_info: null }),
       "POST /v1/w/:wid/comments/:id/private-reply": (call, p) => {
         if (state.privateReply) return state.privateReply(call, find(p.id));
         return json(update({ ...find(p.id), private_reply: { message_id: "m9", conversation_id: "c9" } }), 202);
@@ -402,6 +404,52 @@ describe("Comment actions (FR-CMT-04)", () => {
     await user.type(within(row("@kabir")).getByRole("textbox"), "Sorry{Escape}");
     expect(within(row("@kabir")).queryByRole("textbox")).not.toBeInTheDocument();
     expect(posted("/reply")).toHaveLength(0);
+  });
+
+  // C-241
+  it("AI suggest fills the box for the member to edit; Undo brings the old text back; nothing is posted", async () => {
+    const user = userEvent.setup();
+    const { posted } = setup();
+    await screen.findByRole("list", { name: "Comments" });
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "Reply to @priya.styles" }));
+    const box = within(row("@priya.styles")).getByRole("textbox");
+    await user.type(box, "Hi");
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "AI suggest" }));
+
+    await waitFor(() => expect(box).toHaveValue("A reply draft"));
+    expect(posted("/comments/cm-priya/suggest-reply")[0].body).toEqual({ kind: "reply" });
+    expect(posted("/comments/cm-priya/reply")).toHaveLength(0);
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "Undo" }));
+    expect(box).toHaveValue("Hi");
+  });
+
+  it("AI suggest in the DM box asks for a DM, and says what it is missing instead of guessing", async () => {
+    const user = userEvent.setup();
+    const { posted } = setup({ suggestReply: () => json({ text: null, missing_info: "the price of the dress" }) });
+    await screen.findByRole("list", { name: "Comments" });
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "DM @priya.styles" }));
+    const composer = within(row("@priya.styles")).getByTestId("composer-dm");
+    await user.click(within(composer).getByRole("button", { name: "AI suggest" }));
+
+    expect(await within(composer).findByRole("status")).toHaveTextContent("the AI needs: the price of the dress.");
+    expect(within(composer).getByRole("link", { name: "Add it to Knowledge" })).toHaveAttribute("href", expect.stringMatching(/\/knowledge$/));
+    expect(within(composer).getByRole("textbox")).toHaveValue("");
+    expect(posted("/comments/cm-priya/suggest-reply")[0].body).toEqual({ kind: "dm" });
+  });
+
+  it("text typed while the AI is writing is kept", async () => {
+    const user = userEvent.setup();
+    let answer: (response: Response) => void = () => {};
+    setup({ suggestReply: () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await screen.findByRole("list", { name: "Comments" });
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "Reply to @priya.styles" }));
+    await user.click(within(row("@priya.styles")).getByRole("button", { name: "AI suggest" }));
+    const box = within(row("@priya.styles")).getByRole("textbox");
+    await user.type(box, "My own words");
+    answer(json({ text: "A reply draft", missing_info: null }));
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringContaining("your text was kept")));
+    expect(box).toHaveValue("My own words");
   });
 
   it("DM sends the one private reply (202); the row then links to the conversation", async () => {

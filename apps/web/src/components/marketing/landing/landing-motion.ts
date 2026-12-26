@@ -884,11 +884,11 @@ export const PRODUCT_DEMO_TIMELINE: DemoBeat[] = [
   // 5. Switch platform and account: the Select shows on a platform with two accounts, and each new
   // list opens its top conversation, so the thread and the panel always match the list.
   { at: 10400, step: 4, to: "seg-instagram" },
-  { at: 10700, click: true, list: ["maya", "theo", "ria", "lena"], state: { strip: "instagram" } },
+  { at: 10700, click: true, list: ["maya", "theo", "lena"], state: { strip: "instagram" } },
   { at: 11300, to: "acct" },
   { at: 11550, click: true, on: ["menu"] },
   { at: 11850, to: "opt-mumbai" },
-  { at: 12100, click: true, off: ["menu"], list: ["maya", "ria"], state: { acct: "mumbai" } },
+  { at: 12100, click: true, off: ["menu"], list: ["maya"], state: { acct: "mumbai" } },
   { at: 12700, to: "acct" },
   { at: 12900, click: true, on: ["menu"] },
   { at: 13150, to: "opt-pune" },

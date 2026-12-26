@@ -318,6 +318,8 @@ export function CommentRow({
         {composer ? (
           <CommentComposer
             key={composer}
+            wid={wid}
+            slug={slug}
             kind={composer}
             initialText={initial && composer === initial.kind ? initial.text : ""}
             platform={platform}

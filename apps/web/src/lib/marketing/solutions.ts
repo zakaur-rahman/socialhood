@@ -143,7 +143,7 @@ export const FOR_CREATORS: SolutionPage = {
       name: "Just starting",
       who: "One account and a few link drops a week.",
       plan: "free",
-      body: `Any ${E.channels_total.free} of Instagram, Facebook or web chat, ${E.active_automations.free} automations on at once, AI suggestions with ${n(E.ai_credits_monthly.free)} credits a month, and comment analysis on your ${E.comment_intelligence_posts.free} latest posts.`,
+      body: `Any ${E.channels_total.free} of Instagram, Facebook, Telegram or web chat, ${E.active_automations.free} automations on at once, AI suggestions with ${n(E.ai_credits_monthly.free)} credits a month, and comment analysis on your ${E.comment_intelligence_posts.free} latest posts.`,
     },
     {
       name: "Growing",
@@ -155,7 +155,7 @@ export const FOR_CREATORS: SolutionPage = {
       name: "Established",
       who: "Three or more Instagram accounts, or a team of three.",
       plan: "max",
-      body: `${E.instagram_accounts.max} Instagram, ${E.accounts_per_platform.max} each of WhatsApp and Facebook, ${E.members.max} team members, up to ${E.active_automations.max} automations on at once and ${n(E.ai_credits_monthly.max)} AI credits a month.`,
+      body: `${E.instagram_accounts.max} Instagram, ${E.accounts_per_platform.max} each of WhatsApp, Facebook and Telegram, ${E.members.max} team members, up to ${E.active_automations.max} automations on at once and ${n(E.ai_credits_monthly.max)} AI credits a month.`,
     },
   ],
   faq: [FAQ_BAN_RISK, FAQ_ACCOUNT_LOGIN, FAQ_WHY_PROFESSIONAL, FAQ_ROBOTIC, FAQ_TAKEOVER, FAQ_FREE_LIMIT],
@@ -179,11 +179,11 @@ export const FOR_BUSINESSES: SolutionPage = {
   name: "For businesses",
   title: "Instagram and WhatsApp inbox for small business",
   description:
-    "One inbox for Instagram, Facebook, WhatsApp and website chat, AI replies from your own knowledge with hand-off to your team, lead scores and payment links.",
+    "One inbox for Instagram, Facebook, WhatsApp, Telegram and website chat, AI replies from your own knowledge with hand-off, lead scores and payment links.",
   eyebrow: "For businesses",
   h1: "Every customer message, answered from one inbox",
   intro:
-    "Instagram, Facebook, WhatsApp and your website chat in one place. AI answers from what you've taught it, and hands refunds, complaints and anything it doesn't know to your team.",
+    "Instagram, Facebook, WhatsApp, Telegram and your website chat in one place. AI answers from what you've taught it, and hands refunds, complaints and anything it doesn't know to your team.",
   familiar: [
     {
       before: "Customers write on Instagram, WhatsApp and your website, and you check three apps.",
@@ -245,9 +245,9 @@ export const FOR_BUSINESSES: SolutionPage = {
   tiers: [
     {
       name: "Just starting",
-      who: "One person answering, on Instagram, Facebook or website chat.",
+      who: "One person answering, on Instagram, Facebook, Telegram or website chat.",
       plan: "free",
-      body: `Any ${E.channels_total.free} of Instagram, Facebook or web chat (no WhatsApp), ${E.members.free} seat, AI suggestions with ${n(E.ai_credits_monthly.free)} credits a month, and website chat for up to ${E.widget_conversations_daily.free} conversations a day.`,
+      body: `Any ${E.channels_total.free} of Instagram, Facebook, Telegram or web chat (no WhatsApp), ${E.members.free} seat, AI suggestions with ${n(E.ai_credits_monthly.free)} credits a month, and website chat for up to ${E.widget_conversations_daily.free} conversations a day.`,
     },
     {
       name: "Growing",
@@ -259,7 +259,7 @@ export const FOR_BUSINESSES: SolutionPage = {
       name: "Established",
       who: "Several brands or numbers, and a bigger team.",
       plan: "max",
-      body: `${E.instagram_accounts.max} Instagram, ${E.accounts_per_platform.max} each of WhatsApp and Facebook, ${E.members.max} team members, the public API and API keys. Agency, for agencies and people managing several brands, is a card on the pricing page: coming soon, contact us.`,
+      body: `${E.instagram_accounts.max} Instagram, ${E.accounts_per_platform.max} each of WhatsApp, Facebook and Telegram, ${E.members.max} team members, the public API and API keys. Agency, for agencies and people managing several brands, is a card on the pricing page: coming soon, contact us.`,
     },
   ],
   faq: [
