@@ -21,6 +21,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from socialhood.ai.fake import FakeProvider
 from socialhood.db.tenancy import workspace_scope
 from socialhood.platforms.deps import deps_from
 from socialhood.platforms.sandbox import outbox
@@ -678,3 +679,88 @@ async def test_every_chip_is_accepted(shop: Shop, chip: str) -> None:
     response = await shop.get(f"/posts/{post}/comments", filter=chip)
     assert response.status_code == 200
     assert response.json() == {"items": [], "next_cursor": None}
+
+
+# ---------------------------------------------------------------- AI suggest (C-241)
+
+
+def drafted(reply: str | None, missing: str | None = None) -> dict[str, Any]:
+    return {
+        "can_answer": reply is not None,
+        "reply": reply,
+        "missing_info": missing,
+        "missing_topic": None,
+        "confidence": 0.9,
+        "used_source_ids": [],
+    }
+
+
+async def test_a_suggestion_reads_the_post_and_the_thread(
+    shop: Shop, fake_ai: FakeProvider
+) -> None:
+    post = await shop.post(caption="Two people swap places. Would you notice?")
+    other = await shop.post(caption="Another video")
+    await shop.comment(other, "Not in this thread")
+    root = await shop.comment(
+        post,
+        "I'm bad at faces",
+        ref="root1",
+        author_ref="u1",
+        our_reply="You're not the only one!",
+    )
+    await shop.comment(post, "Same here", parent_ref="root1", author_ref="u2")
+    target = await shop.comment(
+        post,
+        "It took me months",
+        parent_ref="root1",
+        author_ref="u1",
+    )
+    assert root != target
+    fake_ai.respond("comment_reply", drafted("Months is normal, faces are hard!"))
+
+    path = f"/comments/{target}/suggest-reply"
+    done = await shop.post_json(path, {})
+    assert done.status_code == 200, done.text
+    assert done.json() == {"text": "Months is normal, faces are hard!", "missing_info": None}
+    [call] = [c for c in fake_ai.calls if c.task == "comment_reply"]
+    read = call.contents[-1].text
+    assert "POST\nTwo people swap places. Would you notice?" in read
+    assert "Customer: I'm bad at faces\nBusiness: You're not the only one!" in read
+    assert "Customer: (someone else) Same here" in read
+    assert "Customer [TARGET]: It took me months" in read
+    assert "Not in this thread" not in read
+    assert "private message" not in call.system
+    usage = await shop.one("SELECT feature, credits, ref_type FROM ai_usage_events")
+    assert usage == {"feature": "reply_suggestion", "credits": 2, "ref_type": "comment"}
+    row = await shop.one("SELECT our_reply_text FROM comments WHERE id = :id", id=target)
+    assert row["our_reply_text"] is None  # nothing is stored or sent
+    assert not outbox.COMMENT_REPLIES
+
+    assert (await shop.post_json(path, {"kind": "dm"})).status_code == 200
+    assert "private message" in fake_ai.calls[-1].system
+
+
+async def test_a_suggestion_that_cannot_be_given(shop: Shop, fake_ai: FakeProvider) -> None:
+    post = await shop.post(caption="New cakes")
+    comment = await shop.comment(post, "How much? See https://spam.example")
+    path = f"/comments/{comment}/suggest-reply"
+    fake_ai.respond("comment_reply", drafted(None, "the price of the cakes"))
+    assert (await shop.post_json(path, {})).json() == {
+        "text": None,
+        "missing_info": "the price of the cakes",
+    }
+    fake_ai.respond("comment_reply", drafted("Look at https://spam.example"))
+    assert (await shop.post_json(path, {})).json()["text"] is None  # a commenter's link
+
+    await shop.execute("UPDATE social_accounts SET ai_analysis_enabled = false")
+    calls = len(fake_ai.calls)
+    refused = await shop.post_json(path, {})
+    assert (refused.status_code, refused.json()["code"]) == (409, "conflict")
+    assert len(fake_ai.calls) == calls  # FR-PRV-02: nothing reached the provider
+    await shop.execute("UPDATE social_accounts SET ai_analysis_enabled = true")
+
+    await use_credits(shop.engine, uuid.UUID(shop.wid), 200, now=datetime.now(UTC))
+    broke = await shop.post_json(path, {})
+    assert (broke.status_code, broke.json()["code"]) == (402, "quota_exceeded")
+    await shop.execute("UPDATE comments SET deleted_at = now()")
+    assert (await shop.post_json(path, {})).status_code == 409

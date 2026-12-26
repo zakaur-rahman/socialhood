@@ -26,7 +26,7 @@ export function webManifest(): MetadataRoute.Manifest {
     id: "/app",
     name: SITE_NAME,
     short_name: SITE_NAME,
-    description: "One inbox for Instagram, Facebook and WhatsApp, with AI that answers from your business knowledge.",
+    description: "One inbox for Instagram, Facebook, WhatsApp and Telegram, with AI that answers from your business knowledge.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

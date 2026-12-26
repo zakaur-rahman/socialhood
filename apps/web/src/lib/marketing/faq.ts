@@ -84,13 +84,20 @@ export const FAQ_AUTO_REPLY: FaqItem = {
 
 export const FAQ_ACCOUNTS: FaqItem = {
   question: "Can I connect more than one Instagram account?",
-  answer: "Yes. Free connects any 2 of Instagram, Facebook or web chat, with no WhatsApp. Creator connects 3 Instagram accounts and 1 each of WhatsApp, Facebook and web chat. Business connects 6 Instagram accounts and 3 each of WhatsApp and Facebook.",
+  answer: "Yes. Free connects any 2 of Instagram, Facebook, Telegram or web chat, with no WhatsApp. Creator connects 3 Instagram accounts and 1 each of WhatsApp, Facebook, Telegram and web chat. Business connects 6 Instagram accounts and 3 each of WhatsApp, Facebook and Telegram.",
 };
 
 export const FAQ_24_HOURS: FaqItem = {
   question: "Why can't I message a customer who wrote to me days ago?",
   answer:
-    "Instagram and Messenger only allow businesses to message a customer within 24 hours of the customer's last message. Once they write again, you can reply. Amplychat shows when this window closes.",
+    "Instagram and Messenger only allow businesses to message a customer within 24 hours of the customer's last message, and Telegram sets the same limit for replies sent through Amplychat. Once they write again, you can reply. Amplychat shows when this window closes. On Telegram, you can still write to them in the Telegram app at any time.",
+};
+
+// C-239, C-240, C-241: services/telegram_connect.py; the bot asks the account's owner before anything arrives.
+export const FAQ_TELEGRAM: FaqItem = {
+  question: "How does Telegram work with Amplychat?",
+  answer:
+    "You add our bot, @AmplychatBot, to your own Telegram account under Telegram Business, choose which chats it may read, and confirm in Telegram. Those private chats then arrive in your inbox, and replies from you or the AI go out in your name. New messages arrive from the moment you connect; groups, channels and older messages don't.",
 };
 
 export const FAQ_FOLLOW_GATE: FaqItem = {
@@ -158,8 +165,8 @@ export const FAQ_GROUPS: { id: string; title: string; items: FaqItem[] }[] = [
   { id: "the-ai", title: "The AI", items: [FAQ_AUTO_REPLY, FAQ_MADE_UP, FAQ_ROBOTIC, FAQ_TAKEOVER] },
   {
     id: "instagram-and-whatsapp",
-    title: "Instagram, Facebook and WhatsApp",
-    items: [FAQ_PROFESSIONAL, FAQ_ACCOUNT_LOGIN, FAQ_ACCOUNTS, FAQ_24_HOURS, FAQ_BAN_RISK, FAQ_FOLLOW_GATE, FAQ_POSTS],
+    title: "Instagram, Facebook, WhatsApp and Telegram",
+    items: [FAQ_PROFESSIONAL, FAQ_ACCOUNT_LOGIN, FAQ_ACCOUNTS, FAQ_24_HOURS, FAQ_TELEGRAM, FAQ_BAN_RISK, FAQ_FOLLOW_GATE, FAQ_POSTS],
   },
   { id: "plans", title: "Plans and billing", items: [FAQ_FREE_LIMIT, FAQ_CREDITS, FAQ_WHATSAPP_FEES, FAQ_CANCEL] },
   { id: "the-app", title: "The app and support", items: [FAQ_MOBILE, FAQ_AI_APPS, FAQ_SUPPORT] },

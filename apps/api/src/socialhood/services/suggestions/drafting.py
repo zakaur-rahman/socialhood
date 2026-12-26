@@ -1,6 +1,7 @@
 """Drafting one reply (TR-AI-06; FR-SUG-02, FR-SUG-03, FR-AUT-01, TR-PL-10, TR-AI-04).
 
-Shared by inbox suggestions (feature ``reply_suggestion``) and automations' AI replies
+Shared by inbox suggestions (feature ``reply_suggestion``), replies to comments (the same feature
+with the ``comment_reply`` prompt, services/comments/suggest) and automations' AI replies
 (``automation_ai_reply``, with the business's instructions in ``{automation_instructions}``):
 
 1. Inside ``ai.metering.metered`` (credits reserved first; refunded if anything below fails):
@@ -131,9 +132,10 @@ def system_prompt(
     platform: str,
     language: str | None,
     instructions: str | None = None,
+    task: str = TASK,
 ) -> tuple[str, str]:
-    """(system prompt, prompt version): the suggest prompt with trusted settings."""
-    prompt = prompts.load(TASK)
+    """(system prompt, prompt version): the task's prompt with trusted settings."""
+    prompt = prompts.load(task)
     text = prompt.render(
         business_name=brand.business_name,
         platform=platform_name(platform),
@@ -248,11 +250,13 @@ def render_contents(
     chunks: Sequence[RetrievedChunk],
     known_gaps: Sequence[str] = (),
     products: Sequence[ProductFact] = (),
+    post: str | None = None,
 ) -> str:
     """The conversation, the KNOWLEDGE block ("[k1] (source title) text"), the PRODUCTS block
     ("[p1] name | price | stock | link", GR-31) and the KNOWN GAPS labels a missing_topic should
     reuse (C-034)."""
-    out = ["CONVERSATION (oldest first; the message to answer is marked TARGET)"]
+    out = [f"POST\n{post}\n"] if post else []
+    out += ["CONVERSATION (oldest first; the message to answer is marked TARGET)"]
     for line in lines:
         who = "Customer" if line.speaker == "customer" else "Business"
         out.append(f"{who}{' [TARGET]' if line.target else ''}: {line.text}")
@@ -321,6 +325,8 @@ class DraftRequest:
     instructions: str | None = None  # an automation's AI instructions (FR-AUT-01)
     reserve: int = 0  # size kept free for the disclosure line (TR-PL-10)
     quotable: Sequence[str] = ()  # texts besides knowledge and brand a reply may quote
+    task: str = TASK  # the prompt
+    post: str | None = None  # the post the thread is under (C-241)
 
 
 @dataclass(frozen=True)
@@ -359,6 +365,7 @@ async def draft(
         platform=request.platform,
         language=request.language,
         instructions=request.instructions,
+        task=request.task,
     )
     async with metered(
         sessionmaker,
@@ -371,11 +378,12 @@ async def draft(
             chunks = await retrieve_knowledge(session, request.query)
             known_gaps = await open_gap_labels(session, datetime.now(UTC))
             offered = await find_products(session, request.query)
+        contents = render_contents(request.lines, chunks, known_gaps, offered, request.post)
         result: AIResult[SuggestionOut] = await get_provider().generate_json(
-            task=TASK,
+            task=request.task,
             schema=SuggestionOut,
             system=system,
-            contents=[Turn("user", render_contents(request.lines, chunks, known_gaps, offered))],
+            contents=[Turn("user", contents)],
             model=settings.ai_model_reply,
             max_output_tokens=REPLY_MAX_TOKENS,
             temperature=REPLY_TEMPERATURE,

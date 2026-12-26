@@ -152,7 +152,7 @@ describe("/sitemap.xml", () => {
       expect(entries.find((entry) => entry.url.endsWith(`/guides/${guide.slug}`))?.lastModified).toBe(guide.updated);
     }
     expect(entries.find((entry) => entry.url.endsWith("/privacy"))?.lastModified).toBe("2026-12-26");
-    expect(entries.find((entry) => entry.url.endsWith("/terms"))?.lastModified).toBe("2026-12-20");
+    expect(entries.find((entry) => entry.url.endsWith("/terms"))?.lastModified).toBe("2026-12-26");
     // Every page has an ISO date, never a build time.
     for (const entry of entries) expect(entry.lastModified, entry.url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(entries.some((entry) => /\/(app|w|sign-in|unsubscribe)\b/.test(entry.url))).toBe(false);
@@ -288,10 +288,10 @@ describe("one English site, no Hinglish page (C-155)", () => {
 
 describe("the positioning line (C-157)", () => {
   it("names Instagram, WhatsApp and website chat in the title, description, tagline, share alt, JSON-LD and llms.txt", () => {
-    expect(SITE_TAGLINE).toMatch(/Instagram, Facebook, WhatsApp and website chat/);
+    expect(SITE_TAGLINE).toMatch(/Instagram, Facebook, WhatsApp, Telegram and website chat/);
     expect(SITE_TITLE_LINE).toMatch(/Instagram, WhatsApp and Facebook/);
     expect(`${SITE_NAME} · ${SITE_TITLE_LINE}`.length).toBeLessThanOrEqual(60);
-    expect(SITE_DESCRIPTION).toMatch(/Instagram DMs and comments, Facebook, WhatsApp and your website chat/);
+    expect(SITE_DESCRIPTION).toMatch(/Instagram DMs and comments, Facebook, WhatsApp, Telegram and website chat/);
     expect(SITE_DESCRIPTION).toMatch(/comment-to-DM/);
     expect(SITE_DESCRIPTION.length).toBeLessThanOrEqual(160);
     expect(OG_IMAGE.alt).toMatch(/Every DM\. Every comment\. One inbox\./);

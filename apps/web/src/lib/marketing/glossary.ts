@@ -935,8 +935,8 @@ export const GLOSSARY: GlossaryTerm[] = [
       },
       {
         status: "yes",
-        title: "Instagram, Facebook, WhatsApp and website chat in one inbox",
-        body: "Instagram DMs and comments sit next to Messenger, Page comments, WhatsApp and website chat, with AI replies from your own knowledge.",
+        title: "Instagram, Facebook, WhatsApp, Telegram and website chat in one inbox",
+        body: "Instagram DMs and comments sit next to Messenger, Page comments, WhatsApp, Telegram and website chat, with AI replies from your own knowledge.",
       },
     ],
     related: ["instagram-professional-account", "meta-app-review", "24-hour-messaging-window"],

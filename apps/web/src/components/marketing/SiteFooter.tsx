@@ -44,7 +44,7 @@ export function SiteFooter({ year = new Date().getFullYear(), status }: { year?:
         <div className="foot-grid">
           <div className="foot-about">
             <Logo />
-            <p className="about">One inbox for Instagram, Facebook, WhatsApp and website chat, with AI that answers from your business knowledge.</p>
+            <p className="about">One inbox for Instagram, Facebook, WhatsApp, Telegram and website chat, with AI that answers from your business knowledge.</p>
             <Link href="/contact" prefetch={false} className="foot-contact">
               Contact us <ArrowRight className="size-4" aria-hidden />
             </Link>

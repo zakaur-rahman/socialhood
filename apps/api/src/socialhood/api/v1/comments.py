@@ -22,6 +22,7 @@ from fastapi import APIRouter, Header, Request, Response
 
 from socialhood.api import ratelimit
 from socialhood.auth.deps import AnyMember, CanDeleteComments, CanReply, Session
+from socialhood.billing.entitlements import credits_gate
 from socialhood.errors import ApiError
 from socialhood.platforms.deps import PlatformDeps, deps_from
 from socialhood.realtime.events import commit_and_publish
@@ -29,10 +30,12 @@ from socialhood.schemas.posts import (
     Comment,
     CommentCounts,
     CommentReplyCreate,
+    CommentSuggestion,
+    CommentSuggestRequest,
     PrivateReplyCreate,
 )
 from socialhood.services import idempotency
-from socialhood.services.comments import actions, private_replies, queries
+from socialhood.services.comments import actions, private_replies, queries, suggest
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["comments"])
 
@@ -143,6 +146,28 @@ async def private_reply_to_comment(
             raise ApiError("service_unavailable", private_replies.NOT_QUEUED) from error
     await claim.complete(202, queued.comment.model_dump(mode="json"))
     return queued.comment
+
+
+@router.post(
+    "/comments/{comment_id}/suggest-reply",
+    operation_id="suggest_comment_reply",
+    dependencies=[ratelimit.AI],
+)
+async def suggest_comment_reply(
+    request: Request,
+    comment_id: uuid.UUID,
+    body: CommentSuggestRequest,
+    ctx: CanReply,
+    session: Session,
+) -> CommentSuggestion:
+    """AI suggest in the reply box (C-241): a reply drafted from the comment, its thread, the
+    post's text and the knowledge base. 2 credits; nothing is stored or sent. 402 quota_exceeded
+    without credits, 409 conflict when AI analysis is off for the account or the comment was
+    deleted, 503 when the AI can't answer."""
+    async with credits_gate(session):
+        return await suggest.suggest_reply(
+            session, request.app.state.sessionmaker, comment_id, body.kind
+        )
 
 
 @router.post("/comments/{comment_id}/hide", operation_id="hide_comment")

@@ -12,7 +12,7 @@ import { SITE_NAME, absoluteUrl, siteUrl } from "@/lib/marketing/site";
 
 export const metadata = pageMetadata({
   title: "Common questions",
-  description: `Answers about ${SITE_NAME}'s AI replies, Instagram, Facebook and WhatsApp, plans, AI credits and support, in one place.`,
+  description: `Answers about ${SITE_NAME}'s AI replies, Instagram, Facebook, WhatsApp and Telegram, plans, AI credits and support, in one place.`,
   path: FAQ_PATH,
 });
 
@@ -34,7 +34,7 @@ export default function FaqPage() {
         <div className="wrap">
           <h1 className="h-page">Common questions</h1>
           <p className="lede">
-            Short answers about the AI, Instagram, Facebook and WhatsApp, the plans and the app. Something missing? Write to{" "}
+            Short answers about the AI, Instagram, Facebook, WhatsApp and Telegram, the plans and the app. Something missing? Write to{" "}
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
           </p>
         </div>

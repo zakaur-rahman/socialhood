@@ -22,7 +22,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: `How ${SITE_NAME} works: connect, add knowledge, reply`,
   description:
-    "From connecting Instagram, Facebook, WhatsApp and website chat to AI replies from your own knowledge, hand-offs, automations and a weekly report, step by step.",
+    "From connecting Instagram, Facebook, WhatsApp, Telegram and website chat to AI replies from your knowledge, hand-offs, automations and a weekly report.",
   path: HOW_IT_WORKS_PATH,
 });
 

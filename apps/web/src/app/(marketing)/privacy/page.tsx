@@ -40,7 +40,7 @@ function sections(): LegalSection[] {
             {N} is run by {operator} (&quot;we&quot;, &quot;us&quot;), a sole proprietorship registered in India and based
             in {where}. This policy explains how we handle personal data when you visit our website, when you use the {N}{" "}
             app, and when you message or comment on a business or creator that uses {N}, on Instagram, Facebook, WhatsApp,
-            YouTube or a website chat.
+            Telegram, YouTube or a website chat.
           </p>
           <LegalFacts />
           <h3>Our role</h3>
@@ -52,7 +52,7 @@ function sections(): LegalSection[] {
             </li>
             <li>
               <strong>Your customers&apos; and followers&apos; data</strong> (the messages, comments, contacts and profiles
-              that arrive from Instagram, Facebook, WhatsApp, YouTube and website chat, or that a business adds): the business or
+              that arrive from Instagram, Facebook, WhatsApp, Telegram, YouTube and website chat, or that a business adds): the business or
               creator that connected the account decides why it is processed, and is its controller (and Data Fiduciary).
               We process it on their behalf and on their instructions, as their <strong>processor</strong> (Data
               Processor), under our <Link href="/dpa">Data Processing Agreement</Link>.
@@ -896,9 +896,9 @@ export default function PrivacyPage() {
       summary={
         <>
           <p>
-            {N} is an inbox and automation tool for businesses and creators on Instagram, Facebook, WhatsApp and website
-            chat. To do that, we handle your account data, and the messages, comments and profiles that Meta and your
-            website send us when people contact you. For your account data we are the controller; for your customers&apos;
+            {N} is an inbox and automation tool for businesses and creators on Instagram, Facebook, WhatsApp, Telegram and
+            website chat. To do that, we handle your account data, and the messages, comments and profiles that Meta,
+            Telegram and your website send us when people contact you. For your account data we are the controller; for your customers&apos;
             and followers&apos; data, you are, and we process it for you.
           </p>
           <p>

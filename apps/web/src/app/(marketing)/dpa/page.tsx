@@ -56,7 +56,7 @@ function sections(): LegalSection[] {
         <ul>
           <li>
             <strong>You are the controller</strong> of customer personal data: the messages, comments, contacts, orders and
-            profiles of the people who reach you on Instagram, Facebook, WhatsApp and website chat, including a
+            profiles of the people who reach you on Instagram, Facebook, WhatsApp, Telegram and website chat, including a
             creator&apos;s followers. If you use {N} for your own clients, you are their processor and we are your
             subprocessor.
           </li>
