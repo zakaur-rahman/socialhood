@@ -50,7 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "AI suggest for comment replies",
     area: "ai",
     body: "Press Reply or DM on a comment, then AI suggest: it reads the comment, its thread, the post's text and your knowledge, and writes a draft you can edit. Nothing is posted until you send it.",
-    prs: [],
+    prs: [340],
   },
   {
     date: "2026-12-25",
