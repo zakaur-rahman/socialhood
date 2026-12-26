@@ -4930,11 +4930,12 @@ export interface paths {
          * @description Owners and admins. Three uses (FR-CON-06, C-067):
          *
          *     - Disconnect (no ``delete_data``, no ``confirm``): the token is deleted at once, webhooks stop
-         *       and automations pause; what was stored stays.
+         *       and automations pause; what was stored stays. A YouTube channel's data is purged 6 days
+         *       later, as YouTube requires (C-242).
          *     - Disconnect and delete data (``delete_data=true&confirm=<handle or number>``): disconnects
-         *       the same way, then 15 days later every row, file and cached key of the account is purged
-         *       in the background (C-214: reconnecting before ``deletion_due_at`` cancels it and keeps the
-         *       data). Knowledge, workspace settings, billing and other accounts are kept.
+         *       the same way, then 15 days later (6 for YouTube) every row, file and cached key of the
+         *       account is purged in the background (C-214: reconnecting before ``deletion_due_at`` cancels
+         *       it and keeps the data). Knowledge, workspace settings, billing and other accounts are kept.
          *     - Remove (``confirm=<handle or number>`` alone): the same purge, for a disconnected or sandbox
          *       account; 409 for a live one (disconnect first, or use Disconnect and delete data).
          *

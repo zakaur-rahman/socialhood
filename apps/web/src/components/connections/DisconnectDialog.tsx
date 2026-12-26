@@ -18,6 +18,7 @@ import {
  */
 export function DisconnectDialog({
   handle,
+  youtube,
   pending,
   open,
   onOpenChange,
@@ -25,6 +26,8 @@ export function DisconnectDialog({
   onConfirm,
 }: {
   handle: string;
+  /** C-242: YouTube's rules: a disconnected channel's data is deleted, not kept. */
+  youtube: boolean;
   pending: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -37,9 +40,9 @@ export function DisconnectDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Disconnect {handle}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Amplychat deletes this account&apos;s access now and stops receiving its messages and
-            comments. Its conversations, comments and posts stay here for reference; to delete them
-            too, use Delete account and data. You can connect it again later.
+            {youtube
+              ? "Amplychat removes its access to this channel now and cancels its scheduled videos. YouTube requires us to delete what we stored for it, so its comments, posts and stats are deleted within 7 days. Reconnect before then to keep them. Videos already on YouTube stay there."
+              : "Amplychat deletes this account's access now and stops receiving its messages and comments. Its conversations, comments and posts stay here for reference; to delete them too, use Delete account and data. You can connect it again later."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

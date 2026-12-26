@@ -256,7 +256,7 @@ describe("deleting an account's data (C-067)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Disconnect and delete" }));
 
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("@maple.bakery disconnected. Its data is deleted in 15 days."),
+      expect(toast.success).toHaveBeenCalledWith("@maple.bakery disconnected. Its data is deleted after 15 days."),
     );
     const sent = calls.find((c) => c.method === "DELETE");
     expect(sent?.path).toBe("/v1/w/w1/social-accounts/a1");

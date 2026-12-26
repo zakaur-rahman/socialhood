@@ -269,11 +269,12 @@ function sections(): LegalSection[] {
           <ul>
             <li>
               Disconnecting an account deletes its access token at once, and no new messages or comments arrive for it.
-              What was already stored stays in the workspace until the business deletes it.
+              What was already stored stays in the workspace until the business deletes it, except for a YouTube channel, whose
+              data is deleted within 7 days.
             </li>
             <li>
               Deleting an account&apos;s data (Delete account and data, in Connections) disconnects it at once and
-              removes everything stored for it 15 days later, unless the business reconnects it before then. Deleting the
+              removes everything stored for it 15 days later (within 7 days for a YouTube channel), unless the business reconnects it before then. Deleting the
               workspace, or a deletion request through Instagram or Facebook, removes everything stored for the account
               within 24 hours. Raw events from Meta are deleted after 30 days in any case.
             </li>
@@ -432,11 +433,14 @@ function sections(): LegalSection[] {
               and the &quot;made for kids&quot; and altered-content answers it gives. A video posted only to YouTube goes from the business&apos;s browser or AI
               app straight to YouTube and isn&apos;t stored by us; a video posted to YouTube and other platforms is kept in
               our media storage like any other post. To show how they do, we read each video&apos;s views, likes, comment
-              count, watch time and average view duration, and the channel&apos;s subscriber count and how many subscribers
-              it gained and lost each day. These are totals only: we don&apos;t learn who the viewers or subscribers are.
+              count, shares, watch time and average view duration, how long people kept watching, and YouTube&apos;s
+              summary of its audience: where views came from (including the search words that led to the video), the
+              countries, devices, age groups and genders of its viewers, and how many views came from subscribers. We
+              also read the channel&apos;s subscriber count and how many subscribers it gained and lost each day. These
+              are totals and percentages only: we don&apos;t learn who the viewers or subscribers are.
               We read the comments on the channel&apos;s videos (the text, the commenter&apos;s public name and channel ID,
               and the like count) so the business can read, reply to, hide and delete them in {N}. Our AI sorts them, for
-              example into questions and complaints, to point out the ones that need a reply. Nothing replies to a
+              example into questions and complaints, to point out the ones that need a reply, and drafts a reply when someone at the business asks for one. Nothing replies to a
               YouTube comment unless someone at the business sends it. If an upload is interrupted, we check the titles and
               times of the channel&apos;s latest uploads so the same video isn&apos;t posted twice.
             </li>
@@ -450,13 +454,13 @@ function sections(): LegalSection[] {
             <a href="https://policies.google.com/privacy" rel="noopener noreferrer">
               Google Privacy Policy
             </a>
-            . Disconnecting the channel in {N} revokes our access with Google and deletes the token at once; deleting its
-            data removes everything else we stored for it 15 days later, unless you reconnect the channel first. You can also remove {N}&apos;s access at any
-            time on Google&apos;s{" "}
+            . Disconnecting the channel in {N} revokes our access with Google and deletes the token at once, and
+            everything else we stored for it is deleted within 7 days, unless you reconnect the channel first. You can also
+            remove {N}&apos;s access at any time on Google&apos;s{" "}
             <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">
               third-party connections page
             </a>
-            . {N} doesn&apos;t place cookies or similar technology on your device to collect YouTube data.
+            ; we then delete what we stored for the channel within 30 days, unless you reconnect it. {N} doesn&apos;t place cookies or similar technology on your device to collect YouTube data.
           </p>
           <p>
             {N}&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{" "}
@@ -608,8 +612,8 @@ function sections(): LegalSection[] {
                     message files
                   </td>
                   <td>
-                    Until the business deletes that account&apos;s data, then permanently removed 15 days later unless the
-                    business reconnects the account first. When Meta asks us to delete it, within 24 hours, usually within
+                    Until the business deletes that account&apos;s data, then permanently removed 15 days later (a YouTube channel&apos;s: within 7 days of
+                    disconnecting or deleting it) unless the business reconnects the account first. When Meta asks us to delete it, within 24 hours, usually within
                     minutes.
                   </td>
                 </tr>
@@ -700,15 +704,16 @@ function sections(): LegalSection[] {
             </li>
             <li>
               <strong>Disconnect an account</strong> (Connections). Its access token is deleted at once and no new
-              messages or comments arrive for it. What was already stored stays in the workspace until you delete it.
+              messages or comments arrive for it. What was already stored stays in the workspace until you delete it; a
+              YouTube channel&apos;s data is deleted within 7 days.
             </li>
             <li>
               <strong>Delete an account&apos;s data</strong> (Connections, owners and admins: Delete account and
               data, in the account&apos;s menu). The account is disconnected at once, then everything
-              stored for it is permanently deleted 15 days later: its conversations and messages with their AI analysis
+              stored for it is permanently deleted 15 days later (within 7 days for a YouTube channel): its conversations and messages with their AI analysis
               and suggested replies, its contacts, its comments, its posts and their statistics, the automations and
               scheduled messages and posts for it, the photos and files received or sent in its messages, and the account
-              itself. Reconnecting the account within those 15 days cancels the deletion and keeps its data. The
+              itself. Reconnecting the account before then cancels the deletion and keeps its data. The
               workspace&apos;s knowledge base, settings, members and billing, and its other accounts, are kept.
             </li>
             <li>

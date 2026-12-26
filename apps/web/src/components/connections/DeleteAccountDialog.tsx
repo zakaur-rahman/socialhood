@@ -20,7 +20,7 @@ import type { SocialAccount } from "@/lib/api/types";
 
 export type DeleteMode = "disconnect" | "remove";
 
-/** What deleting an account's data removes, and what stays (C-067); C-214: after 15 days. */
+/** What deleting an account's data removes, and what stays (C-067); C-214: after 15 days (YouTube: within 7, C-242). */
 export const DELETED_FOR_ACCOUNT = [
   "Its conversations, messages and contacts",
   "Its comments, posts and post stats",
@@ -51,21 +51,24 @@ export function confirms(account: SocialAccount, typed: string): boolean {
   return given.toLowerCase() === confirmationTarget(account).toLowerCase();
 }
 
+/** How long the deletion waits, in words. */
+export const deletedWhen = (account: SocialAccount) => (account.platform === "youtube" ? "within 7 days" : "after 15 days");
+
 /** D-09: the one menu item that opens this dialog, for both modes. */
 export const DELETE_ACCOUNT_LABEL = "Delete account and data";
 
-const COPY: Record<DeleteMode, { action: string; title: (handle: string) => string; lead: (handle: string) => string }> = {
+const COPY: Record<DeleteMode, { action: string; title: (handle: string) => string; lead: (handle: string, when: string) => string }> = {
   disconnect: {
     action: "Disconnect and delete",
     title: (handle) => `Disconnect ${handle} and delete its data?`,
-    lead: (handle) =>
-      `Amplychat disconnects ${handle} now and cancels its scheduled messages and posts. Everything stored for it is permanently deleted after 15 days. Reconnect before then to keep it.`,
+    lead: (handle, when) =>
+      `Amplychat disconnects ${handle} now and cancels its scheduled messages and posts. Everything stored for it is permanently deleted ${when}. Reconnect before then to keep it.`,
   },
   remove: {
     action: "Remove account",
     title: (handle) => `Remove ${handle}?`,
-    lead: (handle) =>
-      `Amplychat permanently deletes ${handle} and everything stored for it after 15 days. Reconnect before then to keep it.`,
+    lead: (handle, when) =>
+      `Amplychat permanently deletes ${handle} and everything stored for it ${when}. Reconnect before then to keep it.`,
   },
 };
 
@@ -135,7 +138,7 @@ export function DeleteAccountDialog({
           <AlertDialogTitle>{copy.title(handle)}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3">
-              <p>{copy.lead(handle)}</p>
+              <p>{copy.lead(handle, deletedWhen(account))}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <section aria-label="Deleted" className="rounded-lg border border-danger-line p-3">
                   <p className="font-medium text-fg">Deleted</p>

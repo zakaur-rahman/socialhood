@@ -11,11 +11,12 @@ Three ways in, one purge:
 ``begin`` stops the account at once, in the caller's transaction: its tokens are destroyed and it
 is disconnected (webhook routing ignores it), its automations pause, its scheduled messages and
 pending post targets are cancelled, and it is marked deleting (who asked, when, and when the purge
-is due). C-214: a member's delete is due DELETION_GRACE (15 days) later, and the web shows the
-date; reconnecting before then cancels the deletion and keeps everything (services/connections.
-_upsert, and turning the website chat back on). A Meta request is due at once, even for an account
-already waiting. Once a due deletion commits, ``purge_account_data`` is queued (bulk lane, key and
-lock ``acctpurge:{id}``); the sweeper queues the waiting ones when they fall due.
+is due). C-214: a member's delete is due DELETION_GRACE (15 days; 6 for YouTube, C-242) later, and
+the web shows the date; reconnecting before then cancels the deletion and keeps everything
+(services/connections._upsert, and turning the website chat back on). A Meta request is due at
+once, even for an account already waiting. Once a due deletion commits, ``purge_account_data``
+is queued (bulk lane, key and lock ``acctpurge:{id}``); the sweeper queues the
+waiting ones when they fall due.
 
 ``purge_account`` (jobs/tasks/purge.py) then removes everything the account holds, and may run
 any number of times: each step is safe to repeat and a run that stops half-way resumes.
@@ -68,7 +69,7 @@ from socialhood.db.tenancy import workspace_scope
 from socialhood.errors import ApiError, FieldError
 from socialhood.media.cloudinary import CloudinaryError
 from socialhood.media.purge import MediaPurger, StoredFile
-from socialhood.models.connections import AccountStatus, SocialAccount
+from socialhood.models.connections import AccountStatus, Platform, SocialAccount
 from socialhood.models.identity import WorkspaceStatus
 from socialhood.models.publishing import ScheduledPostStatus
 from socialhood.observability.logging import get_logger
@@ -80,7 +81,11 @@ from socialhood.repositories import publish_targets
 from socialhood.repositories import social_accounts as accounts
 from socialhood.repositories.workspace_deletion import workspace_status
 from socialhood.services.automations.definitions import pause_for_account
-from socialhood.services.connections import DELETION_GRACE, account_out
+from socialhood.services.connections import (
+    DELETION_GRACE,
+    YOUTUBE_DELETION_GRACE,
+    account_out,
+)
 from socialhood.services.ingest_followups import picture_id
 from socialhood.services.post_publishing.projection import derive_status, queue_post_updated
 
@@ -140,12 +145,14 @@ async def begin(
     now: datetime | None = None,
 ) -> None:
     """Disconnect the account, stop what it would send and mark it deleting: due in
-    DELETION_GRACE for a member (``requested_by``), at once for Meta. A due purge is queued when
-    the caller's transaction commits (and ``social_account.updated`` published, if the caller
-    commits with events.commit_and_publish). Runs in the account's workspace scope."""
+    DELETION_GRACE (a YouTube channel sooner) for a member (``requested_by``), at once for Meta.
+    A due purge is queued when the caller's transaction commits (and ``social_account.updated``
+    published, if the caller commits with events.commit_and_publish). Runs in the
+    account's workspace scope."""
     now = now or datetime.now(UTC)
     first = acct.deletion_requested_at is None
-    due = now + DELETION_GRACE if requested_by is not None else now
+    grace = YOUTUBE_DELETION_GRACE if acct.platform == Platform.YOUTUBE else DELETION_GRACE
+    due = now + grace if requested_by is not None else now
     await repo.mark_deleting(session, acct.id, requested_by=requested_by, at=now, due=due)
     paused = await pause_for_account(session, acct.id, now=now)
     scheduled = await repo.cancel_scheduled_messages(session, acct.id)

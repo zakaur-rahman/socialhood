@@ -45,7 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import socialhood.models  # noqa: F401  (registers every table before the schema is read)
 from socialhood.db.base import Base
-from socialhood.models.connections import AccountStatus, SocialAccount
+from socialhood.models.connections import AccountStatus, Platform, SocialAccount
 from socialhood.models.inbox import Contact, Conversation, ScheduledMessage, ScheduledStatus
 from socialhood.models.media import AssetPurpose, MediaAsset
 from socialhood.models.platform import WebhookEvent
@@ -404,6 +404,24 @@ async def delete_account(
         .returning(ACCOUNTS.c.id)
     )
     return result.scalar_one_or_none() is not None
+
+
+async def lapsed_youtube(
+    session: AsyncSession, before: datetime
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """(account, workspace) of YouTube channels waiting for a reconnect since ``before`` (C-242).
+    Across workspaces, like ``deleting_accounts``."""
+    # shortcut: dated by the row's last change, so editing a broken channel restarts the wait;
+    # add a needs_reconnect_at column if that ever matters.
+    result = await session.execute(
+        select(SocialAccount.id, SocialAccount.workspace_id).where(
+            SocialAccount.platform == Platform.YOUTUBE,
+            SocialAccount.status == AccountStatus.NEEDS_RECONNECT,
+            SocialAccount.deletion_requested_at.is_(None),
+            SocialAccount.updated_at < before,
+        )
+    )
+    return [(row[0], row[1]) for row in result.all()]
 
 
 async def deleting_accounts(
