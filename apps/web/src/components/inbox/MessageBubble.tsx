@@ -8,9 +8,11 @@ import {
   ExternalLink,
   LoaderCircle,
   Megaphone,
+  Pencil,
   Reply,
   SmilePlus,
   Sparkles,
+  Trash2,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -82,6 +84,9 @@ type Props = {
   /** GR-42: the reactions this platform takes, and setting ours (null removes it). */
   reactionChoices?: readonly ReactionEmoji[];
   onReact?: (emoji: ReactionEmoji | null) => void;
+  /** C-240: change or take back a message we sent, where the platform allows it. */
+  onEdit?: () => void;
+  onUnsend?: () => void;
 };
 
 /** UX-INB-06: one message, in the variant its direction, source and status call for. */
@@ -104,6 +109,8 @@ export function MessageBubble({
   onReply,
   reactionChoices = [],
   onReact,
+  onEdit,
+  onUnsend,
 }: Props) {
   if (message.direction === "system" || message.kind === "system") {
     return <SystemNote>{message.text ?? "Conversation updated"}</SystemNote>;
@@ -163,12 +170,14 @@ export function MessageBubble({
   // White chips on the gradient, failed and sending fills; neutral ones on a native-app bubble.
   const tinted = !nativeApp || failed || pending;
   const actions =
-    onReply || (onReact && reactionChoices.length > 0) ? (
+    onReply || onEdit || onUnsend || (onReact && reactionChoices.length > 0) ? (
       <MessageActions
         message={message}
         onReply={onReply}
         choices={onReact ? reactionChoices : []}
         onReact={onReact}
+        onEdit={onEdit}
+        onUnsend={onUnsend}
       />
     ) : null;
 
@@ -388,7 +397,7 @@ function QuoteBlock({ quote, author, onBrand }: { quote: ReplyQuote; author: str
 }
 
 /**
- * GR-42: Reply and React beside the bubble. Shown on hover or keyboard focus; always on touch
+ * GR-42: Reply and React beside the bubble; C-240: Edit and Unsend on our own. Shown on hover or keyboard focus; always on touch
  * screens, which have no hover.
  */
 function MessageActions({
@@ -396,11 +405,15 @@ function MessageActions({
   onReply,
   choices,
   onReact,
+  onEdit,
+  onUnsend,
 }: {
   message: Message;
   onReply?: () => void;
   choices: readonly ReactionEmoji[];
   onReact?: (emoji: ReactionEmoji | null) => void;
+  onEdit?: () => void;
+  onUnsend?: () => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const mine = ourReaction(message);
@@ -413,6 +426,16 @@ function MessageActions({
       className="flex shrink-0 items-center self-center motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/msg:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:has-[[data-state=open]]:opacity-100"
       data-testid="message-actions"
     >
+      {onUnsend ? (
+        <Button type="button" variant="ghost" size="icon-xs" className="text-fg-secondary" aria-label="Unsend" onClick={onUnsend}>
+          <Trash2 aria-hidden />
+        </Button>
+      ) : null}
+      {onEdit ? (
+        <Button type="button" variant="ghost" size="icon-xs" className="text-fg-secondary" aria-label="Edit" onClick={onEdit}>
+          <Pencil aria-hidden />
+        </Button>
+      ) : null}
       {onReply ? (
         <Button type="button" variant="ghost" size="icon-xs" className="text-fg-secondary" aria-label="Reply" onClick={onReply}>
           <Reply aria-hidden />

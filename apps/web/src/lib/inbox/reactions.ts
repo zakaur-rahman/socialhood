@@ -28,3 +28,13 @@ export function canActOn(message: Message): boolean {
   if (message.direction === "inbound") return true;
   return message.status === "sent" || message.status === "delivered" || message.status === "read";
 }
+
+/** C-240: a message Amplychat sent can be unsent, and edited when it is only text (the API checks again). */
+export function canUnsend(message: Message): boolean {
+  return message.direction === "outbound" && message.source !== "native_app" && canActOn(message);
+}
+
+export function canEdit(message: Message): boolean {
+  const plain = message.kind === "text" && message.attachments.length === 0 && !message.quick_replies?.length;
+  return plain && canUnsend(message);
+}

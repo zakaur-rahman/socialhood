@@ -36,6 +36,7 @@ from socialhood.repositories.workspace_deletion import tenant_tables
 from socialhood.security.signatures import sign_request
 from socialhood.services import account_deletion as deletion
 from socialhood.services.connections import BEING_DELETED, DELETION_GRACE
+from socialhood.services.ingest_followups import picture_id
 from socialhood.services.scheduled_posts import views as scheduled_post_views
 from tests.support.ai import make_analysis, make_decision, make_site, make_source, make_suggestion
 from tests.support.analytics import make_account_day, make_comment_analysis, make_snapshot
@@ -626,6 +627,32 @@ async def test_a_cloudinary_outage_keeps_the_messages_until_their_files_are_gone
     result = await deletion.purge_account(deps(app, media), uuid.UUID(wid), uuid.UUID(account))
     assert result.status == "purged"
     assert len(media.files) == 1
+
+
+async def test_our_copies_of_customers_pictures_go_with_the_account(
+    app: FastAPI, client: httpx.AsyncClient, clerk: Clerk, engine: AsyncEngine, media: FakeMedia
+) -> None:
+    """C-240: Telegram pictures are copied; other platforms' pictures are only links."""
+    _, wid, _ = await pro_workspace(client, clerk, engine)
+    for number, copied in ((1, True), (2, False)):
+        ref = f"1784140000000001{number}"
+        account = str(await make_account(engine, wid, platform_account_id=ref))
+        await make_thread(engine, workspace_id=wid, account_id=account)
+        [contact] = await rows(
+            engine, "SELECT platform_user_id FROM contacts WHERE social_account_id = :a", a=account
+        )
+        name = picture_id(uuid.UUID(wid), uuid.UUID(account), contact["platform_user_id"])
+        url = f"https://res.cloudinary.com/demo/image/upload/v1/{name}.jpg"
+        await execute(
+            engine,
+            "UPDATE contacts SET profile_picture_url = :u WHERE social_account_id = :a",
+            u=url if copied else "https://scontent.cdninstagram.com/p.jpg",
+            a=account,
+        )
+        await mark_deleting(app, wid, account)
+        media.files.clear()
+        await deletion.purge_account(deps(app, media), uuid.UUID(wid), uuid.UUID(account))
+        assert media.files == ([(uuid.UUID(wid), name)] if copied else [])
 
 
 async def test_the_purge_never_touches_an_account_that_isnt_being_deleted(

@@ -2242,6 +2242,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unsend Message
+         * @description Take back a message sent from Amplychat, for both sides (C-240: Telegram, when the business
+         *     allowed it). The message stays as "unsent", without its content. Errors as for
+         *     ``edit_message``, without the reply window.
+         */
+        delete: operations["unsend_message"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Message
+         * @description Change the text of a message sent from Amplychat, for the customer too (C-240: Telegram). 409
+         *     capability_unavailable where the platform or the account's permissions don't allow it, 409
+         *     reply_window_closed as for a reply, 422 for a message that isn't ours or isn't plain text.
+         */
+        patch: operations["edit_message"];
+        trace?: never;
+    };
     "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}/reaction": {
         parameters: {
             query?: never;
@@ -9173,6 +9201,14 @@ export interface components {
             upload_url: string;
         };
         /**
+         * EditMessage
+         * @description PATCH …/messages/{id}: the new text of a message we sent.
+         */
+        EditMessage: {
+            /** Text */
+            text: string;
+        };
+        /**
          * EmbeddedSignup
          * @description What the page receives from Meta's Embedded Signup v4: the FB.login code, and the ids from
          *     the session-info message when it arrived. A missing id is looked up with the business token
@@ -14090,7 +14126,7 @@ export interface components {
             /** Auto Hide Spam */
             auto_hide_spam: boolean;
             /** Capabilities */
-            capabilities: ("dm_send" | "dm_attachments" | "read_receipts" | "human_agent" | "templates" | "conversation_backfill" | "comments" | "private_reply" | "publish" | "post_insights" | "account_insights")[];
+            capabilities: ("dm_send" | "dm_attachments" | "read_receipts" | "human_agent" | "templates" | "conversation_backfill" | "comments" | "private_reply" | "publish" | "post_insights" | "account_insights" | "edit_sent" | "unsend")[];
             /** Connected At */
             connected_at?: string | null;
             /**
@@ -21102,6 +21138,94 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unsend_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                message_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    edit_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                message_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

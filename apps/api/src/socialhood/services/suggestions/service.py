@@ -41,13 +41,20 @@ from socialhood.ai.metering import QuotaExceeded
 from socialhood.ai.provider import AIError
 from socialhood.errors import ApiError, FieldError
 from socialhood.models.ai import ReplySuggestion, SuggestionStatus
-from socialhood.models.inbox import Conversation, Direction, Message, MessageSource
+from socialhood.models.connections import SocialAccount
+from socialhood.models.inbox import Contact, Conversation, Direction, Message, MessageSource
 from socialhood.observability.logging import get_logger
+from socialhood.platforms.base import SentMessages
+from socialhood.platforms.capabilities import Capability
+from socialhood.platforms.deps import PlatformDeps
+from socialhood.platforms.errors import PlatformError
+from socialhood.platforms.registry import adapter_for
 from socialhood.realtime import events
 from socialhood.repositories import inbox, social_accounts
 from socialhood.repositories import ingest as ingest_rows
 from socialhood.repositories import suggestions as repo
 from socialhood.schemas.inbox import Suggestion, SuggestionSource
+from socialhood.services import business_hours
 from socialhood.services.sending import TEXT_LIMITS
 from socialhood.services.suggestions import drafting, knowledge_port, small_talk
 
@@ -185,10 +192,12 @@ async def generate(
     message_id: uuid.UUID,
     regeneration: int = 0,
     will_retry: Callable[[AIError], bool] | None = None,
+    deps: PlatformDeps | None = None,
     now: datetime | None = None,
 ) -> Outcome:
     """The suggest_reply job, in the workspace's scope (see the module docstring).
-    ``will_retry(error)``: the queue runs the job again for this error, so re-raise it."""
+    ``will_retry(error)``: the queue runs the job again for this error, so re-raise it.
+    ``deps``: with them the customer sees "typing" while an automatic reply is written."""
     now = now or datetime.now(UTC)
     automatic = regeneration == 0
     async with sessionmaker() as session:
@@ -224,6 +233,10 @@ async def generate(
             quotable=[line.text for line in lines],
         )
         brand = await drafting.load_brand(session)
+        contact = await inbox.get_contact(session, conv.contact_id)
+        writing = automatic and mode == "auto" and await _may_answer(session, conv, contact, now)
+    if deps is not None and contact is not None and writing:
+        await _show_typing(deps, acct, contact)
     try:
         draft = await drafting.draft(sessionmaker, request, brand=brand)
     except QuotaExceeded:
@@ -246,6 +259,29 @@ async def generate(
     if automatic and mode == "auto":
         await enqueue_decide(workspace_id, stored.id)
     return Outcome.STORED
+
+
+async def _may_answer(
+    session: AsyncSession, conv: Conversation, contact: Contact | None, now: datetime
+) -> bool:
+    """Whether Auto mode is free to answer here, before the reply exists: the policy decides
+    (services/suggestions/auto), and this only keeps "typing" from showing for nothing."""
+    if contact is None or contact.auto_replies_off:
+        return False
+    if conv.ai_paused_until is not None and conv.ai_paused_until > now:
+        return False
+    return not await business_hours.auto_blocked(session, conv.social_account_id, now)
+
+
+async def _show_typing(deps: PlatformDeps, acct: SocialAccount, contact: Contact) -> None:
+    """A courtesy: a refusal never holds up the reply."""
+    try:
+        adapter = adapter_for(acct, deps)
+        allowed = Capability.DM_SEND in adapter.capabilities_for(acct)
+        if allowed and isinstance(adapter, SentMessages):
+            await adapter.show_typing(acct, contact.platform_user_id)
+    except PlatformError as error:
+        log.info("typing_not_shown", account_id=str(acct.id), error_code=error.code)
 
 
 async def _store(

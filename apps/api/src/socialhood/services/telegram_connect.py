@@ -58,7 +58,10 @@ CONNECT, CANCEL = "connect:", "cancel:"
 
 UNAVAILABLE = "Telegram didn't respond. Try again."
 BOT_NOT_READY = "Telegram connections aren't ready yet. Try again later."
-EXPIRED = "This link has expired. In Amplychat, open Connections and add Telegram again."
+EXPIRED = (
+    "This link was already used or has expired. To connect again, open Connections in Amplychat "
+    "and add Telegram."
+)
 HELP = (
     "I bring your Telegram chats into your Amplychat inbox.\n\n"
     "To begin, open Amplychat, go to Connections, choose Add account and then Telegram."
@@ -73,19 +76,23 @@ ASK = (
     "Privacy: {privacy}\n\n"
     "Only continue if you started this yourself in Amplychat."
 )
+PERMISSIONS = (
+    "turn on Reply to Messages, Mark Messages as Read and Delete Sent Messages. Leave Manage "
+    "Profile, Manage Gifts and Stars, and Manage Stories off: I don't need them."
+)
 NEXT = (
     "Last step: add me to your account.\n\n"
     "1. In Telegram, open Settings, then Telegram Business, then Chatbots.\n"
-    "2. Enter @{bot}.\n"
-    "3. Choose which chats I can access, and allow me to reply to messages and mark them as "
-    "read.\n\n"
+    "2. Enter @{bot} and choose which chats I can access.\n"
+    "3. Under Bot permissions, {permissions}\n\n"
     "I'll write here when you're connected."
 )
+SETTINGS = "tg://settings/business"  # core.telegram.org/api/links; there is no link to Chatbots
 CANCELED = "Nothing was connected."
 CONNECTED = "Connected. New messages now appear in the “{workspace}” inbox in Amplychat."
 NO_REPLY = (
-    "\n\nI can read your chats but not answer them. To reply from Amplychat, allow me to reply to "
-    "messages in Settings > Telegram Business > Chatbots."
+    "\n\nI can read your chats but not answer them yet. In Settings > Telegram Business > "
+    f"Chatbots, under Bot permissions, {PERMISSIONS}"
 )
 STOPPED = "Your Telegram chats are no longer connected to Amplychat."
 
@@ -166,10 +173,23 @@ async def _say(deps: PlatformDeps, user_id: str, text: str, **more: Any) -> None
         log.warning("telegram_bot_message_failed", error_code=error.code)
 
 
+async def _last_step(deps: PlatformDeps, user_id: str, bot: str) -> None:
+    button = {"text": "Open Telegram Business", "url": SETTINGS}
+    await _say(
+        deps,
+        user_id,
+        NEXT.format(bot=bot, permissions=PERMISSIONS),
+        reply_markup={"inline_keyboard": [[button]]},
+    )
+
+
 async def on_start(redis: Redis, deps: PlatformDeps, user_id: str, token: str | None) -> str | None:
     """Start was pressed. Returns why nothing happens, or None after asking."""
     raw = await redis.get(_start_key(token)) if token else None
     if raw is None:
+        if held := await redis.get(_link_key(user_id)):  # agreed already: only the bot is missing
+            await _last_step(deps, user_id, json.loads(held)["bot"])
+            return "waiting for the bot"
         await _say(deps, user_id, EXPIRED if token else HELP)
         return "expired link" if token else "not a connect link"
     text = ASK.format(
@@ -199,12 +219,16 @@ async def on_button(
         log.info("telegram_answer_failed", error_code=error.code)
     action, _, token = data.partition(":")
     raw = await redis.get(_start_key(token))
-    if raw is None:
-        await _say(deps, user_id, EXPIRED)
-        return None
     if f"{action}:" != CONNECT:
-        await redis.delete(_start_key(token))
-        await _say(deps, user_id, CANCELED)
+        # Also after Connect, while the bot isn't added yet: they changed their mind.
+        dropped = await redis.delete(_start_key(token), _link_key(user_id))
+        await _say(deps, user_id, CANCELED if dropped else EXPIRED)
+        return None
+    if raw is None:
+        if held := await redis.get(_link_key(user_id)):
+            await _last_step(deps, user_id, json.loads(held)["bot"])
+        else:
+            await _say(deps, user_id, EXPIRED)
         return None
     await redis.set(_link_key(user_id), raw, ex=START_TTL_S)
     connection: dict[str, Any] = {}
@@ -221,7 +245,7 @@ async def on_button(
     if connection.get("is_enabled"):
         acct = await on_connection(session, redis, deps, connection)
     else:
-        await _say(deps, user_id, NEXT.format(bot=json.loads(raw)["bot"]))
+        await _last_step(deps, user_id, json.loads(raw)["bot"])
     await redis.delete(_start_key(token))
     return acct
 

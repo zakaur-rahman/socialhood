@@ -11109,6 +11109,23 @@
         "title": "DropSignature",
         "type": "object"
       },
+      "EditMessage": {
+        "additionalProperties": false,
+        "description": "PATCH \u2026/messages/{id}: the new text of a message we sent.",
+        "properties": {
+          "text": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "EditMessage",
+        "type": "object"
+      },
       "EmbeddedSignup": {
         "additionalProperties": false,
         "description": "What the page receives from Meta's Embedded Signup v4: the FB.login code, and the ids from\nthe session-info message when it arrived. A missing id is looked up with the business token\n(the shared WhatsApp Business Account from debug_token, its number from phone_numbers).",
@@ -25076,7 +25093,9 @@
                 "private_reply",
                 "publish",
                 "post_insights",
-                "account_insights"
+                "account_insights",
+                "edit_sent",
+                "unsend"
               ],
               "type": "string"
             },
@@ -39445,6 +39464,162 @@
           }
         },
         "summary": "Send Message",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}": {
+      "delete": {
+        "description": "Take back a message sent from Amplychat, for both sides (C-240: Telegram, when the business\nallowed it). The message stays as \"unsent\", without its content. Errors as for\n``edit_message``, without the reply window.",
+        "operationId": "unsend_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Unsend Message",
+        "tags": [
+          "inbox"
+        ]
+      },
+      "patch": {
+        "description": "Change the text of a message sent from Amplychat, for the customer too (C-240: Telegram). 409\ncapability_unavailable where the platform or the account's permissions don't allow it, 409\nreply_window_closed as for a reply, 422 for a message that isn't ours or isn't plain text.",
+        "operationId": "edit_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Wid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem details (application/problem+json)"
+          }
+        },
+        "summary": "Edit Message",
         "tags": [
           "inbox"
         ]

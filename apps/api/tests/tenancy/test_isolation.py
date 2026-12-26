@@ -141,6 +141,9 @@ EXAMPLE_BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("PUT", "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}/reaction"): {
         "emoji": "❤️"
     },
+    ("PATCH", "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}"): {
+        "text": "Edited in B"
+    },
     ("POST", "/v1/w/{wid}/conversations/{conversation_id}/scheduled-messages"): {
         "text": "Scheduled into B",
         "send_at": "2030-01-01T09:00:00Z",

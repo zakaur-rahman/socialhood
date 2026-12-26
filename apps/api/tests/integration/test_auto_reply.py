@@ -23,6 +23,8 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from socialhood.ai.fake import FakeProvider
+from socialhood.platforms.sandbox import outbox
+from socialhood.services.suggestions.service import Outcome
 from tests.support.ai import make_suggestion
 from tests.support.api import Clerk
 from tests.support.ingest import jobs
@@ -119,6 +121,19 @@ async def test_every_check_passes_and_the_ai_replies(ai: Ai) -> None:
 
     assert await ai.decide(suggestion_id) is None  # no longer pending: not evaluated again
     assert len(await decision_rows(ai)) == 1
+
+
+async def test_the_customer_sees_typing_only_while_auto_mode_writes(ai: Ai) -> None:
+    """C-240: a draft for a person, or a customer Auto mode may not answer, shows nothing."""
+    await ai.shipping_faq()
+    await ai.plan("pro")
+    ai.fake.respond("suggest", answer())
+    for mode, off, shown in (("suggest", False, 0), ("auto", True, 0), ("auto", False, 1)):
+        await ai.execute("DELETE FROM reply_suggestions")  # one automatic draft per message
+        await ai.mode(mode)
+        await ai.execute("UPDATE contacts SET auto_replies_off = :off", off=off)
+        assert await ai.suggest() is Outcome.STORED
+        assert len(outbox.TYPING) == shown
 
 
 async def test_an_escalation_needs_you_and_keeps_the_suggestion(ai: Ai) -> None:

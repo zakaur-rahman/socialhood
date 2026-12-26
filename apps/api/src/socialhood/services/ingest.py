@@ -301,6 +301,34 @@ async def _replied_natively(session: AsyncSession, conv: Conversation, now: date
     await suggestions.dismiss_pending(session, conv.id)
 
 
+async def edit_row(
+    session: AsyncSession, msg: Message, text: str | None, at: datetime
+) -> Conversation | None:
+    """The message's new text. Returns its conversation when this is its latest message, whose
+    preview then changed too."""
+    msg.text = text
+    msg.edited_at = at
+    return await _preview(session, msg, preview_text(msg.kind, text))
+
+
+async def unsend_row(session: AsyncSession, msg: Message, at: datetime) -> Conversation | None:
+    """The content goes and the bubble says it was unsent; returns as ``edit_row`` does."""
+    msg.deleted_at = at
+    msg.text = None
+    msg.attachments = []
+    msg.reactions = []
+    return await _preview(session, msg, UNSENT_PREVIEW)
+
+
+async def _preview(session: AsyncSession, msg: Message, preview: str) -> Conversation | None:
+    await session.flush()
+    conv = await rows.lock_conversation(session, msg.conversation_id)
+    if conv is None or conv.last_message_at is None or msg.occurred_at < conv.last_message_at:
+        return None
+    conv.last_message_preview = preview
+    return conv
+
+
 def _later(current: datetime | None, candidate: datetime) -> datetime:
     return candidate if current is None or candidate > current else current
 
@@ -678,14 +706,10 @@ class _Ingest:
             return
         if msg.text == event.text:
             return
-        msg.text = event.text
-        msg.edited_at = event.occurred_at
+        conv = await edit_row(self.session, msg, event.text, event.occurred_at)
         await self._updated(msg)
-        conv = await rows.lock_conversation(self.session, msg.conversation_id)
-        if conv is None or conv.last_message_at is None or msg.occurred_at < conv.last_message_at:
-            return  # not the conversation's latest message: the preview stays
-        conv.last_message_preview = preview_text(msg.kind, msg.text)
-        self.touched.setdefault(conv.id, (conv, None))
+        if conv is not None:
+            self.touched.setdefault(conv.id, (conv, None))
 
     async def _unsend(self, event: MessageDeleted) -> None:
         """Q-021: the customer unsent a message. Its content goes (text, attachments, reactions)
@@ -701,16 +725,10 @@ class _Ingest:
         self.unsent_assets.extend(
             str(a["asset_id"]) for a in msg.attachments or [] if a.get("asset_id")
         )
-        msg.deleted_at = event.occurred_at
-        msg.text = None
-        msg.attachments = []
-        msg.reactions = []
+        conv = await unsend_row(self.session, msg, event.occurred_at)
         await self._updated(msg)
-        conv = await rows.lock_conversation(self.session, msg.conversation_id)
-        if conv is None or conv.last_message_at is None or msg.occurred_at < conv.last_message_at:
-            return
-        conv.last_message_preview = UNSENT_PREVIEW
-        self.touched.setdefault(conv.id, (conv, None))
+        if conv is not None:
+            self.touched.setdefault(conv.id, (conv, None))
 
     async def _status(self, event: DeliveryStatus) -> None:
         msg = await rows.lock_message_by_platform_id(

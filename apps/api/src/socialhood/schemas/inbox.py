@@ -341,8 +341,8 @@ class Message(ResponseModel):
     sent_at: datetime | None = None
     delivered_at: datetime | None = None
     read_at: datetime | None = None
-    edited_at: datetime | None = None  # the customer edited it; ``text`` is the latest version
-    deleted_at: datetime | None = None  # the customer unsent it; text and attachments are gone
+    edited_at: datetime | None = None  # it was edited; ``text`` is the latest version
+    deleted_at: datetime | None = None  # it was unsent; text and attachments are gone
     sent_by: Actor | None = None
     automation: AutomationRef | None = None  # P4
     suggestion_id: uuid.UUID | None = None
@@ -383,6 +383,12 @@ class SendMessage(RequestModel):
 
 # GR-42 (D4): the reactions a member can send. Instagram and Facebook take only the heart.
 ReactionEmoji = Literal["👍", "❤️", "😂", "😮", "😢", "🙏"]
+
+
+class EditMessage(RequestModel):
+    """PATCH …/messages/{id}: the new text of a message we sent."""
+
+    text: str = Field(min_length=1, max_length=4096)
 
 
 class SetReaction(RequestModel):

@@ -332,7 +332,7 @@ export function AccountCard({
       {live && account.platform === "telegram" && account.status === "active" && !account.capabilities.includes("dm_send") ? (
         <p className="text-xs text-fg-secondary" data-testid="telegram-no-reply">
           Telegram lets us read these chats but not answer them. To reply from here, open Telegram Business › Chatbots in
-          Telegram&apos;s settings and allow replying to messages.
+          Telegram&apos;s settings and turn on Reply to Messages.
         </p>
       ) : null}
       {live && account.platform === "youtube" && account.status === "active" && !account.capabilities.includes("account_insights") ? (

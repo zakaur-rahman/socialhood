@@ -66,6 +66,7 @@ async def suggest_reply(
             message_id=uuid.UUID(message_id),
             regeneration=regeneration,
             will_retry=will_retry,
+            deps=deps_from(rt.http, rt.settings),
         )
 
 

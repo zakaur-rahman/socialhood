@@ -46,7 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import socialhood.models  # noqa: F401  (registers every table before the schema is read)
 from socialhood.db.base import Base
 from socialhood.models.connections import AccountStatus, SocialAccount
-from socialhood.models.inbox import Conversation, ScheduledMessage, ScheduledStatus
+from socialhood.models.inbox import Contact, Conversation, ScheduledMessage, ScheduledStatus
 from socialhood.models.media import AssetPurpose, MediaAsset
 from socialhood.models.platform import WebhookEvent
 from socialhood.models.publishing import (
@@ -262,6 +262,32 @@ async def message_files(
         .order_by(ASSETS.c.id)
     )
     return [OwnedFile(asset_id=r[0], public_id=r[1], resource_type=r[2]) for r in rows.all()]
+
+
+async def stored_pictures(
+    session: AsyncSession, workspace_id: uuid.UUID, account_id: uuid.UUID, folder: str, limit: int
+) -> list[tuple[uuid.UUID, str]]:
+    """The account's contacts whose picture is our own copy: their id and platform id."""
+    rows = await session.execute(
+        select(Contact.id, Contact.platform_user_id)
+        .where(
+            Contact.workspace_id == workspace_id,
+            Contact.social_account_id == account_id,
+            Contact.profile_picture_url.contains(folder, autoescape=True),
+        )
+        .limit(limit)
+    )
+    return [(row[0], row[1]) for row in rows.all()]
+
+
+async def forget_pictures(
+    session: AsyncSession, workspace_id: uuid.UUID, contact_ids: Sequence[uuid.UUID]
+) -> None:
+    await session.execute(
+        scoped_update(Contact)
+        .where(Contact.workspace_id == workspace_id, Contact.id.in_(contact_ids))
+        .values(profile_picture_url=None)
+    )
 
 
 async def shared_files(

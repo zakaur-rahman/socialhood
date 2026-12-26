@@ -23,7 +23,7 @@ any number of times: each step is safe to repeat and a run that stops half-way r
 1. The files its messages own (inbound media copies and files uploaded to send), found through
    those messages while they exist: deleted from Cloudinary through the media purger, then their
    rows. A file anything outside the account still names (another account's message, a post in
-   the library, a knowledge file) is kept.
+   the library, a knowledge file) is kept. Then our copies of its contacts' pictures.
 2. Every table holding its rows, children before parents, in batches committed one by one
    (repositories/account_deletion.account_tables: built from the schema's cascading foreign
    keys): conversations, messages and their analyses, suggestions, AI decisions; contacts;
@@ -81,6 +81,7 @@ from socialhood.repositories import social_accounts as accounts
 from socialhood.repositories.workspace_deletion import workspace_status
 from socialhood.services.automations.definitions import pause_for_account
 from socialhood.services.connections import DELETION_GRACE, account_out
+from socialhood.services.ingest_followups import picture_id
 from socialhood.services.post_publishing.projection import derive_status, queue_post_updated
 
 log = get_logger(__name__)
@@ -361,6 +362,11 @@ async def purge_account(
             ):
                 return _continues(workspace_id, account_id, facts, result)
 
+            if not await _delete_pictures(
+                session, deps.media, workspace_id, account_id, result, file_batch, deadline
+            ):
+                return _continues(workspace_id, account_id, facts, result)
+
             steps: list[tuple[str, BatchDelete]] = [
                 (table.name, _table_batch(table, workspace_id, account_id))
                 for table in repo.account_tables()
@@ -472,24 +478,55 @@ async def _delete_files(
         )
         owned = [f for f in chunk if f.asset_id not in shared]
         if owned:
-            try:
-                await media.delete_files(
-                    workspace_id, [StoredFile(f.public_id, f.resource_type) for f in owned]
-                )
-            except (CloudinaryError, httpx.HTTPError) as error:
-                log.warning(
-                    "account_purge_blocked",
-                    account_id=str(account_id),
-                    reasons=["media"],
-                    error=str(error),
-                )
-                raise AccountPurgeBlocked(account_id, ["media"]) from error
+            files = [StoredFile(f.public_id, f.resource_type) for f in owned]
+            await _delete_stored(media, workspace_id, account_id, files)
             n = await repo.delete_assets(session, workspace_id, [f.asset_id for f in owned])
             result.files += len(owned)
             if n:
                 result.deleted["media_assets"] = result.deleted.get("media_assets", 0) + n
         await session.commit()
         if start + file_batch < len(candidates) and time.monotonic() > deadline:
+            return False
+    return True
+
+
+async def _delete_stored(
+    media: MediaPurger, workspace_id: uuid.UUID, account_id: uuid.UUID, files: list[StoredFile]
+) -> None:
+    try:
+        await media.delete_files(workspace_id, files)
+    except (CloudinaryError, httpx.HTTPError) as error:
+        log.warning(
+            "account_purge_blocked",
+            account_id=str(account_id),
+            reasons=["media"],
+            error=str(error),
+        )
+        raise AccountPurgeBlocked(account_id, ["media"]) from error
+
+
+async def _delete_pictures(
+    session: AsyncSession,
+    media: MediaPurger,
+    workspace_id: uuid.UUID,
+    account_id: uuid.UUID,
+    result: PurgeResult,
+    file_batch: int,
+    deadline: float,
+) -> bool:
+    """Our copies of its contacts' pictures (Telegram), while the contacts exist to name them.
+    False when time ran out."""
+    folder = picture_id(workspace_id, account_id, "").rpartition("/")[0]
+    while found := await repo.stored_pictures(
+        session, workspace_id, account_id, folder, file_batch
+    ):
+        await session.commit()
+        files = [StoredFile(picture_id(workspace_id, account_id, ref), "image") for _, ref in found]
+        await _delete_stored(media, workspace_id, account_id, files)
+        await repo.forget_pictures(session, workspace_id, [contact for contact, _ in found])
+        await session.commit()
+        result.files += len(files)
+        if time.monotonic() > deadline:
             return False
     return True
 

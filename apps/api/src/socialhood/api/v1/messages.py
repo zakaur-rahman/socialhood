@@ -1,6 +1,7 @@
 """Sending (T3.6; FR-INB-06, 07, 10; TR-API-05, TR-JOB-04, TR-JOB-05, TR-PL-10): POST a reply
 (idempotent; role, account and window checks; 202 with the queued message) and retry a failed one.
-GR-42: a reply can quote a message, and a member can react to one.
+GR-42: a reply can quote a message, and a member can react to one. C-240: a sent message can be
+edited or unsent where the platform allows it.
 """
 
 from __future__ import annotations
@@ -21,8 +22,8 @@ from socialhood.platforms.deps import PlatformDeps, deps_from
 from socialhood.realtime import events
 from socialhood.repositories import inbox
 from socialhood.repositories import messages as messages_repo
-from socialhood.schemas.inbox import Message, SendMessage, SetReaction
-from socialhood.services import audit, idempotency, reactions, sending
+from socialhood.schemas.inbox import EditMessage, Message, SendMessage, SetReaction
+from socialhood.services import audit, idempotency, reactions, sending, sent_messages
 from socialhood.services.inbox_views import message_out
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["inbox"])
@@ -162,6 +163,71 @@ async def set_message_reaction(
             msg.id,
             conversation_id=conversation_id,
             emoji=body.emoji,
+        )
+    await events.commit_and_publish(session, redis)
+    return await _out(session, msg)
+
+
+@router.patch(
+    "/conversations/{conversation_id}/messages/{message_id}",
+    operation_id="edit_message",
+    dependencies=[ratelimit.SENDS],
+)
+async def edit_message(
+    request: Request,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    body: EditMessage,
+    ctx: CanReply,
+    session: Session,
+) -> Message:
+    """Change the text of a message sent from Amplychat, for the customer too (C-240: Telegram). 409
+    capability_unavailable where the platform or the account's permissions don't allow it, 409
+    reply_window_closed as for a reply, 422 for a message that isn't ours or isn't plain text."""
+    return await _change(request, conversation_id, message_id, body.text, ctx, session)
+
+
+@router.delete(
+    "/conversations/{conversation_id}/messages/{message_id}",
+    operation_id="unsend_message",
+    dependencies=[ratelimit.SENDS],
+)
+async def unsend_message(
+    request: Request,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    ctx: CanReply,
+    session: Session,
+) -> Message:
+    """Take back a message sent from Amplychat, for both sides (C-240: Telegram, when the business
+    allowed it). The message stays as "unsent", without its content. Errors as for
+    ``edit_message``, without the reply window."""
+    return await _change(request, conversation_id, message_id, None, ctx, session)
+
+
+async def _change(
+    request: Request,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    text: str | None,
+    ctx: CanReply,
+    session: AsyncSession,
+) -> Message:
+    conv = await inbox.get_conversation(session, conversation_id)
+    if conv is None:
+        raise ApiError("not_found")
+    redis = request.app.state.redis
+    msg, changed = await sent_messages.change(
+        session, redis, conv, message_id, text, deps=_deps(request), now=datetime.now(UTC)
+    )
+    if changed:
+        await audit.record(
+            session,
+            ctx,
+            "message.unsent" if text is None else "message.edited",
+            "message",
+            msg.id,
+            conversation_id=conversation_id,
         )
     await events.commit_and_publish(session, redis)
     return await _out(session, msg)
