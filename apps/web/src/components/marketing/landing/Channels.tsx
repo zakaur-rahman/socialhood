@@ -60,6 +60,24 @@ export const INTEGRATIONS: Integration[] = [
     platform: "facebook",
   },
   {
+    // C-241: private chats of the business's own account, through our bot; no groups or channels.
+    name: "Telegram",
+    body: "The private chats of your own Telegram account, through Telegram's official Bot API. You choose which chats, and replies go out in your name.",
+    status: "Official API",
+    tone: "live",
+    mark: "var(--tg)",
+    platform: "telegram",
+  },
+  {
+    // C-195, C-241: built, behind YOUTUBE_WORKSPACES until Google has reviewed the app; then "Official API", live.
+    name: "YouTube",
+    body: "Schedule videos and Shorts, answer comments and see each video's insights.",
+    status: "After Google's review",
+    tone: "waiting",
+    mark: "var(--yt)",
+    platform: "youtube",
+  },
+  {
     // C-157 (organize): shortened from "Live comments and ad replies" so it fits one line in a card; the
     // line below still says what it answers.
     name: "Live comments and ads",
@@ -112,8 +130,8 @@ export function Connections() {
           Connects to where your customers are
         </h3>
         <p className="lede">
-          Instagram, Facebook and WhatsApp connect only through Meta&apos;s official APIs, and we never ask for your password. Each one
-          says what runs today.
+          Instagram, Facebook and WhatsApp connect only through Meta&apos;s official APIs, and Telegram through its
+          own. We never ask for your password. Each one says what runs today.
         </p>
       </div>
       <ul className="chan-list">

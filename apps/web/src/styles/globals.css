@@ -538,7 +538,7 @@
   --handoff-fill: color-mix(in srgb, var(--color-handoff) 12%, transparent);
   --handoff-line: color-mix(in srgb, var(--color-handoff) 30%, transparent);
   --handoff-ink: var(--color-handoff-ink); --handoff-ink-strong: var(--color-handoff-ink-strong);
-  --ig: var(--color-instagram); --cm: var(--color-comment); --wa: var(--color-whatsapp); --web: var(--color-web); --fb: var(--color-facebook);
+  --ig: var(--color-instagram); --cm: var(--color-comment); --wa: var(--color-whatsapp); --web: var(--color-web); --fb: var(--color-facebook); --tg: var(--color-telegram); --yt: var(--color-youtube);
   --av-1: var(--color-avatar-1); --av-2: var(--color-avatar-2); --av-3: var(--color-avatar-3);
   --av-4: var(--color-avatar-4); --av-5: var(--color-avatar-5); --av-6: var(--color-avatar-6);
   --paper-veil: color-mix(in srgb, var(--color-paper) 90%, transparent);

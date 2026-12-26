@@ -65,7 +65,7 @@ describe("buildPricing", () => {
     const agency = buildPricing(null).plans[3];
     expect(agency).toMatchObject({ plan: "agency", name: "Agency", available: false, trialDays: 0 });
     expect(agency.features).toEqual([
-      "10 each of Instagram, WhatsApp and Facebook; 1 web chat",
+      "10 each of Instagram, WhatsApp, Facebook and Telegram; 1 web chat",
       "10 team members",
       "Unlimited automations",
       "12,000 AI credits a month, up to about 6,000 AI replies",
@@ -87,7 +87,7 @@ describe("the card lines (C-173)", () => {
   it("each plan lists six or seven key lines, in the dashboard's wording", () => {
     const [free, pro, max] = buildPricing(null).plans;
     expect(free.features).toEqual([
-      "Any 2 of Instagram, Facebook or web chat",
+      "Any 2 of Instagram, Facebook, Telegram or web chat",
       "1 team member",
       "3 active automations",
       "200 AI credits a month, up to about 100 AI replies",
@@ -96,7 +96,7 @@ describe("the card lines (C-173)", () => {
       "AI suggestions only",
     ]);
     expect(pro.features).toEqual([
-      "3 Instagram; 1 each of WhatsApp, Facebook and web chat",
+      "3 Instagram; 1 each of WhatsApp, Facebook, Telegram and web chat",
       "2 team members",
       "25 active automations",
       "1,500 AI credits a month, up to about 750 AI replies",
@@ -105,7 +105,7 @@ describe("the card lines (C-173)", () => {
       "AI Auto mode and suggestions",
     ]);
     expect(max.features).toEqual([
-      "6 Instagram; 3 each of WhatsApp and Facebook; 1 web chat",
+      "6 Instagram; 3 each of WhatsApp, Facebook and Telegram; 1 web chat",
       "3 team members",
       "50 active automations",
       "5,000 AI credits a month, up to about 2,500 AI replies",

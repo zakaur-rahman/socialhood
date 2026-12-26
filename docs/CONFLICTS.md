@@ -10899,8 +10899,7 @@ Ask's own write tools behind agent/gateway.py (R2). Design: docs/architecture/as
   the business adds the bot again.
 - **To switch on:** create the bot in @BotFather with Business Mode and the privacy policy's address,
   set TELEGRAM_BOT_TOKEN and TELEGRAM_WORKSPACES, then run `python -m socialhood.ops telegram setup`.
-- **The public pages** don't mention Telegram yet, except the privacy policy and the subprocessors
-  page. Add it to the feature and pricing pages when it opens to everyone.
+- **The public pages** name Telegram since C-241, when it opened to everyone.
 - **Unverified until a real bot is used:** see docs/verification.md row 55.
 
 ## C-234: The Insights tab on a post (owner, 2026-12-24)
@@ -11026,3 +11025,25 @@ because `/automations` already answers "Instagram DM automation"). Built instead
 - **Not used, on purpose:** deleting customers' messages, reading or changing the owner's profile,
   gifts and Stars. An inbox doesn't need them, and the bot shouldn't hold rights it doesn't use.
   Stories (`can_manage_stories`) belong with channel posting, a later step.
+
+## C-241: Telegram for everyone, and AI suggest on comments (owner, 2026-12-26)
+
+- **Telegram opens to every workspace:** production sets `TELEGRAM_WORKSPACES=*` with this release. It
+  is on every plan, one of Free's two channels and counted by `accounts_per_platform` on the others.
+  The public pages, plan lines, FAQ, llms.txt, terms and DPA name it, always as the private chats of
+  the business's own account, with the 24-hour limit. Sentences about Meta's official APIs stay as
+  they were: Telegram isn't Meta's.
+- **YouTube on the landing page** (owner, same day): named with the status "After Google's review", since
+  `YOUTUBE_WORKSPACES` still lists only the owner's workspace. When it opens, change that status, the
+  note in Features and the changelog statuses.
+- **AI suggest in the comment reply box** (`POST /comments/{id}/suggest-reply`, prompt
+  `comment_reply` v1): the owner asked for a button that reads the comment, the post's text and the
+  thread. It also reads the knowledge base.
+  - It fills the box and nothing else: nothing is stored or posted until the member presses Send.
+    Undo brings back what was there, and text typed while the AI writes is kept.
+  - A prompt of its own, since the inbox one treats every message as a support question. Praise,
+    opinions and jokes are answered without knowledge; prices, stock and policies only from it.
+    Without the fact it writes nothing and says what to add to Knowledge.
+  - 2 credits, as for a reply suggestion. Off where AI analysis is off (FR-PRV-02).
+  - **Shortcut:** the AI reads the post's text, never the picture or video, and at most 12 comments of
+    the thread.

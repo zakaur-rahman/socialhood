@@ -400,6 +400,7 @@ EXAMPLE_BODIES.update(
     {
         ("POST", "/v1/w/{wid}/comments/{comment_id}/reply"): {"text": "Replied into B"},
         ("POST", "/v1/w/{wid}/comments/{comment_id}/private-reply"): {"text": "DM into B"},
+        ("POST", "/v1/w/{wid}/comments/{comment_id}/suggest-reply"): {"kind": "reply"},
     }
 )
 

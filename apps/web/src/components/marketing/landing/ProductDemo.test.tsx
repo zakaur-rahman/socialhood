@@ -117,8 +117,8 @@ describe("the product demo (C-175)", () => {
     expect(PRODUCT_DEMO_CHIPS).toEqual(CHIP_VIEWS.map((view) => view.label));
     // The strip offers connected platforms: All in words, then each platform's mark (C-188), as the app does.
     const segs = [...container.querySelectorAll("[data-seg]")];
-    expect(segs.map((seg) => seg.textContent)).toEqual(["All", "", "", ""]);
-    expect(segs.slice(1).map((seg) => seg.querySelector(".pd-seg-mark")?.getAttribute("title"))).toEqual(["Instagram", "WhatsApp", "Website"]);
+    expect(segs.map((seg) => seg.textContent)).toEqual(["All", "", "", "", ""]);
+    expect(segs.slice(1).map((seg) => seg.querySelector(".pd-seg-mark")?.getAttribute("title"))).toEqual(["Instagram", "WhatsApp", "Telegram", "Website"]);
     expect(segs.slice(1).every((seg) => seg.querySelector(".pd-seg-mark svg"))).toBe(true);
     // Every row wears its real channel mark.
     expect(container.querySelectorAll(".pd-row .pd-mark svg")).toHaveLength(9);
@@ -322,10 +322,10 @@ describe("the product demo (C-175)", () => {
 
     vi.advanceTimersByTime(beatAt((b) => b.state?.strip === "instagram"));
     expect(stage.dataset.strip).toBe("instagram");
-    expect(shown()).toEqual(["lena", "maya", "ria", "theo"]);
+    expect(shown()).toEqual(["lena", "maya", "theo"]);
     vi.advanceTimersByTime(beatAt((b) => b.state?.acct === "mumbai") - beatAt((b) => b.state?.strip === "instagram"));
     expect(stage.dataset.acct).toBe("mumbai");
-    expect(shown()).toEqual(["maya", "ria"]);
+    expect(shown()).toEqual(["maya"]);
     vi.advanceTimersByTime(beatAt((b) => b.state?.acct === "pune") - beatAt((b) => b.state?.acct === "mumbai"));
     expect(shown()).toEqual(["lena", "theo"]);
     // Whenever the list changes, its top conversation opens: the thread and the panel match the list.

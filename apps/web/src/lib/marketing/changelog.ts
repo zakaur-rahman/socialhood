@@ -1,6 +1,6 @@
 /**
  * "What's new" (/changelog, C-156): what has shipped, newest first, in words a customer reads.
- * Built from the merged pull requests on develop (#13 to #333) and their CONFLICTS entries; only
+ * Built from the merged pull requests on develop (#13 to #338) and their CONFLICTS entries; only
  * features a customer can use or see, no infrastructure, tests or design-system work. A feature
  * that waits on a review, a listing or a Meta permission says so in `status`.
  *
@@ -38,6 +38,20 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-26",
+    title: "Telegram in your inbox",
+    area: "inbox",
+    body: "Connect your own Telegram account and its private chats arrive in the same inbox, with AI replies and automations. You choose the chats in Telegram, and you can edit or unsend a reply. It is on every plan; replies go out within 24 hours of the customer's last message.",
+    prs: [335, 338],
+  },
+  {
+    date: "2026-12-26",
+    title: "AI suggest for comment replies",
+    area: "ai",
+    body: "Press Reply or DM on a comment, then AI suggest: it reads the comment, its thread, the post's text and your knowledge, and writes a draft you can edit. Nothing is posted until you send it.",
+    prs: [],
+  },
   {
     date: "2026-12-25",
     title: "Three YouTube channels on Business",

@@ -193,6 +193,20 @@ class CommentCounts(ResponseModel):
     needs_reply: int
 
 
+class CommentSuggestRequest(RequestModel):
+    """POST …/comments/{comment_id}/suggest-reply (C-241)."""
+
+    kind: Literal["reply", "dm"] = "reply"  # the public reply, or the private one
+
+
+class CommentSuggestion(ResponseModel):
+    """A drafted reply, neither stored nor sent; or, without ``text``, the fact the AI is missing
+    to answer (``missing_info``, for the business)."""
+
+    text: str | None = None
+    missing_info: str | None = None
+
+
 class CommentReplyCreate(RequestModel):
     """POST …/comments/{comment_id}/reply: a public reply under the comment."""
 

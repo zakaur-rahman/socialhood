@@ -36,13 +36,14 @@ export const FEATURES: Feature[] = [
     href: "/features/publishing",
     icon: CalendarClock,
     body: "Posts, carousels, Reels and Stories on a calendar for Instagram, and posts and Reels for Facebook Pages, with AI captions and hashtag ideas. Add Instagram collaborators to a post or Reel.",
+    note: "YouTube videos and Shorts open to everyone after Google's review.",
     free: "10 posts a month",
   },
   {
     title: "Comment intelligence",
     href: "/features/comment-intelligence",
     icon: MessageSquareText,
-    body: "Sentiment, topics and a summary for every post. Reply publicly or by DM, and hide spam automatically if you choose.",
+    body: "Sentiment, topics and a summary for every post. Reply publicly or by DM, from an AI draft if you like, and hide spam automatically if you choose.",
     free: "Latest 5 posts",
   },
   {

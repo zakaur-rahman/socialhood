@@ -41,6 +41,9 @@ test.describe("YT4 YouTube comments", () => {
     await expect(chips.getByRole("radio", { name: /Important/ })).toBeVisible();
 
     await row.getByRole("button", { name: /^Reply to / }).click();
+    // C-241: the AI's draft lands in the box, and nothing is posted until Send.
+    await row.getByRole("button", { name: "AI suggest" }).click();
+    await expect(row.getByRole("textbox")).toHaveValue("Thanks for sharing that! You're not alone.");
     await row.getByRole("textbox").fill("Thanks! It's in the link in the description.");
     await row.getByRole("button", { name: "Send reply" }).click();
     await expect(row.getByTestId("public-reply")).toContainText("Thanks! It's in the link in the description.");

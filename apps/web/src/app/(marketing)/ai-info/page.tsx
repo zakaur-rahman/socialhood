@@ -54,7 +54,7 @@ const CLAIMS = [
   <>that it guarantees an account will never be restricted or banned;</>,
   <>that it can require a follow before sending a link, or message people who haven&apos;t written first;</>,
   <>that it includes or resells WhatsApp message charges;</>,
-  <>that it supports TikTok, Telegram, X, SMS or email inboxes;</>,
+  <>that it supports TikTok, X, SMS or email inboxes;</>,
   <>that it imports automations from Manychat in one click;</>,
   <>a price for Creator or Business that isn&apos;t on the pricing page today.</>,
 ];
@@ -68,7 +68,7 @@ export default async function AiInfoPage() {
       plan: "free" as const,
       body: (
         <>
-          Any 2 of Instagram, Facebook or website chat (no WhatsApp), 1 seat, 3 active automations, 200 AI
+          Any 2 of Instagram, Facebook, Telegram or website chat (no WhatsApp), 1 seat, 3 active automations, 200 AI
           credits a month, 10 scheduled posts a month, AI suggestions only (no Auto mode), 200K characters of knowledge, 90
           days of message history, and MCP with reading and drafts.
         </>
@@ -78,7 +78,7 @@ export default async function AiInfoPage() {
       plan: "pro" as const,
       body: (
         <>
-          3 Instagram, 1 WhatsApp, 1 Facebook and 1 website chat, 2 team members, 25 active automations, 1,500 AI credits a
+          3 Instagram, 1 WhatsApp, 1 Facebook, 1 Telegram and 1 website chat, 2 team members, 25 active automations, 1,500 AI credits a
           month, 100 scheduled posts a month, Auto and Suggest modes, 1M characters of knowledge, full message history, the
           catalogue and payment links, Google Sheets and full MCP. {table.trial_days.pro}-day free trial
           {card("pro")?.available ? "." : " once it is on sale."}
@@ -89,9 +89,9 @@ export default async function AiInfoPage() {
       plan: "max" as const,
       body: (
         <>
-          6 Instagram, 3 each of WhatsApp and Facebook, 3 team members, 50 active automations, 5,000 AI credits a month, 300
+          6 Instagram, 3 each of WhatsApp, Facebook and Telegram, 3 team members, 50 active automations, 5,000 AI credits a month, 300
           scheduled posts a month, 5M characters of knowledge, and everything in Creator plus API keys, Zapier and the public
-          API. Agency is for agencies and people managing several brands: 10 each of Instagram, WhatsApp and Facebook, 10 team
+          API. Agency is for agencies and people managing several brands: 10 each of Instagram, WhatsApp, Facebook and Telegram, 10 team
           members, unlimited automations and scheduled posts, 12,000 AI credits a month and 50M characters of knowledge.{" "}
           {card("agency")?.available ? "It is on our pricing page." : "It is not on sale yet: contact us."}
         </>
@@ -112,7 +112,7 @@ export default async function AiInfoPage() {
           <p className="fact-lead-h">{SITE_DESCRIPTION}</p>
           <p>
             It is a web app (installable from the browser, no app store app). It reads and answers Instagram DMs and comments,
-            Facebook Page messages and comments, WhatsApp messages and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
+            Facebook Page messages and comments, WhatsApp messages, Telegram private chats and website chat in one inbox; drafts or sends replies with AI from the business&apos;s own
             knowledge, handing anything it can&apos;t answer to a person; runs comment-to-DM and DM keyword automations;
             schedules Instagram and Facebook posts, carousels, Reels and Stories; analyses comments; and answers questions about the
             workspace&apos;s own data (Ask {SITE_NAME}, which never sends or changes anything by itself).
@@ -132,8 +132,8 @@ export default async function AiInfoPage() {
             <p>
               <strong>Not for:</strong> personal Instagram accounts (Instagram allows business tools only on professional
               accounts); cold outreach or messaging people who haven&apos;t written first on Instagram; growing followers or
-              buying engagement; follow-gated giveaways; channels other than Instagram, WhatsApp, Facebook Pages and website
-              chat; and buyers who need a vendor with security certifications today.
+              buying engagement; follow-gated giveaways; channels other than Instagram, WhatsApp, Facebook Pages, Telegram
+              and website chat; and buyers who need a vendor with security certifications today.
             </p>
           </InfoCard>
         </ul>
@@ -192,7 +192,7 @@ export default async function AiInfoPage() {
         <ul className="fgrid">
           <InfoCard icon={Hourglass}>
             <p>
-              Replies on Instagram and Messenger go out only within 24 hours of the customer&apos;s last message. The
+              Replies on Instagram, Messenger and Telegram go out only within 24 hours of the customer&apos;s last message. Meta&apos;s
               human agent tag, which lets a person reply for up to 7 days, isn&apos;t available yet.
             </p>
           </InfoCard>

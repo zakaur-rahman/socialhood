@@ -282,18 +282,18 @@ export const METRIC_FOR_ENTITLEMENT: Record<string, string> = {
  * has them, else the AI mode). Six or seven lines, in this order; the full table has the rest.
  */
 const HIGHLIGHTS: { key: string; label: (value: EntitlementValue["value"], all: EntitlementValue[]) => string | null }[] = [
-  { key: "channels_total", label: (v) => (typeof v === "number" ? `Any ${v} of Instagram, Facebook or web chat` : null) },
+  { key: "channels_total", label: (v) => (typeof v === "number" ? `Any ${v} of Instagram, Facebook, Telegram or web chat` : null) },
   {
     key: "accounts_per_platform",
     label: (v, all) => {
       if (typeof v !== "number") return null;
       const instagram = all.find((e) => e.key === "instagram_accounts")?.value ?? v;
       if (instagram === v) {
-        return v === 1 ? "1 each of Instagram, WhatsApp, Facebook and web chat" : `${v} each of Instagram, WhatsApp and Facebook; 1 web chat`;
+        return v === 1 ? "1 each of Instagram, WhatsApp, Facebook, Telegram and web chat" : `${v} each of Instagram, WhatsApp, Facebook and Telegram; 1 web chat`;
       }
       return v === 1
-        ? `${instagram} Instagram; 1 each of WhatsApp, Facebook and web chat`
-        : `${instagram} Instagram; ${v} each of WhatsApp and Facebook; 1 web chat`;
+        ? `${instagram} Instagram; 1 each of WhatsApp, Facebook, Telegram and web chat`
+        : `${instagram} Instagram; ${v} each of WhatsApp, Facebook and Telegram; 1 web chat`;
     },
   },
   { key: "members", label: (v) => (typeof v === "number" ? `${v} ${v === 1 ? "team member" : "team members"}` : null) },

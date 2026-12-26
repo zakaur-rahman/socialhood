@@ -87,7 +87,7 @@ describe("the landing page", () => {
     expect(within(container.querySelector("section.hero") as HTMLElement).getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#how-it-works");
     expect(screen.getByText("Official Meta APIs", { selector: "li" })).toBeInTheDocument();
     expect(screen.getByText("For small businesses and creators:")).toBeInTheDocument();
-    expect(screen.getByText(/AI inbox and automations for Instagram, Facebook, WhatsApp and website chat/)).toBeInTheDocument();
+    expect(screen.getByText(/AI inbox and automations for Instagram, Facebook, WhatsApp, Telegram and website chat/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: HERO_SCENE_LABEL })).toBeInTheDocument();
     // C-168: one link to the MCP page, the last fact in the row.
     const heroNew = within(container.querySelector("section.hero") as HTMLElement).getByRole("link", { name: new RegExp(HERO_NEW) });
@@ -191,6 +191,8 @@ describe("the landing page", () => {
       "WhatsApp · Official API",
       "Website chat · On every plan",
       "Facebook Pages · Official API",
+      "Telegram · Official API",
+      "YouTube · After Google's review",
       "Live comments and ads · Official API",
       "Shopify · With our Shopify app listing",
       "Google Sheets · Creator and Business",

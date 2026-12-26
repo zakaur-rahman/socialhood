@@ -1779,6 +1779,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/comments/{comment_id}/suggest-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Comment Reply
+         * @description AI suggest in the reply box (C-241): a reply drafted from the comment, its thread, the
+         *     post's text and the knowledge base. 2 credits; nothing is stored or sent. 402 quota_exceeded
+         *     without credits, 409 conflict when AI analysis is off for the account or the comment was
+         *     deleted, 503 when the AI can't answer.
+         */
+        post: operations["suggest_comment_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/comments/{comment_id}/unhide": {
         parameters: {
             query?: never;
@@ -8250,6 +8273,29 @@ export interface components {
             spam: number;
             /** Total */
             total: number;
+        };
+        /**
+         * CommentSuggestRequest
+         * @description POST …/comments/{comment_id}/suggest-reply (C-241).
+         */
+        CommentSuggestRequest: {
+            /**
+             * Kind
+             * @default reply
+             * @enum {string}
+             */
+            kind: "reply" | "dm";
+        };
+        /**
+         * CommentSuggestion
+         * @description A drafted reply, neither stored nor sent; or, without ``text``, the fact the AI is missing
+         *     to answer (``missing_info``, for the business).
+         */
+        CommentSuggestion: {
+            /** Missing Info */
+            missing_info?: string | null;
+            /** Text */
+            text?: string | null;
         };
         /** ConnectApproval */
         ConnectApproval: {
@@ -19851,6 +19897,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggest_comment_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentSuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentSuggestion"];
                 };
             };
             /** @description Validation error */

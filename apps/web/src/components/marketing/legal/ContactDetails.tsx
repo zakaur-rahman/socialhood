@@ -70,7 +70,7 @@ export function ContactDetails({ config = LEGAL }: { config?: LegalConfig }) {
             {N} is made and run by {operator}
             {isSet(config.entityType) ? <>, a {config.entityType.trim().replace(/^./, (c) => c.toLowerCase())}</> : null}
             {isSet(config.proprietor) ? <>, owned by {config.proprietor.trim()}</> : null}. It gives businesses one inbox for
-            Instagram, WhatsApp, Facebook and website chat, with AI that drafts replies from each business&apos;s own
+            Instagram, WhatsApp, Facebook, Telegram and website chat, with AI that drafts replies from each business&apos;s own
             knowledge, and automations for comments and messages.
           </p>
         }

@@ -43,6 +43,7 @@ const CONNECT = [
   { name: "WhatsApp", how: "Meta's Embedded Signup" },
   { name: "Website chat", how: "One line of code on your site" },
   { name: "Facebook Pages", how: "Messenger and Page comments" },
+  { name: "Telegram", how: "Our bot, in the chats you choose" },
 ];
 
 function ConnectScene() {

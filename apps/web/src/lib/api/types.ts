@@ -246,6 +246,7 @@ export type PostTopic = Schemas["PostTopic"];
 export type CommentStats = Schemas["CommentStats"];
 /** A comment on a post ("Comment" alone would shadow the DOM's Comment node type). */
 export type PostComment = Schemas["Comment"];
+export type CommentSuggestion = Schemas["CommentSuggestion"];
 export type CommentList = Schemas["CommentList"];
 export type CommentAnalysis = Schemas["CommentAnalysis"];
 export type CommentAnalysisStatus = PostComment["analysis_status"];
