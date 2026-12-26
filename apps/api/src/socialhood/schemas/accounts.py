@@ -22,6 +22,8 @@ CapabilityName = Literal[
     "publish",
     "post_insights",
     "account_insights",
+    "edit_sent",
+    "unsend",
 ]
 
 

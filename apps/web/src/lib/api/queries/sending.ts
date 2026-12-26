@@ -215,6 +215,21 @@ export function useSendReply(wid: string, conversationId: string) {
   return { send, retry, discard };
 }
 
+/** C-240: edit a sent message, or unsend it with null text. The bubble changes once the platform agreed. */
+export function useChangeSent(wid: string, conversationId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation<Message, Error, { message: Message; text: string | null }>({
+    mutationFn: ({ message, text }) => {
+      const params = { path: { wid, conversation_id: conversationId, message_id: message.id } };
+      const path = "/v1/w/{wid}/conversations/{conversation_id}/messages/{message_id}" as const;
+      return unwrap(text === null ? api.DELETE(path, { params }) : api.PATCH(path, { params, body: { text } }));
+    },
+    onError: (error) => toastError(error),
+    onSuccess: (message) => applyMessage(queryClient, wid, conversationId, message),
+  });
+}
+
 /**
  * GR-42: set or remove (null) our reaction. The bubble changes at once and goes back if the API
  * refuses (reaction_not_supported, a closed window, the platform's error).

@@ -46,12 +46,13 @@ import { sendFailure, type SendFailure } from "@/lib/copy";
 import { useDocumentTitle } from "@/lib/document-title";
 import { flattenMessages, setPendingSuggestion } from "@/lib/inbox/cache";
 import { contactName } from "@/lib/inbox/format";
-import { canActOn, reactionsFor } from "@/lib/inbox/reactions";
+import { canActOn, canEdit, canUnsend, reactionsFor } from "@/lib/inbox/reactions";
 import { useInboxStore } from "@/lib/inbox/store";
 import { formatDayTime } from "@/lib/tz";
 import { useNow } from "@/lib/use-browser-state";
 import { useCurrentWorkspace } from "@/lib/workspace";
 
+import { ChangeSentDialog, type SentChange } from "./ChangeSentDialog";
 import { Composer, type Uploader } from "./Composer";
 import { useOptionalInboxUi } from "./inbox-context";
 import { MessageBubble } from "./MessageBubble";
@@ -143,6 +144,7 @@ function Thread({
   const react = useReact(wid, conversationId);
   // GR-42: the message the next reply quotes (Reply on a bubble); any send uses it up.
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [change, setChange] = useState<SentChange | null>(null); // C-240: Edit or Unsend
   const pendingSuggestionId = conversation.pending_suggestion?.id ?? null;
   // Any reply retires the pending suggestion: sent as is, edited, or typed instead (F-08).
   const send = useCallback(
@@ -226,7 +228,11 @@ function Thread({
   const canSchedule = conversation.reply_window.state === "open" || conversation.reply_window.state === "human_agent";
   const accountStatus = conversation.social_account.status;
   // As the composer decides: replies need an open window and a connected account.
-  const canReply = canSchedule && accountStatus !== "needs_reconnect" && accountStatus !== "disconnected";
+  const live = accountStatus !== "needs_reconnect" && accountStatus !== "disconnected";
+  const canReply = canSchedule && live;
+  // C-240: Telegram, with the permissions the business gave our bot.
+  const editable = canReply && Boolean(account?.capabilities.includes("edit_sent"));
+  const unsendable = live && Boolean(account?.capabilities.includes("unsend"));
   // GR-42: reactions go to the customer's messages (Meta's docs only describe those).
   const reactionChoices = reactionsFor(conversation.platform);
   const suggestionUi = useSuggestionSlot({ conversation, messages: all, canReply, onSend: send, upload: knowledgeUpload });
@@ -326,6 +332,8 @@ function Thread({
                 ? (emoji) => react.mutate({ message, emoji })
                 : undefined
             }
+            onEdit={editable && canEdit(message) ? () => setChange({ message, action: "edit" }) : undefined}
+            onUnsend={unsendable && canUnsend(message) ? () => setChange({ message, action: "unsend" }) : undefined}
             body={
               message.order && message.direction === "inbound" ? (
                 <OrderCard orderId={message.order.id} text={message.text ?? null} />
@@ -367,6 +375,7 @@ function Thread({
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
       />
+      <ChangeSentDialog wid={wid} conversationId={conversationId} customer={name} change={change} onClose={() => setChange(null)} />
       <AlertDialog open={replaceAsk !== null} onOpenChange={(open) => (open ? undefined : setReplaceAsk(null))}>
         <AlertDialogContent>
           <AlertDialogHeader>

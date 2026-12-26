@@ -24,7 +24,7 @@ from socialhood.platforms.http import PlatformHttp
 from socialhood.platforms.instagram import oauth
 from socialhood.platforms.registry import adapter_for
 from socialhood.platforms.sandbox.adapter import SANDBOX_PREFIX, is_sandbox
-from socialhood.platforms.telegram.adapter import CAN_READ, CAN_REPLY
+from socialhood.platforms.telegram.adapter import CAN_READ, CAN_REPLY, CAN_UNSEND
 from socialhood.platforms.youtube.oauth import SCOPES as YOUTUBE_SCOPES
 from socialhood.repositories import social_accounts as accounts
 from socialhood.repositories import workspaces
@@ -429,7 +429,7 @@ async def connect_sandbox(
             if facebook
             else [*YOUTUBE_SCOPES]
             if youtube
-            else [CAN_READ, CAN_REPLY]
+            else [CAN_READ, CAN_REPLY, CAN_UNSEND]
             if telegram
             else [*oauth.BASE_SCOPES, oauth.INSIGHTS_SCOPE]
         ),

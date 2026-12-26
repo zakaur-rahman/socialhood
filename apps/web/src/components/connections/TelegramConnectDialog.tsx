@@ -60,7 +60,12 @@ function Steps({ wid, start, onClose }: { wid: string; start: TelegramConnectSta
           <li>Read what is shared, then press Connect.</li>
           <li>
             In Telegram, go to Settings › Telegram Business › Chatbots, add{" "}
-            <span className="font-medium">@{start.bot_username}</span> and allow it to reply to messages.
+            <span className="font-medium">@{start.bot_username}</span> and turn on only these permissions:
+            <ul className="mt-1.5 list-disc space-y-0.5 ps-4">
+              <li>Reply to Messages</li>
+              <li>Mark Messages as Read</li>
+              <li>Delete Sent Messages, to unsend your own replies</li>
+            </ul>
           </li>
         </ol>
         <figure className="hidden shrink-0 flex-col items-center gap-1.5 sm:flex">

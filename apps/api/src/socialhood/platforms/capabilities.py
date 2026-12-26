@@ -11,6 +11,8 @@ class Capability(StrEnum):
     DM_SEND = "dm_send"
     DM_ATTACHMENTS = "dm_attachments"
     READ_RECEIPTS = "read_receipts"
+    EDIT_SENT = "edit_sent"  # change the text of a message we sent (platforms/base.SentMessages)
+    UNSEND = "unsend"  # take a message we sent back, for both sides
     HUMAN_AGENT = "human_agent"  # 7-day window for human replies
     TEMPLATES = "templates"  # WhatsApp templates outside the window
     CONVERSATION_BACKFILL = "conversation_backfill"

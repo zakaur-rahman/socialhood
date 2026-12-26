@@ -111,6 +111,7 @@ class Ai:
                 conversation_id=self.conversation_id,
                 message_id=message_id or self.message_id,
                 regeneration=regeneration,
+                deps=self.deps,
             )
 
     async def decide(self, suggestion_id: uuid.UUID) -> AiDecision | None:
