@@ -5,6 +5,7 @@ channels in total, revoking on disconnect, sandbox channels and the workspace's 
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -15,6 +16,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from socialhood.jobs.tasks.purge import sweep_all
 from socialhood.platforms.deps import deps_from
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.client import Channel
@@ -385,6 +387,28 @@ async def test_disconnecting_revokes_the_grant_with_google(
     assert refresh in fake_youtube.revoked
     [row] = await rows(engine)
     assert (row["status"], row["access_token_enc"]) == ("disconnected", None)
+    # C-242: YouTube wants the data gone within 7 days, so a plain disconnect deletes it too.
+    assert row["deletion_due_at"] - row["deletion_requested_at"] == timedelta(days=6)
+
+    # Reconnecting before then keeps it.
+    [again] = (await connect(client, clerk, clerk_id, ws["id"])).json()["items"]
+    [row] = await rows(engine)
+    assert (again["id"], row["status"], row["deletion_due_at"]) == (account["id"], "active", None)
+
+
+async def test_a_channel_whose_access_was_removed_is_deleted_after_a_month(
+    app: FastAPI, client: httpx.AsyncClient, clerk: Clerk, engine: AsyncEngine, queue: None
+) -> None:
+    """C-242: access removed at Google and never reconnected: YouTube's 30 days."""
+    clerk_id, ws = await owner(client, clerk)
+    await connect(client, clerk, clerk_id, ws["id"])
+    async with engine.begin() as conn:
+        await conn.execute(text("UPDATE social_accounts SET status = 'needs_reconnect'"))
+    now = datetime.now(UTC)
+    await sweep_all(app.state.sessionmaker, now + timedelta(days=28))
+    assert (await rows(engine))[0]["deletion_requested_at"] is None
+    await sweep_all(app.state.sessionmaker, now + timedelta(days=30))
+    assert (await rows(engine))[0]["deletion_requested_at"] is not None
 
 
 async def test_a_failed_revoke_still_disconnects(

@@ -284,6 +284,7 @@ export function AccountCard({
               {live ? (
                 <DisconnectDialog
                   handle={handle}
+                  youtube={account.platform === "youtube"}
                   pending={busy.disconnecting}
                   open={disconnectOpen}
                   onOpenChange={setDisconnectOpen}

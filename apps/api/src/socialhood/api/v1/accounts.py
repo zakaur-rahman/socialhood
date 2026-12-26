@@ -20,7 +20,7 @@ from socialhood.auth.deps import (
 )
 from socialhood.billing.plans import current_plan
 from socialhood.errors import ApiError, FieldError
-from socialhood.models.connections import SocialAccount
+from socialhood.models.connections import Platform, SocialAccount
 from socialhood.models.platform import WebhookProvider
 from socialhood.platforms.deps import PlatformDeps, deps_from
 from socialhood.platforms.facebook.webhooks import split_payload as split_facebook
@@ -29,6 +29,7 @@ from socialhood.platforms.sandbox import whatsapp as sandbox_whatsapp
 from socialhood.platforms.sandbox.adapter import is_sandbox
 from socialhood.platforms.telegram.webhooks import split_update as split_telegram
 from socialhood.platforms.whatsapp.webhooks import split_payload as whatsapp_split
+from socialhood.realtime import events
 from socialhood.repositories import messages as messages_repo
 from socialhood.repositories import social_accounts as accounts
 from socialhood.schemas.accounts import (
@@ -128,11 +129,12 @@ async def disconnect_social_account(
     """Owners and admins. Three uses (FR-CON-06, C-067):
 
     - Disconnect (no ``delete_data``, no ``confirm``): the token is deleted at once, webhooks stop
-      and automations pause; what was stored stays.
+      and automations pause; what was stored stays. A YouTube channel's data is purged 6 days
+      later, as YouTube requires (C-242).
     - Disconnect and delete data (``delete_data=true&confirm=<handle or number>``): disconnects
-      the same way, then 15 days later every row, file and cached key of the account is purged
-      in the background (C-214: reconnecting before ``deletion_due_at`` cancels it and keeps the
-      data). Knowledge, workspace settings, billing and other accounts are kept.
+      the same way, then 15 days later (6 for YouTube) every row, file and cached key of the
+      account is purged in the background (C-214: reconnecting before ``deletion_due_at`` cancels
+      it and keeps the data). Knowledge, workspace settings, billing and other accounts are kept.
     - Remove (``confirm=<handle or number>`` alone): the same purge, for a disconnected or sandbox
       account; 409 for a live one (disconnect first, or use Disconnect and delete data).
 
@@ -152,6 +154,12 @@ async def disconnect_social_account(
             confirm=confirm,
             delete_data=delete_data,
         )
+    elif acct.platform == Platform.YOUTUBE:  # C-242: YouTube's rules, so its data goes too
+        if acct.deletion_requested_at is None:
+            await account_deletion.begin(
+                session, acct, requested_by=ctx.user.id, deps=_deps(request)
+            )
+            await events.commit_and_publish(session, request.app.state.redis)
     else:
         await service.disconnect(session, request.app.state.redis, acct)
     await youtube_connect.revoke(acct, _deps(request), credential)

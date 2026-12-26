@@ -60,6 +60,7 @@ from socialhood.repositories import account_deletion as account_rows
 from socialhood.repositories import retention
 from socialhood.services import account_deletion, mcp_uploads, media_assets
 from socialhood.services import workspace_deletion as deletion
+from socialhood.services.connections import YOUTUBE_LAPSED_AFTER
 
 log = get_logger(__name__)
 
@@ -159,6 +160,16 @@ async def sweep_all(sessionmaker: async_sessionmaker[AsyncSession], now: datetim
     await deletion.sweep(sessionmaker, now)
     async with sessionmaker() as session:
         with tenant_bypass_scope():  # every workspace's deleting accounts
+            lapsed = await account_rows.lapsed_youtube(session, now - YOUTUBE_LAPSED_AFTER)
+    for account_id, workspace_id in lapsed:  # C-242: access removed at Google, never reconnected
+        async with sessionmaker() as session:
+            with workspace_scope(workspace_id):
+                await account_rows.mark_deleting(
+                    session, account_id, requested_by=None, at=now, due=now
+                )
+                await session.commit()
+    async with sessionmaker() as session:
+        with tenant_bypass_scope():
             pending = await account_rows.deleting_accounts(session, now)
     await account_deletion.sweep(pending, now)
     await privacy.sweep_requests(sessionmaker)

@@ -11047,3 +11047,17 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   - 2 credits, as for a reply suggestion. Off where AI analysis is off (FR-PRV-02).
   - **Shortcut:** the AI reads the post's text, never the picture or video, and at most 12 comments of
     the thread.
+
+## C-242: YouTube data is deleted within 7 days, and the policy says what Insights reads (2026-12-26)
+
+- **Why:** the app is going to Google's review, and YouTube's developer policies (III.D.2) ask for a
+  channel's data to be deleted within 7 days of a disconnect or a delete request, and within 30 days
+  of the access being removed at Google. C-214 waits 15 days, and a plain disconnect kept the data.
+- **Decided, for YouTube channels only:**
+  - Disconnect and Delete account and data both delete the data 6 days later (one day spare).
+    Reconnecting before then keeps it, as in C-214. The dialog says so.
+  - A channel that has waited for a reconnect for 29 days is deleted by the 15-minute sweep.
+- **The Privacy Policy** now names what the Insights tab reads (traffic sources with search words,
+  countries, devices, age groups, genders, subscriber share) and the AI drafts for comments.
+- **Not covered:** YouTube's rules on showing its numbers next to other platforms' totals. Check them
+  before the quota form, which is a separate YouTube review.

@@ -185,6 +185,10 @@ BEING_DELETED = (
 # cancels it and keeps everything. A restore stops this long before the due time, so it never
 # meets a purge that has started.
 DELETION_GRACE = timedelta(days=15)
+# C-242: YouTube wants a channel's data gone within 7 days of a disconnect or a delete request, and
+# within 30 days of the access being removed at Google (developer policies III.D.2). One day spare.
+YOUTUBE_DELETION_GRACE = timedelta(days=6)
+YOUTUBE_LAPSED_AFTER = timedelta(days=29)
 RESTORE_MARGIN = timedelta(minutes=10)
 NOT_DELETING: dict[str, Any] = {
     "deletion_requested_at": None,

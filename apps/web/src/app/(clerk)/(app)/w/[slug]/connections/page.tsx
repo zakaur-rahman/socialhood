@@ -10,6 +10,7 @@ import { AUTO_UPGRADE } from "@/components/ai/AiModeControl";
 import { AutoConfirmDialog } from "@/components/ai/AiModeDialogs";
 import { AccountCard } from "@/components/connections/AccountCard";
 import { AddAccountMenu } from "@/components/connections/AddAccountMenu";
+import { deletedWhen } from "@/components/connections/DeleteAccountDialog";
 import { WebsiteChatCard } from "@/components/connections/WebsiteChatCard";
 import { ConnectWhatsAppButton, useWhatsAppConnect } from "@/components/connections/ConnectWhatsAppButton";
 import { FacebookGlyph } from "@/components/connections/FacebookGlyph";
@@ -388,7 +389,7 @@ function Connections() {
                         if (!isConfirmError(error)) toastError(error);
                         throw error;
                       }
-                      toast.success(`${handleOf(account)} disconnected. Its data is deleted in 15 days.`);
+                      toast.success(`${handleOf(account)} disconnected. Its data is deleted ${deletedWhen(account)}.`);
                     },
                   }}
                 />

@@ -119,7 +119,7 @@ function sections(): LegalSection[] {
           </li>
           <li>
             <strong>Deletion at the end.</strong> When you delete your workspace, or when the Terms end, we delete customer
-            personal data within 24 hours; when you delete a connected account&apos;s data, 15 days later unless you
+            personal data within 24 hours; when you delete a connected account&apos;s data, 15 days later (a YouTube channel&apos;s within 7 days, also when you only disconnect it) unless you
             reconnect the account first; as our{" "}
             <Link href="/privacy#retention">Privacy Policy</Link> describes, unless the law requires us to keep it.
             Before that, you can export your contacts and read your data through the API; if you need a copy in another
@@ -338,7 +338,7 @@ function sections(): LegalSection[] {
           </li>
           <li>
             <strong>Deletion.</strong> Deleting a workspace or an account&apos;s data stops processing at once. A
-            workspace&apos;s data is removed within 24 hours, an account&apos;s 15 days later (so a reconnect can keep it);
+            workspace&apos;s data is removed within 24 hours, an account&apos;s 15 days later, a YouTube channel&apos;s within 7 days (so a reconnect can keep it);
             expired data is removed by daily jobs.
           </li>
           <li>
