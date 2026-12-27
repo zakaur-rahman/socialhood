@@ -24,7 +24,9 @@ import {
 } from "@/components/connections/filters";
 import { InstagramGlyph } from "@/components/connections/InstagramGlyph";
 import { TelegramConnectDialog } from "@/components/connections/TelegramConnectDialog";
+import { TelegramGlyph } from "@/components/connections/TelegramGlyph";
 import { YouTubeChannelsDialog } from "@/components/connections/YouTubeChannelsDialog";
+import { YouTubeGlyph } from "@/components/connections/YouTubeGlyph";
 import { SettingsFrame, SettingsPageHeader } from "@/components/settings/SettingsPageHeader";
 import { STICKY_PAGE_TOOLBAR } from "@/components/shell/PageFrame";
 import { EmptyState } from "@/components/states/EmptyState";
@@ -256,6 +258,18 @@ function Connections() {
                     Connect Facebook
                   </Button>
                   <ConnectWhatsAppButton wid={wid} size="xl" onFailure={failWhatsApp} />
+                  {telegramOn ? (
+                    <Button variant="secondary" size="xl" loading={connectTelegram.isPending} onClick={startTelegram}>
+                      <TelegramGlyph className="size-4" />
+                      Connect Telegram
+                    </Button>
+                  ) : null}
+                  {youtubeOn ? (
+                    <Button variant="secondary" size="xl" loading={connectYouTube.isPending} onClick={startYouTube}>
+                      <YouTubeGlyph className="size-4" />
+                      Connect YouTube
+                    </Button>
+                  ) : null}
                 </div>
               ) : (
                 <p className="text-sm text-fg-secondary">Ask an owner or admin to connect an account.</p>
