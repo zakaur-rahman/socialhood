@@ -151,6 +151,7 @@ export const keys = {
   commentCounts: (wid: string) => ["w", wid, "comment-counts"] as const,
   post: (wid: string, postId: string) => ["w", wid, "post", postId] as const,
   postText: (wid: string, postId: string) => ["w", wid, "post-text", postId] as const,
+  postFetch: (wid: string, postId: string) => ["w", wid, "post-fetch", postId] as const,
   postCommentLists: (wid: string, postId: string) => ["w", wid, "post-comments", postId] as const,
   postComments: (wid: string, postId: string, filter: CommentFilter) =>
     ["w", wid, "post-comments", postId, filter] as const,

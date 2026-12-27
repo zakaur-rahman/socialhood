@@ -11084,3 +11084,17 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   workspace could not start with Telegram (open to all since C-241) or YouTube. Found with the demo
   user made for Google's review.
 - **Decided:** it also shows Connect Telegram and Connect YouTube when the workspace has them.
+
+## C-245: opening a post fetches its comments (2026-12-27)
+
+- **Why:** the owner saw YouTube count a comment that Amplychat didn't show. YouTube comments are polled
+  every 15 minutes, so a new one was missing until the next poll.
+- **Decided:** opening or refreshing a post's page reads its comments from the platform
+  (`POST /posts/{id}/comments/fetch`). The saved comments show meanwhile, and the page says when the
+  platform could not be read.
+- **Kept light:** one page is read, a post at most every 15 seconds, 200 an hour per workspace. YouTube
+  reads count in the day's units and stop where the poll does. Older saved comments load on scroll.
+- **Instagram and Facebook:** a comment under 15 minutes old is left to its webhook. Storing it first
+  would keep its automation from running.
+- A YouTube channel is also polled right after it connects.
+- The channel's own comments stay out of the list, so YouTube's total can be higher.

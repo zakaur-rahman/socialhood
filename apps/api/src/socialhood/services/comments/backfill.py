@@ -18,21 +18,30 @@ A temporary platform error fails the job, which retries (posts already stored ar
 again); a post Instagram refuses is skipped; an account that needs reconnecting stops the run.
 The account's own replies are counted by Instagram but never stored, so a post it replied on keeps
 looking short and is read again at the next sync (at most 25 posts, each a few calls).
+
+``fetch_post`` (C-245) reads one post's comments when a person opens it.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from socialhood.db.tenancy import workspace_scope
+from socialhood.errors import ApiError
 from socialhood.models.connections import AccountStatus, SocialAccount
 from socialhood.observability.logging import get_logger
 from socialhood.platforms.base import PlatformAdapter, PlatformComment
+from socialhood.platforms.buckets import (
+    YOUTUBE_POLL_CEILING,
+    YOUTUBE_QUOTA_REACHED,
+    YOUTUBE_READ_UNITS,
+    YouTubeQuota,
+)
 from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
 from socialhood.platforms.errors import PlatformError
@@ -46,6 +55,8 @@ log = get_logger(__name__)
 
 RECENT_POSTS = 25  # FR-CMT-01
 MAX_PER_POST = 200
+FRESH = timedelta(minutes=15)
+REFETCH_EVERY_S = 15
 
 
 @dataclass(frozen=True)
@@ -173,3 +184,46 @@ async def backfill_comments(
             stored += new
     log.info("comments_backfilled", account_id=str(account_id), posts=read, comments=stored)
     return BackfillResult(posts=read, stored=stored)
+
+
+async def fetch_post(
+    session: AsyncSession, redis: Redis, deps: PlatformDeps, post_id: uuid.UUID
+) -> None:
+    """Read the post's comments from its platform now and store the new ones; the caller commits
+    with ``commit_and_publish``. Refusals are those of the comment actions.
+
+    A comment older than FRESH is stored like a backfilled one. A newer one is taken live from
+    YouTube, as by its poll, and left to the webhook on Instagram and Facebook: storing it first
+    would keep its automations from running. A post read in the last REFETCH_EVERY_S is not read
+    again, so refreshing over and over, or a team on one post, stays one call.
+    shortcut: only the first page is read (50 comments, or 100 YouTube threads); the backfill and
+    the poll read deeper. Read on here if a post often gets more than that between them."""
+    from socialhood.services.automations.comments import intake
+    from socialhood.services.comments.actions import _account, _refused
+    from socialhood.services.comments.queries import post_or_404
+
+    item = await post_or_404(session, post_id)
+    acct, adapter = await _account(session, deps, item, Capability.COMMENTS)
+    recent = f"cmtfetch:{item.id}"
+    if await redis.exists(recent):
+        return
+    youtube, now = acct.platform == "youtube", datetime.now(UTC)
+    if youtube and not await YouTubeQuota(redis).take(
+        YOUTUBE_READ_UNITS, ceiling=YOUTUBE_POLL_CEILING, now=now
+    ):
+        raise ApiError("rate_limited", YOUTUBE_QUOTA_REACHED)
+    try:
+        page = await adapter.list_comments(acct, item.platform_media_id)
+    except PlatformError as error:
+        raise await _refused(session, redis, acct, error) from error
+    await redis.set(recent, 1, ex=REFETCH_EVERY_S)
+    quiet = 0
+    for comment in sorted(page.comments, key=lambda c: c.occurred_at):
+        fresh = comment.occurred_at > now - FRESH
+        if fresh and not youtube:
+            continue
+        taken = await intake(session, acct, comment, deps=lambda: deps, now=now, backfill=not fresh)
+        quiet += taken.comment is not None and not fresh
+    if quiet:
+        for post in await stats.recount(session, [item.id]):
+            views.queue_post(session, post)

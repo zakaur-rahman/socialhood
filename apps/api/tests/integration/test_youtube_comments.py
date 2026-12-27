@@ -20,7 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from socialhood.ai.fake import FakeCall, FakeProvider, comment_ids
 from socialhood.db.tenancy import workspace_scope
 from socialhood.errors import ApiError
-from socialhood.platforms.buckets import YOUTUBE_QUOTA_REACHED, YouTubeQuota
+from socialhood.platforms.buckets import (
+    YOUTUBE_POLL_CEILING,
+    YOUTUBE_QUOTA_REACHED,
+    YouTubeQuota,
+)
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.adapter import NOT_RESTORABLE
 from socialhood.platforms.youtube.fake import CHANNEL, FakeYouTube
@@ -28,7 +32,7 @@ from socialhood.platforms.youtube.publishing import Video
 from socialhood.realtime.events import commit_and_publish
 from socialhood.services import youtube_comments
 from socialhood.services.automations import runtime
-from socialhood.services.comments import actions, analysis, queries
+from socialhood.services.comments import actions, analysis, backfill, queries
 from socialhood.settings import Settings
 from tests.support.automations import make_automation
 from tests.support.comments import reading
@@ -422,3 +426,63 @@ async def test_important_comments_are_flagged_filtered_and_counted(
     assert await important() == {ids["second"], ids["reply"]}
     [stats] = await tube.rows("SELECT comment_stats FROM media_items WHERE id = :id", id=post_id)
     assert stats["comment_stats"]["important"] == 2
+
+
+# ---------------------------------------------------------------- opening a post (C-245)
+
+
+async def open_post(tube: Tube) -> None:
+    [post] = await tube.rows("SELECT id FROM media_items WHERE platform_media_id = :v", v=VIDEO)
+    with workspace_scope(tube.world.wid):
+        async with tube.world.maker() as session:
+            await backfill.fetch_post(session, tube.redis, tube.world.deps, post["id"])
+            await commit_and_publish(session, tube.redis)
+
+
+async def test_opening_a_video_reads_its_comments_at_once(tube: Tube) -> None:
+    store, now = tube.fake.comment_threads, datetime.now(UTC)
+    first = store.add(VIDEO, "Lovely crumb", at=now - timedelta(hours=3))
+    await tube.poll()
+    await tube.clear_events()
+
+    old = store.add(VIDEO, "Missed one", at=now - timedelta(hours=2))
+    new = store.add(VIDEO, "Can I order a loaf?")
+    store.add(VIDEO, "Thanks!", author=CHANNEL.id, name=CHANNEL.title)
+    store.add("anotherVid", "Elsewhere")
+    await open_post(tube)
+
+    rows = await tube.rows("SELECT platform_comment_id FROM comments")
+    assert {r["platform_comment_id"] for r in rows} == {first, old, new}
+    [post] = await tube.rows("SELECT comment_stats FROM media_items")
+    assert post["comment_stats"]["total"] == 3
+    events = await stream(tube.redis, tube.world.wid)
+    created = [d["comment"]["text"] for kind, d in events if kind == "comment.created"]
+    assert created == ["Can I order a loaf?"]  # the old one is stored quietly
+    assert await jobs("run_automation") == []
+
+    calls = len(tube.fake.named("comment_threads"))
+    await tube.clear_events()
+    await open_post(tube)  # refreshed at once: YouTube isn't asked again
+    assert len(tube.fake.named("comment_threads")) == calls
+    await tube.redis.delete(*[key async for key in tube.redis.scan_iter("cmtfetch:*")])
+    await open_post(tube)  # nothing new: nothing stored, nothing said
+    assert len(tube.fake.named("comment_threads")) == calls + 1
+    assert await stream(tube.redis, tube.world.wid) == []
+
+
+async def test_opening_a_video_says_when_youtube_cannot_be_read(tube: Tube) -> None:
+    seed(tube)
+    await tube.poll()
+    now = datetime.now(UTC)
+    quota = YouTubeQuota(tube.redis)
+    left = YOUTUBE_POLL_CEILING - await quota.used(now)
+    assert await quota.take(left, ceiling=YOUTUBE_POLL_CEILING, now=now)
+    with pytest.raises(ApiError) as limited:
+        await open_post(tube)
+    assert limited.value.code == "rate_limited"
+
+    async with tube.world.engine.begin() as conn:
+        await conn.execute(text("UPDATE social_accounts SET status = 'disconnected'"))
+    with pytest.raises(ApiError) as gone:
+        await open_post(tube)
+    assert gone.value.code == "account_needs_reconnect"

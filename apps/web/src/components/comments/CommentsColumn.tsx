@@ -12,7 +12,8 @@ import { Card, CardBleed, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAgentHandoff, type CommentReplyHandoff } from "@/lib/agent/handoff";
-import { usePostComments } from "@/lib/api/queries";
+import { ApiError } from "@/lib/api/errors";
+import { useFetchPostComments, usePostComments } from "@/lib/api/queries";
 import type { CommentFilter, Platform, PostDetail } from "@/lib/api/types";
 import { flattenComments } from "@/lib/comments/cache";
 import { COMMENT_FILTERS, filterEmpty, formatCount, isAnalysing } from "@/lib/comments/format";
@@ -60,6 +61,7 @@ export function CommentsColumn({
   const [filter, setFilter] = useState<CommentFilter>(requested === "needs_reply" ? "needs_reply" : "all");
   const comments = usePostComments(workspace.id, post.id, filter);
   const items = flattenComments(comments.data);
+  const fetched = useFetchPostComments(workspace.id, post.id);
   // Where focus goes when a confirmed delete removes the row it was on.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const canDelete = workspace.role === "owner" || workspace.role === "admin";
@@ -83,11 +85,22 @@ export function CommentsColumn({
   useEffect(() => {
     if (searching && !isFetchingNextPage) void fetchNextPage();
   }, [searching, isFetchingNextPage, fetchNextPage]);
+  // Older comments load as the reader nears the end. After an error only the button asks again.
+  const moreRef = useRef<HTMLDivElement>(null);
+  const loadMore = comments.hasNextPage && !comments.isFetching && !comments.isFetchNextPageError;
+  useEffect(() => {
+    if (!loadMore || !moreRef.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && void fetchNextPage(), {
+      rootMargin: "300px",
+    });
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [loadMore, fetchNextPage]);
   const missing = Boolean(prepared && !target && !searching && comments.isSuccess && filter === "all");
 
   let content;
   if (comments.isPending) content = <RowSkeletons />;
-  else if (comments.isError) content = <ErrorState error={comments.error} onRetry={() => void comments.refetch()} />;
+  else if (comments.isError && !comments.data) content = <ErrorState error={comments.error} onRetry={() => void comments.refetch()} />;
   else if (items.length === 0) {
     content = (
       <div className="p-(--card-padding)">
@@ -129,7 +142,7 @@ export function CommentsColumn({
           })}
         </ul>
         {comments.hasNextPage ? (
-          <div className="flex justify-center border-t border-line-subtle p-3">
+          <div ref={moreRef} className="flex justify-center border-t border-line-subtle p-3">
             <Button
               variant="secondary"
               onClick={() => void comments.fetchNextPage()}
@@ -153,6 +166,15 @@ export function CommentsColumn({
           <CardTitle id="post-comments-heading" ref={headingRef} tabIndex={-1} className="mb-3">
             Comments
           </CardTitle>
+          <p role="status" className="mb-3 text-xs text-fg-secondary empty:hidden">
+            {fetched.isPending
+              ? "Checking for new comments…"
+              : fetched.isError
+                ? fetched.error instanceof ApiError && fetched.error.code === "account_needs_reconnect"
+                  ? "This account isn't connected, so new comments can't be fetched. Reconnect it in Connections."
+                  : "Couldn't check for new comments. These are the saved ones; refresh the page to try again."
+                : null}
+          </p>
           <ToggleGroup
             variant="chips"
             aria-label="Filter comments"

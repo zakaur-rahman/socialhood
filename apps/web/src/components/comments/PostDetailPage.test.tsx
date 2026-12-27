@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handOff, resetAgentHandoff, useAgentHandoff } from "@/lib/agent/handoff";
 import type { CommentFilter, PostComment, PostDetail, PostText, SocialAccount, WorkspaceSummary } from "@/lib/api/types";
@@ -68,6 +68,7 @@ type State = {
   text?: PostText;
   edit?: () => Response;
   permissions?: string[];
+  fetch?: () => Response | Promise<Response>;
 };
 
 function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
@@ -89,6 +90,7 @@ function setup(partial: Partial<State> = {}, ws: WorkspaceSummary = workspace) {
         const filter = (call.url.searchParams.get("filter") ?? "all") as CommentFilter;
         return json({ items: state.comments.filter((c) => matchesFilter(c, filter)), next_cursor: null });
       },
+      "POST /v1/w/:wid/posts/:id/comments/fetch": () => state.fetch?.() ?? noContent(),
       "POST /v1/w/:wid/posts/:id/summary": () => state.summary?.() ?? accepted(),
       "POST /v1/w/:wid/comments/:id/reply": (call, p) => {
         if (state.reply) return state.reply(call, find(p.id));
@@ -121,6 +123,87 @@ function row(name: string): HTMLElement {
 function send(queryClient: Parameters<typeof applyRealtimeEvent>[0], event: string, data: unknown) {
   act(() => applyRealtimeEvent(queryClient, "w1", { id: "9-0", event, data: JSON.stringify(data) }));
 }
+
+describe("Fetching comments when a post is opened (C-245)", () => {
+  it("shows the saved comments at once, then the ones the platform had", async () => {
+    let finish: (response: Response) => void = () => {};
+    const { state, posted } = setup({
+      comments: [kabir],
+      fetch: () => new Promise((resolve) => (finish = resolve)),
+    });
+    expect(await screen.findByRole("listitem", { name: "Comment by @kabir" })).toBeInTheDocument();
+    expect(screen.getByText("Checking for new comments…")).toBeInTheDocument();
+    state.comments = [priya, kabir];
+    act(() => finish(noContent()));
+    expect(await screen.findByText("What sizes do you have?")).toBeInTheDocument();
+    expect(screen.queryByText("Checking for new comments…")).not.toBeInTheDocument();
+    expect(posted("/comments/fetch")).toHaveLength(1);
+  });
+
+  it.each([
+    ["account_needs_reconnect", 409, /This account isn't connected/],
+    ["platform_error", 502, /Couldn't check for new comments/],
+  ])("says why nothing new came (%s) and keeps the saved comments", async (code, status, said) => {
+    setup({ comments: [kabir], fetch: () => problem(status, code) });
+    expect(await screen.findByText(said)).toBeInTheDocument();
+    expect(row("@kabir")).toBeInTheDocument();
+  });
+});
+
+describe("Older comments (C-245)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keep the loaded ones when loading more fails", async () => {
+    const user = userEvent.setup();
+    renderWithApi(<PostDetailPage postId="po1" />, {
+      handlers: {
+        "GET /v1/w/:wid/posts/:id": () => json(postDetail()),
+        "GET /v1/w/:wid/posts/:id/comments": (call) =>
+          call.url.searchParams.get("cursor") ? problem(422, "validation_error") : json({ items: [priya], next_cursor: "older" }),
+        "POST /v1/w/:wid/posts/:id/comments/fetch": () => noContent(),
+      },
+    });
+    await waitFor(() => expect(screen.queryByText("Checking for new comments…")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: "Show more comments" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Show more comments" })).toBeEnabled());
+    expect(row("@priya.styles")).toBeInTheDocument();
+  });
+
+  it("load when the end of the list comes near", async () => {
+    let near = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          near = () => callback([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { calls } = renderWithApi(<PostDetailPage postId="po1" />, {
+      handlers: {
+        "GET /v1/w/:wid/posts/:id": () => json(postDetail()),
+        "GET /v1/w/:wid/posts/:id/comments": (call) =>
+          json(
+            call.url.searchParams.get("cursor")
+              ? { items: [kabir], next_cursor: null }
+              : { items: [priya], next_cursor: "older" },
+          ),
+        "POST /v1/w/:wid/posts/:id/comments/fetch": () => noContent(),
+      },
+    });
+    const older = () => calls.filter((c) => c.path.endsWith("/comments") && c.url.searchParams.get("cursor"));
+    expect(await screen.findByRole("button", { name: "Show more comments" })).toBeEnabled();
+    expect(older()).toHaveLength(0);
+    await waitFor(() => {
+      act(() => near());
+      expect(older()).toHaveLength(1);
+    });
+    expect(await screen.findByRole("listitem", { name: "Comment by @kabir" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more comments" })).not.toBeInTheDocument();
+  });
+});
 
 describe("Editing a published post (C-243)", () => {
   const video = { editable: true, media_type: "video", caption: "Old text" } as const;

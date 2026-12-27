@@ -3930,6 +3930,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/w/{wid}/posts/{post_id}/comments/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Post Comments
+         * @description The post was opened (C-245): read its comments from the platform now and store the new ones,
+         *     ready for ``list_post_comments``. Refusals as for a comment reply.
+         */
+        post: operations["fetch_post_comments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/w/{wid}/posts/{post_id}/summary": {
         parameters: {
             query?: never;
@@ -25483,6 +25504,45 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CommentList"];
                 };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem details (application/problem+json) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fetch_post_comments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+                wid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation error */
             422: {
