@@ -147,7 +147,7 @@ async def list_post_comments(
     dependencies=[ratelimit.COMMENT_FETCH],
 )
 async def fetch_post_comments(
-    request: Request, post_id: uuid.UUID, ctx: AnyMember, session: Session
+    request: Request, post_id: uuid.UUID, ctx: CanReply, session: Session
 ) -> Response:
     """The post was opened (C-245): read its comments from the platform now and store the new ones,
     ready for ``list_post_comments``. Refusals as for a comment reply."""
