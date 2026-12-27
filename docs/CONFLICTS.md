@@ -11077,3 +11077,10 @@ because `/automations` already answers "Instagram DM automation"). Built instead
 - **Fixed with it:** changing a scheduled YouTube video turned off embedding and hid its public view
   count, because YouTube resets what `videos.update` leaves out. Both are sent back now.
 - The copy on the Schedule page keeps the text the post was published with.
+
+## C-244: a workspace with no accounts can connect Telegram and YouTube (2026-12-27)
+
+- **Why:** the empty Connections page had its own Instagram, Facebook and WhatsApp buttons, so a new
+  workspace could not start with Telegram (open to all since C-241) or YouTube. Found with the demo
+  user made for Google's review.
+- **Decided:** it also shows Connect Telegram and Connect YouTube when the workspace has them.

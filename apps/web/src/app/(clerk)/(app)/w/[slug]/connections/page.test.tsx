@@ -103,6 +103,28 @@ describe("finishing an Instagram connect (F-03, X-1)", () => {
     expect(screen.getAllByRole("button", { name: /Connect Instagram/ })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /Connect Facebook/ })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /Connect WhatsApp/ })).toHaveLength(1);
+    // Neither feature is on in this workspace.
+    expect(screen.queryByRole("button", { name: /Connect (Telegram|YouTube)/ })).toBeNull();
+  });
+
+  it("the empty state offers Telegram and YouTube when the workspace has them", async () => {
+    const user = userEvent.setup();
+    const { calls } = renderWithApi(<ConnectionsPage />, {
+      ws: { ...workspace, features: ["telegram", "youtube"] },
+      handlers: {
+        "GET /v1/w/:wid/social-accounts": () => json({ items: [] }),
+        "POST /v1/w/:wid/social-accounts/telegram/connect": () => json({}, 500),
+        "POST /v1/w/:wid/social-accounts/youtube/connect": () => json({}, 500),
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Connect Telegram" }));
+    await user.click(screen.getByRole("button", { name: "Connect YouTube" }));
+    await waitFor(() =>
+      expect(calls.map((c) => c.path).filter((path) => path.endsWith("/connect"))).toEqual([
+        "/v1/w/w1/social-accounts/telegram/connect",
+        "/v1/w/w1/social-accounts/youtube/connect",
+      ]),
+    );
   });
 });
 
