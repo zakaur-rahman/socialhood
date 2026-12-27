@@ -44,11 +44,14 @@ async def start_initial_sync(acct: SocialAccount) -> None:
     Runs after the connect has committed; a failed enqueue is logged, never raised."""
     from socialhood.jobs.enqueue import enqueue
     from socialhood.jobs.tasks.sync import backfill_account, sync_media
+    from socialhood.jobs.tasks.youtube_comments import poll_youtube_comments
 
-    for task, key in (
-        (sync_media, f"mediasync:{acct.id}"),
-        (backfill_account, f"backfill:{acct.id}"),
-    ):
+    tasks = [(sync_media, f"mediasync:{acct.id}"), (backfill_account, f"backfill:{acct.id}")]
+    if acct.platform == "youtube":
+        # Only a channel's first poll stores its old comments quietly, so it comes before anyone
+        # opens a post (C-245), not at the next quarter hour.
+        tasks.append((poll_youtube_comments, f"ytcomments:{acct.id}"))
+    for task, key in tasks:
         try:
             await enqueue(
                 task, key=key, workspace_id=str(acct.workspace_id), account_id=str(acct.id)

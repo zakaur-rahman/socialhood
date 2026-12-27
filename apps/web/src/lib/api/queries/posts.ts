@@ -112,6 +112,31 @@ export function usePostComments(wid: string, postId: string, filter: CommentFilt
   });
 }
 
+/**
+ * C-245: reads the post's comments from its platform each time the post is opened or the page is
+ * refreshed, then reloads the list and the counts. The saved comments show meanwhile.
+ */
+export function useFetchPostComments(wid: string, postId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useQuery<boolean>({
+    queryKey: keys.postFetch(wid, postId),
+    queryFn: async () => {
+      await expectOk(
+        api.POST("/v1/w/{wid}/posts/{post_id}/comments/fetch", { params: { path: { wid, post_id: postId } } }),
+      );
+      void queryClient.invalidateQueries({ queryKey: keys.postCommentLists(wid, postId) });
+      void queryClient.invalidateQueries({ queryKey: keys.post(wid, postId) });
+      return true;
+    },
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
 // ---- changing
 
 /** The summary card's Refresh (202): post.updated brings the new summary and topics. */

@@ -28,7 +28,7 @@ from socialhood.schemas.posts import (
     PostTextUpdate,
 )
 from socialhood.services.automations import queries
-from socialhood.services.comments import edit_post, summaries
+from socialhood.services.comments import backfill, edit_post, summaries
 from socialhood.services.comments import queries as comment_queries
 
 router = APIRouter(prefix="/v1/w/{wid}", tags=["posts"])
@@ -138,3 +138,20 @@ async def list_post_comments(
         limit=limit,
         now=datetime.now(UTC),
     )
+
+
+@router.post(
+    "/posts/{post_id}/comments/fetch",
+    status_code=204,
+    operation_id="fetch_post_comments",
+    dependencies=[ratelimit.COMMENT_FETCH],
+)
+async def fetch_post_comments(
+    request: Request, post_id: uuid.UUID, ctx: CanReply, session: Session
+) -> Response:
+    """The post was opened (C-245): read its comments from the platform now and store the new ones,
+    ready for ``list_post_comments``. Refusals as for a comment reply."""
+    state = request.app.state
+    await backfill.fetch_post(session, state.redis, deps_from(state.http, state.settings), post_id)
+    await commit_and_publish(session, state.redis)
+    return Response(status_code=204)

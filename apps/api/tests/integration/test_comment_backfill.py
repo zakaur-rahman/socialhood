@@ -17,11 +17,14 @@ import respx
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from socialhood.db.tenancy import workspace_scope
 from socialhood.models.platform import WebhookStatus
 from socialhood.platforms.base import CommentPage, PlatformComment
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.sandbox import comments as sandbox_comments
+from socialhood.realtime.events import commit_and_publish
 from socialhood.security.crypto import TokenCipher
+from socialhood.services.comments.backfill import fetch_post
 from socialhood.settings import Settings
 from tests.support.api import TOKEN_KEY
 from tests.support.automations import make_automation
@@ -349,3 +352,34 @@ async def test_accounts_without_comments_are_not_backfilled(cw: Comments) -> Non
     assert await cw.backfill() is None
     cw.world.account_id = uuid.uuid4()  # unknown
     assert await cw.backfill() is None
+
+
+async def test_opening_an_instagram_post_leaves_new_comments_to_the_webhook(cw: Comments) -> None:
+    """C-245: storing a new comment before its webhook would keep its automation from running."""
+    ref = await cw.account_ref()
+    await cw.sync()
+    [post] = await cw.rows(
+        "SELECT id FROM media_items WHERE platform_media_id = :m", m=f"{ref}_post_0"
+    )
+
+    def seen(comment_id: str, minutes: int) -> PlatformComment:
+        return PlatformComment(
+            account_ref=ref,
+            occurred_at=datetime.now(UTC) - timedelta(minutes=minutes),
+            platform_comment_id=comment_id,
+            media_id=f"{ref}_post_0",
+            parent_id=None,
+            author_ref="990000000000002",
+            author_username="curious.cat",
+            text="Is this in stock?",
+        )
+
+    sandbox_comments.seed(f"{ref}_post_0", [seen("missed", 60), seen("just_now", 1)])
+    with workspace_scope(cw.wid):
+        async with cw.world.maker() as session:
+            await fetch_post(session, cw.world.redis, cw.world.deps, post["id"])
+            await commit_and_publish(session, cw.world.redis)
+
+    rows = await cw.rows("SELECT platform_comment_id FROM comments")
+    assert [r["platform_comment_id"] for r in rows] == ["missed"]
+    assert await jobs("run_automation") == []
