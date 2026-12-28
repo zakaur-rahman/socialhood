@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -369,9 +369,39 @@ async def upsert_media_item(
     }
     statement = statement.on_conflict_do_update(
         index_elements=[MediaItem.social_account_id, MediaItem.platform_media_id],
-        set_={**{k: statement.excluded[k] for k in changing}, **kept, "updated_at": synced_at},
+        set_={
+            **{k: statement.excluded[k] for k in changing},
+            **kept,
+            "removed_at": None,
+            "updated_at": synced_at,
+        },
     )
     await session.execute(statement)
+
+
+async def unlisted_posts(
+    session: AsyncSession,
+    social_account_id: uuid.UUID,
+    listed: Collection[str],
+    *,
+    since: datetime | None,
+    before: datetime,
+    limit: int,
+) -> list[MediaItem]:
+    """Posts read from the platform before that its list of recent posts now leaves out. Stories
+    end by themselves; one never read (``synced_at`` None: an ad's post) was never listed."""
+    statement = select(MediaItem).where(
+        MediaItem.social_account_id == social_account_id,
+        MediaItem.media_type != "story",
+        MediaItem.removed_at.is_(None),
+        MediaItem.synced_at.is_not(None),
+        MediaItem.posted_at < before,
+        MediaItem.platform_media_id.not_in(listed),
+    )
+    if since is not None:
+        statement = statement.where(MediaItem.posted_at >= since)
+    rows = await session.scalars(statement.order_by(MediaItem.posted_at.desc()).limit(limit))
+    return list(rows.all())
 
 
 async def assets_by_id(session: AsyncSession, asset_ids: Sequence[uuid.UUID]) -> list[MediaAsset]:

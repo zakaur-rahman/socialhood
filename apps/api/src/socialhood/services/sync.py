@@ -2,6 +2,7 @@
 
 ``sync_account_media`` upserts the 25 most recent posts into media_items, then queues the comment
 backfill for posts missing comments (T6.1, TR-WH-08: services/comments/backfill).
+A recent post the platform no longer lists, and says is gone, is hidden (C-246).
 ``backfill_account`` stores recent threads through the same ingest as webhooks, with each
 message's real direction; conversations appear in the inbox as each thread commits. Both depend
 on the adapter's capabilities, never on platform names (TR-PL-11), and both are safe to run
@@ -11,7 +12,8 @@ again: rows are keyed by their platform ids.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -19,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from socialhood.db.tenancy import workspace_scope
 from socialhood.models.connections import AccountStatus, SocialAccount
 from socialhood.observability.logging import get_logger
-from socialhood.platforms.base import PlatformAdapter
+from socialhood.platforms.base import PlatformAdapter, PlatformMedia
 from socialhood.platforms.capabilities import Capability
 from socialhood.platforms.deps import PlatformDeps
 from socialhood.platforms.errors import PlatformError
@@ -36,6 +38,7 @@ log = get_logger(__name__)
 
 RECENT_POSTS = 25  # FR-CON-01
 RECENT_THREADS = 20  # the Conversations API's page; each thread brings its last 20 messages
+JUST_POSTED = timedelta(hours=1)  # a platform's list can lag behind a new post
 POST_CAPABILITIES = frozenset({Capability.COMMENTS, Capability.PUBLISH})
 
 
@@ -118,10 +121,46 @@ async def sync_account_media(
             await automation_posts.link_next_posts(session, acct.id)  # FR-AUT-18
             await accounts.update(session, acct.id, media_synced_at=now)
             await session.commit()
+            await _hide_deleted(session, acct, adapter, media, now)
             await comment_backfill.after_media_sync(session, acct)  # T6.1, TR-WH-08
             await snapshots.queue_connect_reading(session, acct)  # C-213
     log.info("media_synced", account_id=str(account_id), posts=len(media))
     return len(media)
+
+
+async def _hide_deleted(
+    session: AsyncSession,
+    acct: SocialAccount,
+    adapter: PlatformAdapter,
+    media: Sequence[PlatformMedia],
+    now: datetime,
+) -> None:
+    """Hide the stored posts missing from ``media`` that the platform says are gone (C-246).
+    shortcut: an account's posts older than its RECENT_POSTS newest are not checked, except a
+    YouTube video when opened; check those in turns if deleted old posts are a nuisance."""
+    missing = await rows.unlisted_posts(
+        session,
+        acct.id,
+        {m.platform_media_id for m in media},
+        since=min(m.posted_at for m in media) if len(media) >= RECENT_POSTS else None,
+        before=now - JUST_POSTED,
+        limit=RECENT_POSTS,
+    )
+    hidden = 0
+    for item in missing:
+        try:
+            gone = await comment_backfill.is_gone(adapter, acct, item.platform_media_id)
+        except PlatformError as error:
+            log.warning("deleted_post_check_failed", account_id=str(acct.id), error_code=error.code)
+            if error.retryable:
+                break  # the next sync checks the rest
+            continue
+        if gone:
+            item.removed_at = now
+            hidden += 1
+    await session.commit()
+    if hidden:
+        log.info("deleted_posts_hidden", account_id=str(acct.id), posts=hidden)
 
 
 # ---------------------------------------------------------------- conversations

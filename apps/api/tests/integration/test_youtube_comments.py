@@ -32,7 +32,9 @@ from socialhood.platforms.youtube.publishing import Video
 from socialhood.realtime.events import commit_and_publish
 from socialhood.services import youtube_comments
 from socialhood.services.automations import runtime
+from socialhood.services.automations.queries import list_posts
 from socialhood.services.comments import actions, analysis, backfill, queries
+from socialhood.services.sync import sync_account_media
 from socialhood.settings import Settings
 from tests.support.automations import make_automation
 from tests.support.comments import reading
@@ -486,3 +488,69 @@ async def test_opening_a_video_says_when_youtube_cannot_be_read(tube: Tube) -> N
     with pytest.raises(ApiError) as gone:
         await open_post(tube)
     assert gone.value.code == "account_needs_reconnect"
+
+
+# ---------------------------------------------------------------- deleted videos (C-246)
+
+
+async def sync_posts(tube: Tube) -> None:
+    await sync_account_media(
+        tube.world.maker, tube.world.deps, workspace_id=tube.world.wid, account_id=tube.channel
+    )
+
+
+async def listed(tube: Tube) -> tuple[list[str], int]:
+    """The Posts page's videos, and the menu's count of comments that need a reply."""
+    now = datetime.now(UTC)
+    with workspace_scope(tube.world.wid):
+        async with tube.world.maker() as session:
+            page = await list_posts(
+                session, account_id=None, q=None, cursor=None, limit=24, now=now
+            )
+            counts = await queries.comment_counts(session, now=now)
+            found = await queries.find_posts(session, limit=24)
+    assert [i.id for i in found.items] == [i.id for i in page.items]
+    return [i.platform_media_id for i in page.items], counts.needs_reply
+
+
+async def test_a_sync_hides_a_deleted_video_and_shows_it_if_it_comes_back(tube: Tube) -> None:
+    tube.fake.comment_threads.add(VIDEO, "Do you ship to Pune?")
+    await tube.poll()
+    await sync_posts(tube)
+    assert await listed(tube) == ([VIDEO], 1)
+
+    video = tube.fake.videos.pop(VIDEO)
+    tube.fake.fail_on("get", PlatformError("platform_unavailable"))
+    await sync_posts(tube)  # YouTube can't say: nothing is hidden
+    assert await listed(tube) == ([VIDEO], 1)
+    await sync_posts(tube)
+    assert await listed(tube) == ([], 0)
+    assert len(await tube.rows("SELECT id FROM comments")) == 1  # hidden, not erased
+
+    tube.fake.videos[VIDEO] = video
+    await sync_posts(tube)
+    assert await listed(tube) == ([VIDEO], 1)
+
+
+async def test_a_video_missing_from_the_list_but_still_on_youtube_stays(
+    tube: Tube, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await sync_posts(tube)
+
+    async def nothing(*args: Any, **kwargs: Any) -> list[Video]:
+        return []
+
+    monkeypatch.setattr(tube.fake, "recent_uploads", nothing)
+    await sync_posts(tube)
+    assert (await listed(tube))[0] == [VIDEO]
+
+
+async def test_opening_a_deleted_video_hides_it_at_once(tube: Tube) -> None:
+    await sync_posts(tube)
+    tube.fake.fail_on(
+        "comment_threads", PlatformError("platform_rejected", platform_code="videoNotFound")
+    )
+    with pytest.raises(ApiError) as gone:
+        await open_post(tube)
+    assert gone.value.code == "not_found"
+    assert (await listed(tube))[0] == []

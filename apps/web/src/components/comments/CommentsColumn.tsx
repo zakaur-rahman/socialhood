@@ -12,7 +12,7 @@ import { Card, CardBleed, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAgentHandoff, type CommentReplyHandoff } from "@/lib/agent/handoff";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, isNotFound } from "@/lib/api/errors";
 import { useFetchPostComments, usePostComments } from "@/lib/api/queries";
 import type { CommentFilter, Platform, PostDetail } from "@/lib/api/types";
 import { flattenComments } from "@/lib/comments/cache";
@@ -172,7 +172,9 @@ export function CommentsColumn({
               : fetched.isError
                 ? fetched.error instanceof ApiError && fetched.error.code === "account_needs_reconnect"
                   ? "This account isn't connected, so new comments can't be fetched. Reconnect it in Connections."
-                  : "Couldn't check for new comments. These are the saved ones; refresh the page to try again."
+                  : isNotFound(fetched.error)
+                    ? "This video was deleted on YouTube, so it no longer shows in Posts. These are its saved comments."
+                    : "Couldn't check for new comments. These are the saved ones; refresh the page to try again."
                 : null}
           </p>
           <ToggleGroup

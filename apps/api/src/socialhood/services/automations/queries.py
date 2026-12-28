@@ -410,7 +410,9 @@ async def list_posts(
     """The account's posts (not stories, which take no comments), newest first; ``q`` searches
     captions. ``sort="needs_reply"`` orders by the comments waiting for a reply, most first, then
     newest. Each post carries its ``needs_reply_count`` (the nav badge's rule)."""
-    statement = select(MediaItem).where(MediaItem.media_type != MediaType.STORY)
+    statement = select(MediaItem).where(
+        MediaItem.media_type != MediaType.STORY, MediaItem.removed_at.is_(None)
+    )
     if account_id is not None:
         statement = statement.where(MediaItem.social_account_id == account_id)
     query = (q or "").strip()

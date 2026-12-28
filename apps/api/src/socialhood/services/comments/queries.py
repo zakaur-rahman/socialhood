@@ -228,8 +228,10 @@ def needs_reply_conditions(now: datetime) -> list[ColumnElement[bool]]:
     (Instagram's private-reply window), so the count is what can still be answered. The nav badge,
     a post's ``needs_reply_count`` and the ``needs_reply`` comment filter all use it."""
     query = CommentQuery(start=now - NEEDS_REPLY_WINDOW, replied=False)
+    removed = select(MediaItem.id).where(MediaItem.removed_at.is_not(None))
     return [
         *_scope(query),
+        Comment.media_item_id.not_in(removed),  # C-246
         *_analysis_filters(query),
         Comment.hidden.is_(False),
         _worth_a_reply(),
@@ -320,7 +322,7 @@ async def find_posts(
     on one account or on any of ``account_ids`` (an empty list: none), whose caption contains
     ``q``; newest first, and how many match (Ask Social Hood's get_posts, get_latest_post and
     search_posts, TA.4)."""
-    where: list[ColumnElement[bool]] = []
+    where: list[ColumnElement[bool]] = [MediaItem.removed_at.is_(None)]
     if media_types:
         where.append(MediaItem.media_type.in_(list(media_types)))
     else:

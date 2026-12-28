@@ -94,6 +94,9 @@ class MediaItem(IdMixin, TimestampMixin, TenantScoped, Base):
     topics: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     summary_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When a sync found the post deleted on its platform (C-246): lists leave it out, its comments
+    # and figures stay. Cleared if the platform lists it again.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     comments_since_summary: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     # The target that published this post, when Amplychat published it (T7.3). One post per
     # target; deleting the scheduled post keeps the post.

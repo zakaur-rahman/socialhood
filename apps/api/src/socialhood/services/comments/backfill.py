@@ -186,6 +186,16 @@ async def backfill_comments(
     return BackfillResult(posts=read, stored=stored)
 
 
+async def is_gone(adapter: PlatformAdapter, acct: SocialAccount, media_ref: str) -> bool:
+    """Whether the platform says the post no longer exists. Any other refusal is raised."""
+    try:
+        return await adapter.get_media(acct, media_ref) is None
+    except PlatformError as error:
+        if error.platform_code == "100/33":  # Instagram and Facebook: "does not exist"
+            return True
+        raise
+
+
 async def fetch_post(
     session: AsyncSession, redis: Redis, deps: PlatformDeps, post_id: uuid.UUID
 ) -> None:
@@ -215,7 +225,12 @@ async def fetch_post(
     try:
         page = await adapter.list_comments(acct, item.platform_media_id)
     except PlatformError as error:
+        if error.platform_code == "videoNotFound":  # C-246
+            item.removed_at = now
+            await commit_and_publish(session, redis)
+            raise ApiError("not_found", "This video is no longer on YouTube.") from error
         raise await _refused(session, redis, acct, error) from error
+    item.removed_at = None
     await redis.set(recent, 1, ex=REFETCH_EVERY_S)
     quiet = 0
     for comment in sorted(page.comments, key=lambda c: c.occurred_at):
