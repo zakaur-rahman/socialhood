@@ -157,6 +157,40 @@ async def test_an_instagram_account_shows_posts_and_conversations_after_connecti
     assert len(await jobs("fetch_contact_profile")) == 1
 
 
+async def test_a_post_deleted_on_instagram_is_hidden(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    clerk: Clerk,
+    instagram: FakeInstagram,
+    engine: AsyncEngine,
+    queue: None,
+) -> None:
+    clerk_id, me = await sign_in(client, clerk)
+    wid = me["workspaces"][0]["id"]
+    routes = mock_graph(clerk)
+    await connect(client, clerk, clerk_id, wid)
+    [account] = await rows(engine, "SELECT id FROM social_accounts")
+    ids = {"workspace_id": uuid.UUID(wid), "account_id": account["id"]}
+    await sync_account_media(sessions(engine), deps(app), **ids)
+
+    left = fixture("media_list.json")
+    left["data"] = [m for m in left["data"] if m["id"] == "18100000000000003"]
+    routes["media"].respond(200, json=left)
+    one = clerk.router.get(url__regex=rf"{GRAPH}/v[\d.]+/1810000000000000[12]\b")
+    hidden = "SELECT platform_media_id FROM media_items WHERE removed_at IS NOT NULL"
+
+    one.respond(400, json={"error": {"code": 10, "message": "Permission denied"}})
+    await sync_account_media(sessions(engine), deps(app), **ids)
+    assert await rows(engine, hidden) == []  # a refusal is not a deletion
+
+    one.respond(400, json={"error": {"code": 100, "error_subcode": 33, "message": "Gone"}})
+    await sync_account_media(sessions(engine), deps(app), **ids)
+    assert {r["platform_media_id"] for r in await rows(engine, hidden)} == {
+        "18100000000000001",
+        "18100000000000002",
+    }
+
+
 async def test_a_refusal_ends_the_backfill_and_an_outage_retries(
     app: FastAPI,
     client: httpx.AsyncClient,

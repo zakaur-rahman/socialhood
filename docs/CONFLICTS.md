@@ -11098,3 +11098,16 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   would keep its automation from running.
 - A YouTube channel is also polled right after it connects.
 - The channel's own comments stay out of the list, so YouTube's total can be higher.
+
+## C-246: a post deleted on its platform leaves the lists (2026-12-28)
+
+- **Why:** the owner deleted two YouTube videos and they stayed in Posts with a grey picture. The sync
+  only added and updated posts.
+- **Decided:** the 6-hourly sync hides a recent post that the platform no longer lists and, asked for
+  that post, says is gone. Any other refusal hides nothing. Opening a deleted YouTube video hides it
+  at once.
+- **Hidden, not erased** (`media_items.removed_at`): it leaves Posts, the automation post picker, Ask's
+  and MCP's post lists and the needs-a-reply count. Its page, saved comments and past figures stay, and
+  it returns if the platform lists it again.
+- **Not checked:** posts older than the 25 newest (except an opened YouTube video), and posts of a
+  disconnected account, which Amplychat can't read.

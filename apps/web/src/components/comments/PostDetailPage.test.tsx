@@ -143,6 +143,7 @@ describe("Fetching comments when a post is opened (C-245)", () => {
   it.each([
     ["account_needs_reconnect", 409, /This account isn't connected/],
     ["platform_error", 502, /Couldn't check for new comments/],
+    ["not_found", 404, /This video was deleted on YouTube/],
   ])("says why nothing new came (%s) and keeps the saved comments", async (code, status, said) => {
     setup({ comments: [kabir], fetch: () => problem(status, code) });
     expect(await screen.findByText(said)).toBeInTheDocument();

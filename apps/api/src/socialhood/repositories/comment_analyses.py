@@ -267,6 +267,7 @@ async def stored_counts(
         .where(
             MediaItem.social_account_id == social_account_id,
             MediaItem.media_type != MediaType.STORY,
+            MediaItem.removed_at.is_(None),
         )
         .order_by(MediaItem.posted_at.desc(), MediaItem.id.desc())
         .limit(limit)

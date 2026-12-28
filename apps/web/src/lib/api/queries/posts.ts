@@ -7,6 +7,7 @@ import { applyComment, applyPost, removeComment, type CommentPages, type PostPag
 import { toastError } from "@/lib/toast-error";
 
 import type { Api } from "../client";
+import { isNotFound } from "../errors";
 import { useApi } from "../provider";
 import type {
   CommentCounts,
@@ -124,7 +125,11 @@ export function useFetchPostComments(wid: string, postId: string) {
     queryFn: async () => {
       await expectOk(
         api.POST("/v1/w/{wid}/posts/{post_id}/comments/fetch", { params: { path: { wid, post_id: postId } } }),
-      );
+      ).catch((error: unknown) => {
+        // C-246: the video was deleted on YouTube, so the lists leave it out now.
+        if (isNotFound(error)) void queryClient.invalidateQueries({ queryKey: keys.postLists(wid) });
+        throw error;
+      });
       void queryClient.invalidateQueries({ queryKey: keys.postCommentLists(wid, postId) });
       void queryClient.invalidateQueries({ queryKey: keys.post(wid, postId) });
       return true;
