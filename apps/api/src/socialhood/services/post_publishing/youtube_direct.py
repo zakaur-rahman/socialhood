@@ -145,7 +145,12 @@ def desired(
     """What YouTube should hold for a direct upload's video now; None when it isn't ours to
     change (no video, publishing or done, due: the publish job's)."""
     options = views.youtube_options(target.options)
-    if options is None or target.status != TargetStatus.PENDING or not target.platform_media_id:
+    if (
+        options is None
+        or not options.answered
+        or target.status != TargetStatus.PENDING
+        or not target.platform_media_id
+    ):
         return None
     if post.status == ScheduledPostStatus.DRAFT:
         return metadata(post, target, options, at=None, now=False)
@@ -380,7 +385,7 @@ async def start(
     if post.status not in (ScheduledPostStatus.DRAFT, ScheduledPostStatus.SCHEDULED):
         raise ApiError("conflict", NOT_EDITABLE)
     options = views.youtube_options(target.options)
-    if options is None:
+    if options is None or not options.answered:
         raise ApiError(
             "validation_error",
             errors=[

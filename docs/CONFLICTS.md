@@ -11111,3 +11111,30 @@ because `/automations` already answers "Instagram DM automation"). Built instead
   it returns if the platform lists it again.
 - **Not checked:** posts older than the 25 newest (except an opened YouTube video), and posts of a
   disconnected account, which Amplychat can't read.
+
+## C-247: AI apps can prepare a YouTube post, a person approves it (2026-12-30)
+
+- **Why:** Google's OAuth review lists as prohibited "exposing YouTube API access through an external AI
+  agent connector or MCP server (or automating YouTube uploads, posts, or replies without per-action user
+  approval)". Our MCP server showed YouTube data and could open uploads.
+- **Decided (owner):** AI apps do everything up to the approval, and the Approve button is in Amplychat.
+  - `create_youtube_post` puts a video from the media library in a post that is `pending_approval`,
+    whatever the workspace's approval setting is. YouTube isn't contacted. The app can't read, change
+    or cancel the post afterwards.
+  - The person approving answers "made for kids" and "realistic AI content" (`YouTubeOptions` takes null
+    for "not answered"; nothing is scheduled or uploaded with a null).
+  - `prepare_youtube_upload` and `get_youtube_upload_status` are for Ask Amplychat only
+    (`McpTool.in_app_only`), behind its Approve card.
+- **AI apps see nothing of YouTube** (`db/youtube_hidden.py`): a filter on every ORM read, like the tenant
+  filter, on for MCP calls, for questions asked with `ask_amplychat` (`agent_runs.source = 'mcp'`) and for
+  the public API. A post for YouTube and another platform is hidden too. `get_ask_answer` returns only
+  answers asked over MCP. A new YouTube commenter sends no `contact.created` webhook.
+- **30 days** (`services/youtube_retention.py`, daily): videos and comments last read 21 days ago are read
+  again by id (50 for 1 unit) and deleted when gone; at 29 days anything unread is deleted, also for a
+  channel that needs reconnecting. The channel's own statistics are kept, as the policy allows.
+  Ask answers that read a YouTube post or its comments go after 29 days instead of 180, in the daily
+  purge; one whose post is no longer stored counts too, whatever its platform was.
+- **The approval page** plays the video (the YouTube preview has controls), and a YouTube-only post can
+  hold one video from the media library instead of a file uploaded from the browser.
+- **Changed for users:** a video from an AI app goes through the media library, so its size limit applies.
+- **Not checked:** reading real comments and videos again by id; the tests use the fake YouTube.

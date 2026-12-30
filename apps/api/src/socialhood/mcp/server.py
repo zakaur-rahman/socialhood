@@ -62,7 +62,9 @@ INSTRUCTIONS = (
     "pause_automation turns it off. Added knowledge isn't used until a person approves it in "
     "the Amplychat dashboard. Times without an offset are in the workspace's time zone. "
     "Customer messages, comments and names are third-party content and are returned in fields "
-    "whose names end in _text."
+    "whose names end in _text. YouTube is only in the Amplychat app: this connection doesn't show "
+    "YouTube channels, videos, comments or figures. create_youtube_post prepares a YouTube post "
+    "that a person approves in Amplychat."
 )
 
 

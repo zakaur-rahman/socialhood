@@ -112,6 +112,9 @@ class Env:
     timezone: str = "UTC"
     # GR-48: the acting member's posts wait for approval (``needs_approval``).
     needs_approval: bool = False
+    # C-247: the AI app that prepared the post. It waits for approval whatever the workspace's
+    # setting, and its two YouTube questions stay open for the person who approves it.
+    prepared_by: str | None = None
 
 
 def needs_approval(workspace: Workspace, role: Role) -> bool:
@@ -540,6 +543,8 @@ async def _require_ready(
     """422 with every failing checklist item, checked at the draft's time; a missing time is a
     failure too."""
     items = await views.check(session, draft, deps=env.deps, now=env.now, check_time=check_time)
+    if env.needs_approval and env.prepared_by:
+        items = [i for i in items if not (i.field or "").endswith(".options.answers")]
     errors = rules.field_errors(items)
     if check_time and draft.publish_at is None:
         errors.append(FieldError("publish_at", NO_TIME))
@@ -622,7 +627,10 @@ async def _submit(session: AsyncSession, post: PostRow, at: datetime, env: Env) 
             type=NotificationType.POST_AWAITING_APPROVAL.value,
             severity=Severity.INFO.value,
             title=f"{_what(post).capitalize()} is waiting for approval",
-            body=f"{who} sent it for approval. Approve it or send it back.",
+            body=f"{env.prepared_by} prepared it for {who}. Check it, then approve it or send it "
+            "back."
+            if env.prepared_by
+            else f"{who} sent it for approval. Approve it or send it back.",
             link=f"/schedule/{post.id}",
         )
 
@@ -807,11 +815,20 @@ async def approve(
     user_id: uuid.UUID,
     publish_at: datetime | None = None,
     now: bool = False,
+    answers: dict[str, bool] | None = None,
 ) -> tuple[ScheduledPost, HandOver | None]:
     """An owner or admin approves a waiting post: scheduled as Schedule does (the checklist, the
     monthly count) at its own time, at ``publish_at``, or published now (the caller commits, then
-    hands the targets over). Its own time, once passed, is 409 conflict asking for a new one."""
+    hands the targets over). Its own time, once passed, is 409 conflict asking for a new one.
+    ``answers``: the two YouTube questions, for the channels that have not answered (C-247)."""
     post = await _waiting(session, scheduled_post_id)
+    for target, _ in await repo.targets_for(session, [post.id]) if answers else []:
+        if target.options is not None:
+            # A new dict: a change inside a JSON column isn't noticed.
+            target.options = {
+                **target.options,
+                **{k: v for k, v in (answers or {}).items() if target.options.get(k) is None},
+            }
     env = dataclasses.replace(env, needs_approval=False)
     if now:
         await _schedule(session, post, env.now, env, check_time=False)

@@ -23,6 +23,8 @@ def exported() -> dict[str, Any]:
     free_modes = entitlement("free", "ai_connections")
     tools: list[dict[str, Any]] = []
     for tool in load_tools():
+        if tool.in_app_only:  # C-247: only Ask Amplychat runs it
+            continue
         # The least mode that admits the tool: Free can't choose them all.
         mode = next(m for m in MODE_ORDER if tool.access in MODE_ADMITS[m])
         tools.append(

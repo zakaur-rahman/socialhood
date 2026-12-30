@@ -303,6 +303,7 @@ export function youtubeListError(error: unknown): string {
 /** C-195 Phase 2: scheduling YouTube videos and Shorts. */
 export const youtubeCopy = {
   directRoute: "Posting to YouTube only: the video goes straight from your computer to YouTube. It never passes through Amplychat.",
+  libraryRoute: "Posting to YouTube only: the video is in your media library and goes to YouTube when the post is published.",
   mediaRoute: "Posting to several platforms: the video is stored once and sent to each.",
   addToTray:
     "This video is already uploaded to YouTube. To post it to Instagram or Facebook too, add the same file to the media tray. Nothing is moved for you.",

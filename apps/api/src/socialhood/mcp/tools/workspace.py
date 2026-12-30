@@ -159,7 +159,8 @@ class AccountsResult(ToolOutput):
         "The workspace's connected Instagram, Facebook, WhatsApp and website chat accounts with "
         "their ids and handles, whether each can take scheduled posts now or needs "
         "reconnecting, and for publishing accounts the posts of the last 24 hours against the "
-        "platform's limit. Account arguments of other tools take these ids or @handles."
+        "platform's limit. Account arguments of other tools take these ids or @handles. YouTube "
+        "channels are only in the Amplychat app and aren't listed."
     ),
     input_model=ListAccountsInput,
     output_model=AccountsResult,

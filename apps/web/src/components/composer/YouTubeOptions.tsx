@@ -96,6 +96,54 @@ function YesNo({
   );
 }
 
+/** YouTube's two required questions, in the composer and where a waiting post is approved (C-247). */
+export function YouTubeQuestions({
+  kidsId,
+  aiId,
+  kids,
+  ai,
+  onChange,
+}: {
+  kidsId: string;
+  aiId: string;
+  kids: boolean | null;
+  ai: boolean | null;
+  onChange: (patch: Pick<Partial<Options>, "made_for_kids" | "synthetic_media">) => void;
+}) {
+  return (
+    <>
+      <YesNo
+        id={kidsId}
+        legend="Is this video made for kids?"
+        value={kids}
+        onChange={(made_for_kids) => onChange({ made_for_kids })}
+        help={
+          <>
+            {youtubeCopy.kidsHelp}{" "}
+            <a href={YOUTUBE_KIDS_HELP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-fg underline-offset-4 hover:underline">
+              YouTube&apos;s guide<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </>
+        }
+      />
+      <YesNo
+        id={aiId}
+        legend="Does it contain realistic AI-made or altered content?"
+        value={ai}
+        onChange={(synthetic_media) => onChange({ synthetic_media })}
+        help={
+          <>
+            {youtubeCopy.aiHelp}{" "}
+            <a href={YOUTUBE_AI_HELP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-fg underline-offset-4 hover:underline">
+              Learn more<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </>
+        }
+      />
+    </>
+  );
+}
+
 /**
  * C-203: an optional custom thumbnail, uploaded like the post's images and set on YouTube once the
  * video is there. YouTube takes it only from verified channels, and the API can't bring back
@@ -216,8 +264,8 @@ export function YouTubeOptions({
 }: {
   options: Options;
   onChange: (patch: Partial<Options>) => void;
-  /** ``direct``: YouTube alone, uploaded from the browser; ``media``: through the media tray with the other platforms. */
-  route: "direct" | "media";
+  /** ``direct``: YouTube alone, uploaded from the browser; ``media``: through the media tray with the other platforms; ``library``: YouTube alone, from the media library. */
+  route: "direct" | "media" | "library";
   wid: string;
   /** The thumbnail's upload; tests pass a fake. */
   upload?: Uploader;
@@ -232,7 +280,7 @@ export function YouTubeOptions({
     <Section id={YOUTUBE_SECTION_ID} title="YouTube" tabIndex={-1}>
       <div className="space-y-5">
         <p className="text-xs text-fg-secondary" data-testid="youtube-route">
-          {route === "direct" ? youtubeCopy.directRoute : youtubeCopy.mediaRoute}
+          {youtubeCopy[`${route}Route`]}
         </p>
 
         <div className="space-y-2">
@@ -283,34 +331,12 @@ export function YouTubeOptions({
           </p>
         </div>
 
-        <YesNo
-          id={YOUTUBE_KIDS_ID}
-          legend="Is this video made for kids?"
-          value={options.made_for_kids}
-          onChange={(made_for_kids) => onChange({ made_for_kids })}
-          help={
-            <>
-              {youtubeCopy.kidsHelp}{" "}
-              <a href={YOUTUBE_KIDS_HELP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-fg underline-offset-4 hover:underline">
-                YouTube&apos;s guide<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </>
-          }
-        />
-
-        <YesNo
-          id={YOUTUBE_AI_ID}
-          legend="Does it contain realistic AI-made or altered content?"
-          value={options.synthetic_media}
-          onChange={(synthetic_media) => onChange({ synthetic_media })}
-          help={
-            <>
-              {youtubeCopy.aiHelp}{" "}
-              <a href={YOUTUBE_AI_HELP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-fg underline-offset-4 hover:underline">
-                Learn more<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </>
-          }
+        <YouTubeQuestions
+          kidsId={YOUTUBE_KIDS_ID}
+          aiId={YOUTUBE_AI_ID}
+          kids={options.made_for_kids}
+          ai={options.synthetic_media}
+          onChange={onChange}
         />
 
         <Thumbnail

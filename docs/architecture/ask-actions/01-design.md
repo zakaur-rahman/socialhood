@@ -43,7 +43,8 @@ One write path: Ask calls the MCP handlers in-process. No action is written twic
      `agent_actions.propose` with the tool, the arguments and the preview's words. The step's
      result says it is waiting for approval.
    - Not bridged: ask_amplychat, get_ask_answer (Ask itself); start_media_upload and
-     finish_media_upload (an AI app's file upload; Ask has no attachments); tools Ask already
+     finish_media_upload (an AI app's file upload; Ask has no attachments); create_youtube_post
+     (C-247: for outside AI apps; the two YouTube tools above are Ask's only); tools Ask already
      has its own version of (posts, comments, conversations, knowledge search, analytics,
      automations list). draft_reply stays Ask's own prepare_comment_reply.
 3. **Approve.** `agent_actions.approve` runs a bridged action by building the `ToolCall` again

@@ -64,9 +64,9 @@ export function toDraft(post: ScheduledPost): Draft {
 /** What the PUT sends: an empty first comment is no first comment. */
 export function toRequest(draft: Draft): ScheduledPostDraft {
   return {
-    // The API takes a YouTube target's options only when complete (a title, both answers): until
-    // then the target saves without them, and the checklist says what's missing.
-    // shortcut: half-filled options live only in this tab until complete; save them if the API ever takes drafts of them.
+    // The API takes a YouTube target's options only with a title: until then the target saves
+    // without them, and the checklist says what's missing.
+    // shortcut: options without a title live only in this tab; save them if the API ever takes drafts of them.
     targets: draft.targets.map((target) => ({
       ...target,
       options: youtubeOptionsReady(target.options) ? ({ ...target.options, title: target.options.title.trim() } as TargetIn["options"]) : null,

@@ -313,11 +313,19 @@ function YouTubePreview({
   return (
     <article aria-label="YouTube preview" className="overflow-hidden rounded-xl border border-line bg-canvas">
       <div className={cn("relative mx-auto bg-media-scrim", short ? "aspect-[9/16] max-h-[420px]" : "aspect-video w-full")}>
-        {youtube.thumbnailUrl ? (
+        {youtube.videoUrl ? (
+          <video
+            src={youtube.videoUrl}
+            poster={youtube.thumbnailUrl ?? undefined}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label="Video"
+            className="size-full object-contain"
+          />
+        ) : youtube.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={youtube.thumbnailUrl} alt="Thumbnail" className="size-full object-cover" />
-        ) : youtube.videoUrl ? (
-          <video src={youtube.videoUrl} muted playsInline preload="metadata" aria-label="Video" className="size-full object-cover" />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-on-brand">
             <YouTubeGlyph className="size-8" />

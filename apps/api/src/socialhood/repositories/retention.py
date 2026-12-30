@@ -12,17 +12,31 @@ from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, delete, exists, func, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Text,
+    case,
+    cast,
+    delete,
+    exists,
+    func,
+    select,
+    text,
+    update,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from socialhood.models.agent import FINAL_RUN_STATUSES, AgentRun
+from socialhood.models.agent import FINAL_RUN_STATUSES, AgentRun, AgentStep
 from socialhood.models.automations import StoryMention
 from socialhood.models.billing import AiUsageEvent, Subscription, TrialEmail
+from socialhood.models.connections import SocialAccount
 from socialhood.models.identity import Workspace, WorkspaceStatus
 from socialhood.models.inbox import Conversation, Message
 from socialhood.models.integrations import DeliveryStatus, SheetRow, WebhookDelivery
 from socialhood.models.mcp import McpToolCall, McpUpload, UploadStatus
+from socialhood.models.media import MediaItem
 from socialhood.models.notifications import Notification
 from socialhood.models.oauth import McpConnection, OAuthClient, OAuthCode, OAuthToken
 from socialhood.models.platform import WebhookEvent
@@ -151,6 +165,37 @@ async def agent_runs_before(session: AsyncSession, cutoff: datetime, *, limit: i
         limit,
         AgentRun.created_at < cutoff,
         AgentRun.status.in_([status.value for status in FINAL_RUN_STATUSES]),
+    )
+
+
+async def youtube_agent_runs_before(session: AsyncSession, cutoff: datetime, *, limit: int) -> int:
+    """C-247 (YouTube API policy III.E.4): finished runs whose steps read a YouTube post or its
+    comments, whose text the steps and the answer keep. A post no longer stored counts too: which
+    platform it was on can't be told any more."""
+    ref = func.jsonb_path_query(AgentStep.result, text("'$.refs[*]'"), type_=JSONB).column_valued(
+        "ref"
+    )
+    post = case(
+        (ref["kind"].astext == "post", ref["id"].astext),
+        (ref["kind"].astext == "comment", ref["parent_id"].astext),
+    )
+    other = (
+        select(MediaItem.id)
+        .join(SocialAccount, SocialAccount.id == MediaItem.social_account_id)
+        .where(cast(MediaItem.id, Text) == post, SocialAccount.platform != "youtube")
+    )
+    read = (
+        select(AgentStep.id)
+        .where(AgentStep.run_id == AgentRun.id, post.is_not(None), ~other.exists())
+        .correlate(AgentRun)
+    )
+    return await _delete(
+        session,
+        AgentRun.id,
+        limit,
+        AgentRun.created_at < cutoff,
+        AgentRun.status.in_([status.value for status in FINAL_RUN_STATUSES]),
+        read.exists(),
     )
 
 

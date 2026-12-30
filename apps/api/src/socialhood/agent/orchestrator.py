@@ -58,11 +58,13 @@ from socialhood.agent.registry import Principal, ToolContext, ToolRegistry
 from socialhood.agent.report import Found, RefBook, cite, fallback_answer, model_view
 from socialhood.ai.metering import QuotaExceeded, quota
 from socialhood.billing.plans import CREDIT_COSTS
+from socialhood.db.youtube_hidden import youtube_hidden
 from socialhood.models.agent import (
     FINAL_RUN_STATUSES,
     RUN_WALL_TIME,
     WRITE_TIERS,
     AgentRun,
+    AgentRunSource,
     AgentRunStatus,
     AgentStep,
     StepKind,
@@ -150,7 +152,9 @@ async def run(
     state = _state(row, steps, sessionmaker, redis, planner.current_tools())
     try:
         async with asyncio.timeout(RUN_WALL_TIME.total_seconds()):
-            output = await _answer(state, platform, steps)
+            # C-247: a question an AI app asked is answered without YouTube.
+            with youtube_hidden(row.source == AgentRunSource.MCP):
+                output = await _answer(state, platform, steps)
     except RunStopped:
         await state.store_usage()  # cancelled: keep what it used
         log.info("agent_run_stopped", run_id=str(run_id))

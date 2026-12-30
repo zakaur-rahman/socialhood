@@ -104,6 +104,8 @@ RECOVERY: dict[str, Recovery] = {
     "backfill_comments": R,
     "dispatch_youtube_comments": R,
     "poll_youtube_comments": R,  # reads, and the intake stores each comment once
+    "dispatch_youtube_refresh": R,
+    "refresh_youtube_data": R,  # reads by id, then deletes what is gone or too old
     "snapshot_account_posts": R,  # each window is captured once
     "snapshot_account_connect": R,  # each post's reading on connect is captured once
     "snapshot_account_day": R,  # one row per account and day

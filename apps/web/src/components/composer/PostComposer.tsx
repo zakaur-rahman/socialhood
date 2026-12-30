@@ -372,14 +372,17 @@ function Composer({
     .map((accountId) => allAccounts.find((account) => account.id === accountId))
     .filter((account): account is NonNullable<typeof account> => Boolean(account));
   // ---- YouTube (C-195): the route follows the platforms; a YouTube-only post uploads from the browser.
-  const route = youtubeRoute(selectedAccounts);
-  const youtubeOnly = route === "direct";
+  const youtubeOnly = youtubeRoute(selectedAccounts) === "direct";
   const youtubeOptions: YouTubeOptionValues =
     draft.targets.find((target) => target.options)?.options ?? DEFAULT_YOUTUBE_OPTIONS;
   const hasVideo = (target: (typeof server.targets)[number]) => target.youtube?.route === "direct" && Boolean(target.youtube.video_id);
   const anyOnYouTube = server.targets.some(hasVideo);
   // The video is already on YouTube: edits go through the normal save, no file is needed.
   const youtubeUploaded = anyOnYouTube && server.targets.every((target) => platformOf(target.social_account_id) !== "youtube" || hasVideo(target));
+  // C-247: a YouTube-only post can hold its video in the media library (an AI app put it there).
+  const fromLibrary = youtubeOnly && !anyOnYouTube && postAssets.length === 1 && postAssets[0].resource_type === "video";
+  const route = fromLibrary ? "media" : youtubeRoute(selectedAccounts);
+  const direct = route === "direct";
   const youtubeChannel = selectedAccounts.find((account) => account.platform === "youtube");
   const ytUpload = useYouTubeUpload(youtubeUploader);
   // Try again repeats what failed: Schedule, or Publish now.
@@ -553,7 +556,7 @@ function Composer({
   // The API can't see a file picked for a direct upload (its youtube item wants the video uploaded): its
   // media and YouTube checks stand aside until the video is on YouTube; the local ones cover them.
   const serverChecklist =
-    youtubeOnly && !youtubeUploaded
+    direct && !youtubeUploaded
       ? server.checklist.filter((item) => item.key !== "media" && item.key !== "media_files" && item.key !== "youtube")
       : server.checklist;
   const saveProblems = saveError?.code === "validation_error" ? itemsFromErrors(saveError.errors) : [];
@@ -713,7 +716,7 @@ function Composer({
   };
 
   const onSchedule = async () => {
-    if (isDraft && youtubeOnly && !youtubeUploaded) {
+    if (isDraft && direct && !youtubeUploaded) {
       await onScheduleOnYouTube();
       return;
     }
@@ -751,7 +754,7 @@ function Composer({
 
   const onPublishNow = async () => {
     setConfirmPublish(false);
-    if (isDraft && youtubeOnly && !youtubeUploaded) {
+    if (isDraft && direct && !youtubeUploaded) {
       await onScheduleOnYouTube(true);
       return;
     }
@@ -896,7 +899,7 @@ function Composer({
               instagramToo={selectedAccounts.some((account) => account.platform === "instagram")}
               youtubeOnly={youtubeOnly}
             />
-            {youtubeOnly ? (
+            {direct ? (
               <Section id="composer-youtube-video" title="Video">
                 <YouTubeDropzone
                   upload={ytUpload}
@@ -947,7 +950,7 @@ function Composer({
               tagTotal={tagTotal}
             />
             )}
-            {route ? <YouTubeOptions options={youtubeOptions} onChange={setYouTubeOptions} route={route} wid={wid} upload={upload} saved={savedThumbnail(server.targets, youtubeOptions.thumbnail_media_id)} /> : null}
+            {route ? <YouTubeOptions options={youtubeOptions} onChange={setYouTubeOptions} route={fromLibrary ? "library" : route} wid={wid} upload={upload} saved={savedThumbnail(server.targets, youtubeOptions.thumbnail_media_id)} /> : null}
             {isStory ? null : (
             <>
             <CaptionEditor
@@ -1131,7 +1134,7 @@ function Composer({
                 ? {
                     title: youtubeOptions.title,
                     format: youtubeOptions.format,
-                    videoUrl: youtubeOnly ? ytFileUrl : postAssets[0]?.resource_type === "video" ? postAssets[0].url || null : null,
+                    videoUrl: direct ? ytFileUrl : postAssets[0]?.resource_type === "video" ? postAssets[0].url || null : null,
                     thumbnailUrl: savedThumbnail(server.targets, youtubeOptions.thumbnail_media_id)?.thumbnail_url ?? null,
                   }
                 : undefined

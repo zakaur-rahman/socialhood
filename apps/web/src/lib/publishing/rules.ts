@@ -370,18 +370,16 @@ export function tagsLength(tags: readonly string[]): number {
 
 /**
  * Whether the API will take these options (its YouTubeOptions): a title of 1 to 100 characters
- * without < or >, both questions answered, tags within 500 characters. Until then the draft saves
- * the target without options, and the checklist says what's missing.
+ * without < or >, tags within 500 characters. Until then the draft saves the target without
+ * options, and the checklist says what's missing. An unanswered question is saved as it is (C-247).
  */
-export function youtubeOptionsReady(options: YouTubeOptions | null | undefined): options is YouTubeOptions & { made_for_kids: boolean; synthetic_media: boolean } {
+export function youtubeOptionsReady(options: YouTubeOptions | null | undefined): options is YouTubeOptions {
   if (!options) return false;
   const title = options.title.trim();
   return (
     title.length > 0 &&
     charCount(title) <= YOUTUBE_TITLE_MAX_CHARS &&
     !/[<>]/.test(title) &&
-    options.made_for_kids != null &&
-    options.synthetic_media != null &&
     tagsLength(options.tags) <= YOUTUBE_TAGS_MAX_CHARS
   );
 }

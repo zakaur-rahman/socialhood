@@ -203,7 +203,11 @@ async def visible_run(session: AsyncSession, ctx: WorkspaceContext, run_id: uuid
 
 
 async def create(
-    session: AsyncSession, ctx: WorkspaceContext, body: schemas.AgentRunCreate
+    session: AsyncSession,
+    ctx: WorkspaceContext,
+    body: schemas.AgentRunCreate,
+    *,
+    source: AgentRunSource = AgentRunSource.ASK,
 ) -> AgentRun:
     """A queued run (agent.run.updated queued on the session). 404 for a thread that isn't the
     caller's; 402 quota_exceeded without a credit left. The caller commits, then enqueues."""
@@ -228,7 +232,7 @@ async def create(
         id=run_id,
         thread_id=body.thread_id or run_id,
         requested_by_user_id=ctx.user.id,
-        source=AgentRunSource.ASK,
+        source=source,
         request=request,
         hints=stored_hints,
         mode=policy.mode,

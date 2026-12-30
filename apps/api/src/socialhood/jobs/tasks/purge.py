@@ -72,6 +72,7 @@ WEBHOOK_EVENTS_KEPT = timedelta(days=30)
 WEBHOOK_DELIVERIES_KEPT = timedelta(days=30)  # GR-04: the outbound delivery log
 NOTIFICATIONS_KEPT = timedelta(days=90)
 AGENT_RUNS_KEPT = timedelta(days=180)
+YOUTUBE_AGENT_RUNS_KEPT = timedelta(days=29)  # C-247: YouTube data goes within 30 days
 MCP_TOOL_CALLS_KEPT = timedelta(days=90)  # C-165: the MCP audit
 # C-165 phase C, OAuth: used codes a day (a second use is still caught), expired tokens a day,
 # ended connections 90 days (the Settings list's history is the audit's), unused DCR clients 30.
@@ -236,6 +237,7 @@ async def purge_expired_rows(
     notification_cutoff = now - NOTIFICATIONS_KEPT
     usage_cutoff = months_before(now, AI_USAGE_KEPT_MONTHS)
     runs_cutoff = now - AGENT_RUNS_KEPT
+    youtube_runs_cutoff = now - YOUTUBE_AGENT_RUNS_KEPT
     mcp_cutoff = now - MCP_TOOL_CALLS_KEPT
     rules: list[tuple[str, Batch]] = [
         (
@@ -263,6 +265,10 @@ async def purge_expired_rows(
             lambda s: retention.ai_usage_events_before(s, usage_cutoff, limit=batch),
         ),
         ("agent_runs", lambda s: retention.agent_runs_before(s, runs_cutoff, limit=batch)),
+        (
+            "youtube_agent_runs",
+            lambda s: retention.youtube_agent_runs_before(s, youtube_runs_cutoff, limit=batch),
+        ),
         (
             "mcp_tool_calls",
             lambda s: retention.mcp_tool_calls_before(s, mcp_cutoff, limit=batch),

@@ -6,6 +6,9 @@ services/youtube_comments.py.
 - poll_youtube_comments(account_id): bulk lane, queueing lock and run lock
   ``ytcomments:{account_id}``, in a per-workspace bulk slot (TR-JOB-06). No retries: the next poll
   is 15 minutes away.
+- dispatch_youtube_refresh and refresh_youtube_data(account_id): the same, once a day, for every
+  YouTube channel whatever its status: nothing YouTube gave us is kept over 30 days without
+  asking YouTube again (C-247; services/youtube_retention.py).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from socialhood.models.connections import SocialAccount
 from socialhood.observability.logging import get_logger
 from socialhood.platforms.deps import deps_from
 from socialhood.services import youtube_comments as service
+from socialhood.services import youtube_retention
 
 log = get_logger(__name__)
 
@@ -83,3 +87,45 @@ async def poll_youtube_comments(workspace_id: str, account_id: str) -> None:
 
     semaphore = BulkSemaphore(rt.redis, rt.settings.bulk_concurrency_per_workspace)
     await run_with_bulk_slot(semaphore, workspace_id, work, requeue)
+
+
+async def dispatch_refreshes(sessionmaker: async_sessionmaker[AsyncSession]) -> int:
+    async with sessionmaker() as session:
+        with tenant_bypass_scope():
+            rows = (
+                await session.execute(
+                    select(SocialAccount.id, SocialAccount.workspace_id).where(
+                        SocialAccount.platform == "youtube"
+                    )
+                )
+            ).all()
+    queued = 0
+    for account_id, workspace_id in rows:
+        key = f"ytrefresh:{account_id}"
+        queued += await enqueue(
+            refresh_youtube_data,
+            key=key,
+            lock=key,
+            workspace_id=str(workspace_id),
+            account_id=str(account_id),
+        )
+    log.info("youtube_refreshes_queued", accounts=len(rows), queued=queued)
+    return queued
+
+
+@app.periodic(cron="20 9 * * *", periodic_id="dispatch_youtube_refresh")  # after Google's midnight
+@app.task(name="dispatch_youtube_refresh", queue=BULK, queueing_lock="dispatch_youtube_refresh")
+async def dispatch_youtube_refresh(timestamp: int) -> None:
+    await dispatch_refreshes(runtime().sessionmaker)
+
+
+@app.task(name="refresh_youtube_data", queue=BULK)
+async def refresh_youtube_data(workspace_id: str, account_id: str) -> None:
+    rt = runtime()
+    await youtube_retention.refresh_account(
+        rt.sessionmaker,
+        rt.redis,
+        deps_from(rt.http, rt.settings),
+        workspace_id=uuid.UUID(workspace_id),
+        account_id=uuid.UUID(account_id),
+    )

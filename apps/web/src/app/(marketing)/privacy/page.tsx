@@ -366,6 +366,11 @@ function sections(): LegalSection[] {
               customers are marked as third-party content.
             </li>
             <li>
+              <strong>YouTube stays in {N}.</strong> An AI app never receives YouTube data from us: not the channel, its
+              videos, comments or figures. It can only prepare a YouTube post, with a video from the media library, that
+              waits in {N}. Nothing is sent to YouTube until a person opens it in {N}, checks it and approves it.
+            </li>
+            <li>
               <strong>The AI provider is the member&apos;s choice.</strong> What the AI app receives is processed by that
               app&apos;s provider (for example Anthropic or OpenAI) under the member&apos;s own agreement with them, not on{" "}
               {N}&apos;s behalf. That provider is not one of our subprocessors. A business decides whether its members may
@@ -430,9 +435,9 @@ function sections(): LegalSection[] {
               encrypted), the title, picture and link of the channel&apos;s recent videos, and the IDs and processing status
               of the videos {N} uploads. We use them to upload, schedule, update and delete the videos the business asks
               for, with the title, description, tags, category, visibility, the thumbnail image if it chooses one,
-              and the &quot;made for kids&quot; and altered-content answers it gives. A video posted only to YouTube goes from the business&apos;s browser or AI
-              app straight to YouTube and isn&apos;t stored by us; a video posted to YouTube and other platforms is kept in
-              our media storage like any other post. To show how they do, we read each video&apos;s views, likes, comment
+              and the &quot;made for kids&quot; and altered-content answers it gives. A video posted only to YouTube goes from the business&apos;s browser
+              straight to YouTube and isn&apos;t stored by us; a video posted to YouTube and other platforms, or one an AI
+              app prepared for a person to approve, is kept in our media storage like any other post. To show how they do, we read each video&apos;s views, likes, comment
               count, shares, watch time and average view duration, how long people kept watching, and YouTube&apos;s
               summary of its audience: where views came from (including the search words that led to the video), the
               countries, devices, age groups and genders of its viewers, and how many views came from subscribers. We
@@ -442,7 +447,11 @@ function sections(): LegalSection[] {
               and the like count) so the business can read, reply to, hide and delete them in {N}. Our AI sorts them, for
               example into questions and complaints, to point out the ones that need a reply, and drafts a reply when someone at the business asks for one. Nothing replies to a
               YouTube comment unless someone at the business sends it. If an upload is interrupted, we check the titles and
-              times of the channel&apos;s latest uploads so the same video isn&apos;t posted twice.
+              times of the channel&apos;s latest uploads so the same video isn&apos;t posted twice. At least every 30 days
+              we ask YouTube again for the channel, video and comment details we store, update them, and delete what is no
+              longer on YouTube. What we can&apos;t check again within 30 days is deleted. We keep the channel&apos;s own past
+              figures, such as views per day, so the business can compare over time. We don&apos;t give YouTube data to AI
+              apps the business connects, or to its API keys and webhooks.
             </li>
           </ul>
           <p>
@@ -618,6 +627,13 @@ function sections(): LegalSection[] {
                   </td>
                 </tr>
                 <tr>
+                  <td>YouTube channel, video and comment details</td>
+                  <td>
+                    Checked with YouTube again at least every 30 days and updated, or deleted if they are gone from YouTube or
+                    can&apos;t be checked. The channel&apos;s own past figures are kept while it is connected.
+                  </td>
+                </tr>
+                <tr>
                   <td>A disconnected account&apos;s access token</td>
                   <td>Deleted at once when the account is disconnected</td>
                 </tr>
@@ -643,7 +659,7 @@ function sections(): LegalSection[] {
                 </tr>
                 <tr>
                   <td>Ask {N} conversations</td>
-                  <td>180 days after they finish</td>
+                  <td>180 days after they finish, or within 30 days when the answer used a YouTube post or its comments</td>
                 </tr>
                 <tr>
                   <td>Records of AI app tool calls (MCP)</td>

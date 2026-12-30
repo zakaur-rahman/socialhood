@@ -5916,7 +5916,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "ask" | "standing";
+            source: "ask" | "mcp" | "standing";
             /** Started At */
             started_at?: string | null;
             /**
@@ -5995,7 +5995,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "ask" | "standing";
+            source: "ask" | "mcp" | "standing";
             /** Started At */
             started_at?: string | null;
             /**
@@ -6577,9 +6577,12 @@ export interface components {
         /**
          * ApproveRequest
          * @description POST …/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),
-         *     or ``now`` to publish at once. A kept time that has passed is 409 conflict.
+         *     or ``now`` to publish at once. A kept time that has passed is 409 conflict. The two YouTube
+         *     answers (C-247) fill in what the post's YouTube channels have not answered.
          */
         ApproveRequest: {
+            /** Made For Kids */
+            made_for_kids?: boolean | null;
             /**
              * Now
              * @default false
@@ -6587,6 +6590,8 @@ export interface components {
             now: boolean;
             /** Publish At */
             publish_at?: string | null;
+            /** Synthetic Media */
+            synthetic_media?: boolean | null;
         };
         /**
          * AskStep
@@ -15683,7 +15688,8 @@ export interface components {
          * @description A YouTube channel's choices for its video (C-196), on ``TargetIn.options`` and on the
          *     post's target. The description is the caption (or the target's ``caption_override``).
          *     Stored in ``scheduled_post_targets.options``. ``made_for_kids`` and ``synthetic_media`` have
-         *     no default: the person answers both (COPPA; realistic AI-altered content).
+         *     no default: the person answers both (COPPA; realistic AI-altered content). None is "not
+         *     answered yet" (C-247): it can be saved, but nothing is scheduled or uploaded with it.
          *
          *     - ``title``: 1 to 100 characters, no ``<`` or ``>`` (YouTube refuses them);
          *     - ``tags``: at most 500 characters in all, as YouTube counts them (a tag with a space counts
@@ -15703,7 +15709,7 @@ export interface components {
              */
             format: "video" | "short";
             /** Made For Kids */
-            made_for_kids: boolean;
+            made_for_kids: boolean | null;
             /**
              * Notify Subscribers
              * @default true
@@ -15716,7 +15722,7 @@ export interface components {
              */
             privacy: "public" | "unlisted" | "private";
             /** Synthetic Media */
-            synthetic_media: boolean;
+            synthetic_media: boolean | null;
             /** Tags */
             tags?: string[];
             /** Thumbnail Media Id */

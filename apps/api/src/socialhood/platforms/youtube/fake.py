@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import secrets
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
@@ -37,12 +38,12 @@ from urllib.parse import urlencode
 
 import httpx
 
-from socialhood.platforms.base import CommentPage
+from socialhood.platforms.base import CommentPage, PlatformComment
 from socialhood.platforms.details import MediaDetails
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.analytics import DayReport, VideoReport
 from socialhood.platforms.youtube.client import Channel
-from socialhood.platforms.youtube.comments import page_from, top_level_id
+from socialhood.platforms.youtube.comments import comments_from, page_from, top_level_id
 from socialhood.platforms.youtube.oauth import SCOPES, Grant
 from socialhood.platforms.youtube.publishing import (
     CHUNK_BYTES,
@@ -341,6 +342,12 @@ class FakeYouTube:
             )
         self.thumbnails[video_id] = image_url
 
+    async def by_ids(self, token: str, video_ids: Sequence[str]) -> list[Video]:
+        self._enter("videos_by_ids", video_ids=list(video_ids))
+        channel = self._channel_of(token)
+        found = [self.videos[v] for v in video_ids if v in self.videos]
+        return [v for v in found if v.channel_id == channel]
+
     async def recent_uploads(self, token: str, channel_id: str, *, limit: int = 10) -> list[Video]:
         self._enter("recent_uploads", channel_id=channel_id)
         mine = [v for v in self.videos.values() if v.channel_id == channel_id]
@@ -466,6 +473,13 @@ class FakeComments:
         more = start + self.page_size < len(tops)
         return page_from(
             {"items": items, "nextPageToken": str(start + self.page_size) if more else None}
+        )
+
+    async def by_ids(self, token: str, comment_ids: Sequence[str]) -> list[PlatformComment]:
+        self.youtube._enter("comments_by_ids", comment_ids=list(comment_ids))
+        self.youtube._channel_of(token)
+        return comments_from(
+            {"items": [self._json(self.items[c]) for c in comment_ids if c in self.items]}
         )
 
     async def reply(self, token: str, parent_id: str, text: str) -> str:

@@ -143,7 +143,8 @@ class YouTubeOptions(RequestModel):
     """A YouTube channel's choices for its video (C-196), on ``TargetIn.options`` and on the
     post's target. The description is the caption (or the target's ``caption_override``).
     Stored in ``scheduled_post_targets.options``. ``made_for_kids`` and ``synthetic_media`` have
-    no default: the person answers both (COPPA; realistic AI-altered content).
+    no default: the person answers both (COPPA; realistic AI-altered content). None is "not
+    answered yet" (C-247): it can be saved, but nothing is scheduled or uploaded with it.
 
     - ``title``: 1 to 100 characters, no ``<`` or ``>`` (YouTube refuses them);
     - ``tags``: at most 500 characters in all, as YouTube counts them (a tag with a space counts
@@ -155,8 +156,8 @@ class YouTubeOptions(RequestModel):
 
     title: str = Field(min_length=1, max_length=YOUTUBE_TITLE_MAX_CHARS)
     privacy: Literal["public", "unlisted", "private"] = "public"
-    made_for_kids: bool
-    synthetic_media: bool
+    made_for_kids: bool | None
+    synthetic_media: bool | None
     category_id: str | None = Field(default=None, max_length=4, pattern=r"^\d{1,4}$")
     tags: list[Annotated[str, Field(min_length=1, max_length=YOUTUBE_TAGS_MAX_CHARS)]] = Field(
         default_factory=list, max_length=100
@@ -164,6 +165,10 @@ class YouTubeOptions(RequestModel):
     notify_subscribers: bool = True
     format: Literal["video", "short"] = "video"
     thumbnail_media_id: uuid.UUID | None = None
+
+    @property
+    def answered(self) -> bool:
+        return self.made_for_kids is not None and self.synthetic_media is not None
 
     @field_validator("title")
     @classmethod
@@ -436,10 +441,13 @@ class ScheduleRequest(RequestModel):
 
 class ApproveRequest(RequestModel):
     """POST …/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),
-    or ``now`` to publish at once. A kept time that has passed is 409 conflict."""
+    or ``now`` to publish at once. A kept time that has passed is 409 conflict. The two YouTube
+    answers (C-247) fill in what the post's YouTube channels have not answered."""
 
     publish_at: datetime | None = None
     now: bool = False
+    made_for_kids: bool | None = None
+    synthetic_media: bool | None = None
 
 
 class SendBackRequest(RequestModel):

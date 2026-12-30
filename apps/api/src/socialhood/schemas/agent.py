@@ -52,7 +52,7 @@ AgentRunStatusName = Literal[
     "cancelled",
     "expired",
 ]
-AgentRunSourceName = Literal["ask", "standing"]
+AgentRunSourceName = Literal["ask", "mcp", "standing"]
 AgentModeName = Literal["read_only", "copilot", "supervised", "autonomous"]
 StepKindName = Literal["tool", "condition", "report"]
 StepStatusName = Literal[

@@ -322,6 +322,7 @@ async def approve_post(
         user_id=ctx.user.id,
         publish_at=body.publish_at,
         now=body.now,
+        answers=body.model_dump(include={"made_for_kids", "synthetic_media"}, exclude_none=True),
     )
     await commit_and_publish(session, request.app.state.redis)
     if handover is not None:

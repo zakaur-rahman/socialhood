@@ -330,6 +330,8 @@ class Comment(IdMixin, TimestampMixin, TenantScoped, Base):
     like_count: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
     hidden: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A YouTube comment read again by services/youtube_retention.py (C-247); None: only once.
+    platform_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     commented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # A comment on a live broadcast (GR-01); answered by automations on the Live scope (GR-10).
     is_live: Mapped[bool] = mapped_column(Boolean, server_default=sql("false"))

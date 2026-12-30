@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import secrets
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
@@ -233,6 +233,10 @@ class Videos(Protocol):
         self, token: str, video_id: str, image_url: str, *, content_type: str
     ) -> None:
         """thumbnails.set (50 units) with the image at ``image_url`` (C-203)."""
+        ...
+
+    async def by_ids(self, token: str, video_ids: Sequence[str]) -> list[Video]:
+        """videos.list of up to 50 videos (1 unit); one that is gone is left out."""
         ...
 
     async def recent_uploads(self, token: str, channel_id: str, *, limit: int = 10) -> list[Video]:
@@ -551,14 +555,15 @@ class HttpVideos:
             for item in (body or {}).get("items") or []
             if (item.get("contentDetails") or {}).get("videoId")
         ]
-        if not ids:
-            return []
+        return await self.by_ids(token, ids) if ids else []
+
+    async def by_ids(self, token: str, video_ids: Sequence[str]) -> list[Video]:
         listed = await self.http.request(
             "GET",
             f"{API}/videos",
             endpoint="videos.list",
             token=token,
-            params={"part": "snippet,status,statistics", "id": ",".join(ids)},
+            params={"part": "snippet,status,statistics", "id": ",".join(video_ids)},
         )
         return [video_from(item) for item in (listed or {}).get("items") or []]
 
@@ -652,6 +657,9 @@ class SandboxVideos:
         self, token: str, video_id: str, image_url: str, *, content_type: str
     ) -> None:
         return None  # YouTube takes it; nothing is read or sent
+
+    async def by_ids(self, token: str, video_ids: Sequence[str]) -> list[Video]:
+        return [self._video(v) for v in video_ids if v.startswith(SANDBOX_VIDEO)]
 
     async def recent_uploads(self, token: str, channel_id: str, *, limit: int = 10) -> list[Video]:
         return []

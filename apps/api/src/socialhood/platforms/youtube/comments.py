@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -88,6 +89,16 @@ def page_from(body: Any) -> CommentPage:
     return CommentPage(tuple(found), body.get("nextPageToken") or None)
 
 
+def comments_from(body: Any) -> list[PlatformComment]:
+    """A comments.list answer."""
+    items = body.get("items") or [] if isinstance(body, dict) else []
+    found = [
+        _comment(i, video_id="", channel_id="", parent_id=(i.get("snippet") or {}).get("parentId"))
+        for i in items
+    ]
+    return [c for c in found if c is not None]
+
+
 class Comments(Protocol):
     async def threads(
         self,
@@ -98,6 +109,11 @@ class Comments(Protocol):
         cursor: str | None = None,
     ) -> CommentPage:
         """One page of threads, newest first: the channel's (``channel_id``) or one video's."""
+        ...
+
+    async def by_ids(self, token: str, comment_ids: Sequence[str]) -> list[PlatformComment]:
+        """comments.list of up to 50 comments (1 unit) as they are now; one that is gone is left
+        out. YouTube doesn't say the video here, so ``media_id`` is empty."""
         ...
 
     async def reply(self, token: str, parent_id: str, text: str) -> str:
@@ -143,6 +159,16 @@ class HttpComments:
             params=params,
         )
         return page_from(body)
+
+    async def by_ids(self, token: str, comment_ids: Sequence[str]) -> list[PlatformComment]:
+        body = await self.http.request(
+            "GET",
+            f"{API}/comments",
+            endpoint="comments.list",
+            token=token,
+            params={"part": "snippet", "id": ",".join(comment_ids), "textFormat": "plainText"},
+        )
+        return comments_from(body)
 
     async def reply(self, token: str, parent_id: str, text: str) -> str:
         body = await self.http.request(
@@ -213,6 +239,9 @@ class SandboxComments:
             like_count=SANDBOX_LIKES,
         )
         return CommentPage((seeded,))
+
+    async def by_ids(self, token: str, comment_ids: Sequence[str]) -> list[PlatformComment]:
+        return []
 
     async def reply(self, token: str, parent_id: str, text: str) -> str:
         return f"{parent_id}.sandbox{secrets.token_hex(4)}"

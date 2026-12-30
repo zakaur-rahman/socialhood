@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from socialhood.ai.fake import FakeCall, FakeProvider, comment_ids
 from socialhood.db.tenancy import workspace_scope
 from socialhood.errors import ApiError
+from socialhood.jobs.tasks.youtube_comments import dispatch_refreshes
 from socialhood.platforms.buckets import (
     YOUTUBE_POLL_CEILING,
     YOUTUBE_QUOTA_REACHED,
@@ -30,7 +31,7 @@ from socialhood.platforms.youtube.adapter import NOT_RESTORABLE
 from socialhood.platforms.youtube.fake import CHANNEL, FakeYouTube
 from socialhood.platforms.youtube.publishing import Video
 from socialhood.realtime.events import commit_and_publish
-from socialhood.services import youtube_comments
+from socialhood.services import youtube_comments, youtube_retention
 from socialhood.services.automations import runtime
 from socialhood.services.automations.queries import list_posts
 from socialhood.services.comments import actions, analysis, backfill, queries
@@ -554,3 +555,100 @@ async def test_opening_a_deleted_video_hides_it_at_once(tube: Tube) -> None:
         await open_post(tube)
     assert gone.value.code == "not_found"
     assert (await listed(tube))[0] == []
+
+
+# ---------------------------------------------------------------- 30 days (C-247)
+
+
+async def age(tube: Tube, days: int) -> None:
+    """Everything of the channel as if YouTube was last asked ``days`` ago."""
+    async with tube.world.engine.begin() as conn:
+        for change in (
+            "UPDATE media_items SET synced_at = now() - make_interval(days => :d)",
+            "UPDATE comments SET platform_read_at = now() - make_interval(days => :d)",
+            "UPDATE contacts SET created_at = now() - make_interval(days => :d)",
+        ):
+            await conn.execute(
+                text(f"{change} WHERE social_account_id = :a"), {"d": days, "a": tube.channel}
+            )
+
+
+async def refresh(tube: Tube) -> None:
+    await youtube_retention.refresh_account(
+        tube.world.maker,
+        tube.redis,
+        tube.world.deps,
+        workspace_id=tube.world.wid,
+        account_id=tube.channel,
+    )
+
+
+COMMENTS = "SELECT platform_comment_id, text FROM comments ORDER BY commented_at"
+
+
+async def test_old_youtube_data_is_read_again_and_what_is_gone_is_deleted(tube: Tube) -> None:
+    ids = seed(tube)
+    await tube.poll()
+    await age(tube, 10)
+    tube.fake.calls.clear()
+    await refresh(tube)  # not due yet: only the channel's name is read
+    assert tube.fake.named("comments_by_ids") == []
+
+    await age(tube, 22)
+    store = tube.fake.comment_threads
+    store.items[ids["first"]].text = "Lovely crumb!!"
+    del store.items[ids["third"]]
+    tube.fake.videos[VIDEO] = replace(tube.fake.videos[VIDEO], description="A new description")
+    await refresh(tube)
+
+    kept = {r["platform_comment_id"]: r["text"] for r in await tube.rows(COMMENTS)}
+    assert kept[ids["first"]] == "Lovely crumb!!"
+    assert ids["third"] not in kept
+    assert ids["second"] in kept
+    [post] = await tube.rows("SELECT caption, comment_stats FROM media_items")
+    assert post["caption"] == "A new description"
+    assert post["comment_stats"]["total"] == len(kept)
+    old = await tube.rows(
+        "SELECT 1 FROM comments WHERE coalesce(platform_read_at, created_at) "
+        "< now() - interval '1 day'"
+    )
+    assert old == []
+
+
+async def test_a_video_deleted_on_youtube_goes_with_its_comments_and_commenters(tube: Tube) -> None:
+    seed(tube)
+    await tube.poll()
+    await age(tube, 40)
+    tube.fake.videos.clear()
+    await refresh(tube)
+    assert await tube.rows("SELECT 1 FROM media_items") == []
+    assert await tube.rows(COMMENTS) == []
+    assert (
+        await tube.rows("SELECT 1 FROM contacts WHERE social_account_id = :a", a=tube.channel) == []
+    )
+
+
+async def test_data_is_deleted_at_29_days_when_youtube_cannot_be_asked(tube: Tube) -> None:
+    seed(tube)
+    await tube.poll()
+    tube.fake.revoke_access("fake-refresh-test")
+    async with tube.world.engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE social_accounts SET status = 'needs_reconnect' WHERE id = :a"),
+            {"a": tube.channel},
+        )
+    await age(tube, 25)
+    await refresh(tube)
+    assert await tube.rows(COMMENTS) != []
+    await age(tube, 30)
+    await refresh(tube)
+    assert await tube.rows(COMMENTS) == []
+    assert await tube.rows("SELECT 1 FROM media_items") == []
+
+
+async def test_a_channel_to_reconnect_is_queued_for_its_clean_up_too(tube: Tube) -> None:
+    async with tube.world.engine.begin() as conn:
+        await conn.execute(text("UPDATE social_accounts SET status = 'needs_reconnect'"))
+    assert await dispatch_refreshes(tube.world.maker) == 1
+    [job] = await jobs("refresh_youtube_data")
+    assert job["args"]["account_id"] == str(tube.channel)
