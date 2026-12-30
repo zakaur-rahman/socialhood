@@ -466,6 +466,19 @@ describe("localChecklist for YouTube (C-195)", () => {
     ]);
   });
 
+  it("takes one video from the media library, and nothing else (C-247)", () => {
+    const video = (id: string, width = 1080) => assetInfo({ id, resource_type: "video", width, height: 1920, duration_s: 50 });
+    const check = (ids: string[], format: "video" | "short" = "video", width = 1080) => {
+      const post = toChannel({ format });
+      return failures(
+        localChecklist(input({ ...post, asset_ids: ids }, { accounts: [channel], assets: Object.fromEntries(ids.map((id) => [id, video(id, width)])) })),
+      );
+    };
+    expect(check(["m1"])).toEqual([]);
+    expect(check(["m1"], "short", 2400)[0].slice(0, 2)).toEqual(["youtube", "asset_ids.0"]);
+    expect(check(["m1", "m2"])[0][2]).toContain("Remove the files from the media tray");
+  });
+
   it("needs no file once the video is on YouTube", () => {
     expect(failures(localChecklist(input(toChannel(), { accounts: [channel], assets: {}, youtubeUploaded: true })))).toEqual([]);
   });

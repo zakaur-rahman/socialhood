@@ -191,7 +191,9 @@ export function localChecklist({ draft, accounts, assets, now, youtubeFile = nul
   // media: the assets make a format
   const known = assetIds.map((id) => assets[id]).filter((asset): asset is AssetInfo => Boolean(asset));
   if (ytOnly) {
-    items.push(...youtubeChecklist({ draft, accounts, file: youtubeFile, uploaded: youtubeUploaded }));
+    // C-247: one video from the media library is sent from there; otherwise the browser uploads the file.
+    const library = !youtubeUploaded && assetIds.length === 1 && known[0]?.resource_type === "video" ? known[0] : null;
+    items.push(...youtubeChecklist({ draft, accounts, file: library ?? youtubeFile, uploaded: youtubeUploaded, library: Boolean(library) }));
     return finishChecklist(items, draft, now);
   }
   const oneVideo = assetIds.length === 1 && (known.length === 0 || known[0].resource_type === "video");
@@ -347,22 +349,26 @@ export function youtubeOptionsOf(draft: CheckDraft): YouTubeOptions | null {
 
 /**
  * A YouTube-only post (the direct route): one video in the YouTube box, the description's 5,000
- * bytes, a Short's shape and length, then the options. The media tray isn't used, so files left
- * in it would be ignored: they are flagged instead.
+ * bytes, a Short's shape and length, then the options. The media tray holds one library video or
+ * nothing: other files in it would be ignored, so they are flagged.
  */
 function youtubeChecklist({
   draft,
   accounts,
   file,
   uploaded,
+  library,
 }: {
   draft: CheckDraft;
   accounts: SocialAccount[];
   file: AssetInfo | null;
   uploaded: boolean;
+  library: boolean;
 }): ChecklistItem[] {
   const items: ChecklistItem[] = [];
-  if ((draft.asset_ids ?? []).length > 0) {
+  if (library) {
+    items.push(pass("media", "One video from your media library"));
+  } else if ((draft.asset_ids ?? []).length > 0) {
     items.push(fail("media", "A post to YouTube alone uploads its video in the YouTube box. Remove the files from the media tray.", "asset_ids"));
   } else if (uploaded) {
     items.push(pass("media", "The video is on YouTube"));
@@ -372,7 +378,7 @@ function youtubeChecklist({
     items.push(pass("media", "One video, uploaded straight to YouTube"));
   }
   const short = file && youtubeOptionsOf(draft)?.format === "short" ? shortProblem(file) : null;
-  if (short) items.push(fail("youtube", short, "youtube_file"));
+  if (short) items.push(fail("youtube", short, library ? "asset_ids.0" : "youtube_file"));
 
   const captionProblems: ChecklistItem[] = [];
   for (const slot of captionSlots(draft, accounts)) {

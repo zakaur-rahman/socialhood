@@ -43,6 +43,7 @@ from socialhood.auth.deps import Session, _bearer
 from socialhood.auth.permissions import Permission, has_permission
 from socialhood.billing.entitlements import check_entitlement
 from socialhood.db.tenancy import current_workspace_id, tenant_bypass_scope, workspace_scope
+from socialhood.db.youtube_hidden import hidden as youtube_hidden
 from socialhood.errors import ApiError
 from socialhood.models.api_keys import ApiKey
 from socialhood.models.identity import Role, Workspace, WorkspaceMember, WorkspaceStatus
@@ -155,6 +156,7 @@ async def api_key_ctx(request: Request, session: Session) -> AsyncIterator[ApiKe
     await check_maker(session, key)
 
     token = current_workspace_id.set(workspace.id)
+    no_youtube = youtube_hidden.set(True)  # C-247
     try:
         structlog.contextvars.bind_contextvars(
             api_key_id=str(key.id), workspace_id=str(workspace.id)
@@ -166,6 +168,7 @@ async def api_key_ctx(request: Request, session: Session) -> AsyncIterator[ApiKe
     finally:
         with suppress(ValueError):  # a different context (after the response) cannot reset
             current_workspace_id.reset(token)
+            youtube_hidden.reset(no_youtube)
 
 
 async def touch_last_used(redis: Redis, session: AsyncSession, key: ApiKey) -> None:

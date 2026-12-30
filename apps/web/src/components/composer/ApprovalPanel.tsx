@@ -15,6 +15,8 @@ import type { ScheduledPost } from "@/lib/publishing/types";
 import { toastError } from "@/lib/toast-error";
 import { formatDayTime } from "@/lib/tz";
 
+import { YouTubeQuestions } from "./YouTubeOptions";
+
 /** SendBackRequest.note (apps/api models/publishing.REVIEW_NOTE_MAX_CHARS). */
 export const NOTE_MAX = 500;
 
@@ -22,7 +24,8 @@ export const NOTE_MAX = 500;
  * GR-48: a post waiting for approval says so; owners and admins approve it or send it back with
  * an optional note. A post sent back shows that note on the draft, so its author sees why.
  * Approving a post whose time has passed asks for a new time (change it under When, then
- * approve) or Publish now.
+ * approve) or Publish now. A YouTube post an AI app prepared (C-247) comes with YouTube's two
+ * questions open: the person approving answers them here.
  */
 export function ApprovalPanel({
   post,
@@ -43,6 +46,8 @@ export function ApprovalPanel({
   const [timePassed, setTimePassed] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
+  const [kids, setKids] = useState<boolean | null>(null);
+  const [ai, setAi] = useState<boolean | null>(null);
 
   if (post.status === "draft" && post.review_note) {
     return (
@@ -54,8 +59,15 @@ export function ApprovalPanel({
   }
   if (post.status !== "pending_approval") return null;
 
+  const asks = post.targets.some(
+    ({ options }) => options && (options.made_for_kids === null || options.synthetic_media === null),
+  );
+  const unanswered = asks && (kids === null || ai === null);
+  // `now` is rounded down, so a post for "now" can look up to a tick away: this minute counts as due.
+  const due = Boolean(post.publish_at && new Date(post.publish_at).getTime() < now.getTime() + 60_000);
+
   const onApprove = (body: { now?: boolean }) =>
-    approve.mutate({ now: false, ...body }, {
+    approve.mutate({ now: false, ...body, ...(asks ? { made_for_kids: kids, synthetic_media: ai } : {}) }, {
       onSuccess: (saved) => {
         setTimePassed(null);
         if (body.now) toast.success("Approved. Publishing started.");
@@ -87,23 +99,40 @@ export function ApprovalPanel({
       <AlertTitle>Waiting for approval</AlertTitle>
       <AlertDescription>
         {canApprove
-          ? `Approve it to publish ${when ?? "at its time"}, or send it back with a note.`
+          ? due
+            ? "Approve it to publish it now, or send it back with a note."
+            : `Approve it to publish ${when ?? "at its time"}, or send it back with a note.`
           : "An owner or admin will approve it or send it back. You can still edit it."}
       </AlertDescription>
       {canApprove ? (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-3">
+          {asks ? (
+            <div className="space-y-4 text-fg" data-testid="approval-youtube">
+              <p className="text-sm text-fg-secondary">Watch the video below, then answer YouTube&apos;s two questions to approve it.</p>
+              <YouTubeQuestions
+                kidsId="approval-youtube-kids"
+                aiId="approval-youtube-ai"
+                kids={kids}
+                ai={ai}
+                onChange={(patch) => {
+                  if (patch.made_for_kids !== undefined) setKids(patch.made_for_kids);
+                  if (patch.synthetic_media !== undefined) setAi(patch.synthetic_media);
+                }}
+              />
+            </div>
+          ) : null}
           {timePassed ? (
             <p role="alert" className="text-sm text-warning">
               {timePassed}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {timePassed ? (
-              <Button size="sm" onClick={() => onApprove({ now: true })} loading={approve.isPending}>
-                Publish now
+            {timePassed || due ? (
+              <Button size="sm" onClick={() => onApprove({ now: true })} loading={approve.isPending} disabled={unanswered}>
+                {timePassed ? "Publish now" : "Approve and publish now"}
               </Button>
             ) : (
-              <Button size="sm" onClick={() => onApprove({})} loading={approve.isPending}>
+              <Button size="sm" onClick={() => onApprove({})} loading={approve.isPending} disabled={unanswered}>
                 <Check aria-hidden /> Approve
               </Button>
             )}

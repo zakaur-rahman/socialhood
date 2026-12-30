@@ -16,6 +16,7 @@ from socialhood.jobs.app import app as jobs_app
 from socialhood.jobs.tasks.purge import delete_finished_jobs, months_before, purge_expired_rows
 from tests.support.agent import make_agent_run
 from tests.support.ai import make_analysis
+from tests.support.automations import make_media_item
 from tests.support.inbox import make_account, make_thread, make_workspace
 from tests.support.notify import make_notification
 
@@ -145,6 +146,43 @@ async def test_finished_agent_runs_are_kept_180_days(
     assert await ids(engine, "SELECT id FROM agent_runs") == {str(running.id), str(recent.id)}
     steps = await ids(engine, "SELECT run_id FROM agent_steps")
     assert steps.isdisjoint({str(finished.id), str(failed.id)})  # cascaded
+
+
+async def test_answers_about_youtube_go_within_30_days(
+    engine: AsyncEngine, maker: async_sessionmaker[Any]
+) -> None:
+    """C-247: the steps and the answer quote YouTube's data, so they can't stay 180 days."""
+    wid = await make_workspace(engine)
+    posts = {}
+    for platform in ("youtube", "instagram"):
+        account = await make_account(engine, wid, platform=platform)
+        posts[platform] = await make_media_item(engine, workspace_id=wid, account_id=account)
+
+    async def answer(days: int, ref: dict[str, str]) -> str:
+        step = {"tool": "get_post_comments", "tier": "read", "result": {"refs": [ref]}}
+        made = await make_agent_run(
+            engine, workspace_id=wid, created_at=NOW - timedelta(days=days), steps=[step]
+        )
+        return str(made.id)
+
+    def post(item: uuid.UUID) -> dict[str, str]:
+        return {"kind": "post", "id": str(item)}
+
+    def comment(item: uuid.UUID) -> dict[str, str]:
+        return {"kind": "comment", "id": str(uuid.uuid4()), "parent_id": str(item)}
+
+    youtube, instagram = posts["youtube"], posts["instagram"]
+    await answer(30, post(youtube))
+    await answer(30, comment(youtube))
+    await answer(30, post(uuid.uuid4()))  # its video is gone, so its platform is unknown
+    kept = {
+        await answer(28, comment(youtube)),
+        await answer(30, comment(instagram)),
+        await answer(30, {"kind": "conversation", "id": str(uuid.uuid4())}),
+    }
+    counts = await run(maker)
+    assert counts["youtube_agent_runs"] == 3
+    assert await ids(engine, "SELECT id FROM agent_runs") == kept
 
 
 async def _age_messages(engine: AsyncEngine, message_ids: list[uuid.UUID], days: int) -> None:

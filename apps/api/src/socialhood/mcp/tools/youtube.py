@@ -1,5 +1,13 @@
-"""YouTube uploads for AI apps (C-196; "edit with Claude, schedule with Amplychat"):
-prepare_youtube_upload and get_youtube_upload_status.
+"""YouTube posts (C-196, C-247).
+
+An outside AI app has one tool, ``create_youtube_post``: it puts a video from the media library in
+a post that waits for approval in Amplychat. YouTube is not contacted and nothing of YouTube is
+returned; an owner or admin checks the post in Amplychat, answers YouTube's two questions there
+and approves it. That holds whatever the workspace's approval setting is, because Google doesn't
+allow an AI app to post to YouTube without a person approving each post.
+
+Ask Amplychat, inside the app, has the other two (``in_app_only``), each change behind its Approve
+card (agent/mcp_bridge.py):
 
 - ``prepare_youtube_upload`` makes a post for one YouTube channel with its title, description,
   privacy, time and the two answers YouTube needs (``made_for_kids``, ``synthetic_media``: no
@@ -13,7 +21,7 @@ prepare_youtube_upload and get_youtube_upload_status.
   told Amplychat yet (the curl route), it finishes the upload as the upload page would: the post
   is scheduled, or published for "now". So it is a write-tier tool.
 
-Both are Creator and above (the ``full`` mode), owners and admins, audited, and capped like
+All are Creator and above (the ``full`` mode), owners and admins, audited, and capped like
 create_post (``mcp_posts_daily``, ``mcp_posts``); a post's YouTube rules are the composer's.
 """
 
@@ -26,6 +34,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints, ValidationError
 
 from socialhood.agent.tools.common import find_account, handle
+from socialhood.db.youtube_hidden import youtube_shown
 from socialhood.errors import ApiError, FieldError
 from socialhood.mcp import confirmations
 from socialhood.mcp.context import ToolCall
@@ -45,6 +54,7 @@ from socialhood.models.publishing import STORED_CAPTION_MAX_CHARS, YOUTUBE_TITLE
 from socialhood.platforms.errors import PlatformError
 from socialhood.platforms.youtube.publishing import videos_for
 from socialhood.repositories import scheduled_posts as scheduled_posts_repo
+from socialhood.repositories import social_accounts
 from socialhood.schemas.publishing import (
     ScheduledPost,
     ScheduledPostDraft,
@@ -98,6 +108,45 @@ class PrepareYouTubeUploadInput(ConfirmedInput):
     )
 
 
+class CreateYouTubePostInput(WriteInput):
+    channel: str = Field(
+        min_length=1,
+        max_length=100,
+        description="The YouTube channel's @handle or name, as the member gives it: this "
+        "connection can't list YouTube channels.",
+    )
+    media_id: uuid.UUID = Field(
+        description="The video's media_id (from list_media or a finished upload)."
+    )
+    title: str = Field(min_length=1, max_length=YOUTUBE_TITLE_MAX_CHARS, description="No < or >.")
+    description: str = Field(
+        default="",
+        max_length=STORED_CAPTION_MAX_CHARS,
+        description="Up to 5,000 bytes, no < or >.",
+    )
+    privacy: Literal["public", "unlisted", "private"] = "public"
+    publish_at: str = Field(
+        min_length=1,
+        max_length=100,
+        description="When it should go out once approved: a date and time at least 1 minute from "
+        "now (2026-11-20 18:00 in the workspace's time zone, or words like “tomorrow 7 pm”), or "
+        "“now” for as soon as it is approved.",
+    )
+    format: Literal["video", "short"] = Field(
+        default="video", description="short: a vertical video up to 3 minutes."
+    )
+    tags: list[Tag] | None = Field(default=None, max_length=100)
+
+
+class WaitingYouTubePost(WriteOutput):
+    post_id: uuid.UUID
+    status: str
+    title: str
+    publish_at: str
+    dashboard_url: str | None = None
+    next_step: str
+
+
 class PreparedYouTubeUpload(WriteOutput):
     post_id: uuid.UUID | None = None  # None in a preview
     channel: str
@@ -113,13 +162,13 @@ class PreparedYouTubeUpload(WriteOutput):
     next_step: str
 
 
-def _options(args: PrepareYouTubeUploadInput) -> YouTubeOptions:
+def _options(args: PrepareYouTubeUploadInput | CreateYouTubePostInput) -> YouTubeOptions:
     try:
         return YouTubeOptions(
             title=args.title,
             privacy=args.privacy,
-            made_for_kids=args.made_for_kids,
-            synthetic_media=args.synthetic_media,
+            made_for_kids=getattr(args, "made_for_kids", None),
+            synthetic_media=getattr(args, "synthetic_media", None),
             tags=list(args.tags or []),
             format=args.format,
         )
@@ -165,6 +214,93 @@ def _env(call: ToolCall) -> posts.Env:
     )
 
 
+async def _channel(call: ToolCall, text: str) -> uuid.UUID:
+    """The channel the member named. Unlike find_account, it never says which channels exist."""
+    name = text.strip().lstrip("@").casefold()
+    channels = [a for a in await social_accounts.list_all(call.session) if a.platform == "youtube"]
+    matches = [a for a in channels if (a.username or "").casefold() == name] or [
+        a for a in channels if (a.display_name or "").casefold() == name
+    ]
+    if len(matches) != 1:
+        raise ApiError(
+            "validation_error",
+            errors=[
+                FieldError(
+                    "channel",
+                    "No single connected YouTube channel has this name. Ask the member for its "
+                    "@handle: it is on the Connections page in Amplychat.",
+                )
+            ],
+        )
+    return matches[0].id
+
+
+@tool(
+    registry,
+    name="create_youtube_post",
+    title="Prepare a YouTube post for approval",
+    description=(
+        "Put a video from the media library in a YouTube post that waits for approval in "
+        "Amplychat. Nothing is sent to YouTube: an owner or admin opens the post in Amplychat, "
+        "watches the video, says whether it is made for kids and has realistic AI-made content, "
+        "and approves it. Approval happens only there, so a yes in this chat doesn't publish it. "
+        "This connection can't read, change or cancel YouTube posts afterwards. Give the member "
+        "dashboard_url. Upload the video first with start_media_upload. Part of Creator and above."
+    ),
+    input_model=CreateYouTubePostInput,
+    output_model=WaitingYouTubePost,
+    scope="posts:write",
+    access=Access.DRAFT,
+    min_role=Role.ADMIN,
+    dedupe_window_s=confirmations.TTL_S,
+)
+async def create_youtube_post(call: ToolCall, args: CreateYouTubePostInput) -> WaitingYouTubePost:
+    require_scheduling(call)
+    when = resolve_when(call, args.publish_at)
+    if when != "now" and not isinstance(when, datetime):
+        raise ApiError(
+            "validation_error", errors=[FieldError("publish_at", "Give a time, or “now”.")]
+        )
+    env = posts.Env(
+        deps=call.deps,
+        now=call.now,
+        timezone=call.timezone.key,
+        needs_approval=True,
+        prepared_by=(call.client_name or call.principal.credential_label or "An AI app")[:60],
+    )
+    with youtube_shown():
+        channel_id = await _channel(call, args.channel)
+        draft = ScheduledPostDraft(
+            targets=[TargetIn(social_account_id=channel_id, options=_options(args))],
+            caption=args.description,
+            asset_ids=[args.media_id],
+            publish_at=when if isinstance(when, datetime) else None,
+        )
+        reservation = await _reserve_post(call)
+        try:
+            post = await posts.create(call.session, draft, env, user_id=call.principal.user_id)
+            if isinstance(when, datetime):
+                post = await posts.schedule(call.session, post.id, when, env)
+            else:
+                post, _ = await posts.publish_now(call.session, post.id, env)
+        except BaseException:
+            await reservation.refund()
+            raise
+    call.note("post.created", "scheduled_post", post.id, status=post.status, youtube=True)
+    return WaitingYouTubePost(
+        summary="The YouTube post is waiting for approval in Amplychat. Nothing is on YouTube yet",
+        post_id=post.id,
+        status=post.status,
+        title=args.title,
+        publish_at=moment(call, when) if isinstance(when, datetime) else "as soon as approved",
+        dashboard_url=call.dashboard_url(f"schedule/{post.id}"),
+        next_step=(
+            "Ask the member to open dashboard_url in Amplychat, check the video and approve it. "
+            "Only an approval there publishes it."
+        ),
+    )
+
+
 @tool(
     registry,
     name="prepare_youtube_upload",
@@ -187,6 +323,7 @@ def _env(call: ToolCall) -> posts.Env:
     min_role=Role.ADMIN,
     open_world=True,
     dedupe_window_s=confirmations.TTL_S,
+    in_app_only=True,
 )
 async def prepare_youtube_upload(
     call: ToolCall, args: PrepareYouTubeUploadInput
@@ -374,6 +511,7 @@ NEXT = {
     scope="posts:write",
     access=Access.WRITE,
     min_role=Role.ADMIN,
+    in_app_only=True,
 )
 async def get_youtube_upload_status(
     call: ToolCall, args: YouTubeUploadStatusInput

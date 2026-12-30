@@ -63,8 +63,10 @@ R1_READ_TOOLS = {
 C169_TOOLS = {"list_instagram_posts", "create_automation", "update_automation"}
 # C-191 (owner, 2026-11-11): an AI app may turn an automation on, after a preview and a yes.
 C191_TOOLS = {"activate_automation"}
-# C-196: YouTube uploads straight from the member's computer.
+# C-196: YouTube uploads straight from the member's computer, for Ask Amplychat only (C-247).
 C196_TOOLS = {"prepare_youtube_upload", "get_youtube_upload_status"}
+# C-247: an AI app prepares a YouTube post; a person approves it in Amplychat.
+C247_TOOLS = {"create_youtube_post"}
 
 
 # ---------------------------------------------------------------- the catalogue
@@ -85,10 +87,12 @@ R1_WRITE_TOOLS = {
 }
 
 
-def test_the_catalogue_is_30_tools() -> None:
+def test_the_catalogue_is_29_tools_and_two_for_ask() -> None:
     registry = load_tools()
-    everything = R1_READ_TOOLS | R1_WRITE_TOOLS | C169_TOOLS | C191_TOOLS | C196_TOOLS
-    assert len(everything) == 30
+    over_mcp = R1_READ_TOOLS | R1_WRITE_TOOLS | C169_TOOLS | C191_TOOLS | C247_TOOLS
+    everything = over_mcp | C196_TOOLS
+    assert len(over_mcp) == 29
+    assert {t.name for t in registry if not t.in_app_only} == over_mcp
     assert {t.name for t in registry} == everything
     assert [t.name for t in registry] == sorted(everything)  # deterministic tools/list
 
@@ -111,6 +115,7 @@ def test_the_write_tools_declare_scope_role_access_and_hints() -> None:
         "list_instagram_posts": ("posts:read", Role.AGENT, Access.READ, False, False),
         "ask_amplychat": ("ask", Role.AGENT, Access.READ, False, False),
         "get_ask_answer": ("ask", Role.AGENT, Access.READ, False, False),
+        "create_youtube_post": ("posts:write", Role.ADMIN, Access.DRAFT, False, False),
         "prepare_youtube_upload": ("posts:write", Role.ADMIN, Access.WRITE, False, True),
         "get_youtube_upload_status": ("posts:write", Role.ADMIN, Access.WRITE, False, False),
     }

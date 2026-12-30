@@ -33,7 +33,7 @@ from socialhood.mcp.audit import digest
 from socialhood.mcp.context import ToolCall
 from socialhood.mcp.registry import ToolInput, ToolOutput, registry, tool
 from socialhood.mcp.tools.common import ai_rate_limit
-from socialhood.models.agent import AgentRunStatus
+from socialhood.models.agent import AgentRunSource, AgentRunStatus
 from socialhood.models.identity import Role, User
 from socialhood.observability.logging import get_logger
 from socialhood.realtime.events import commit_and_publish
@@ -105,7 +105,10 @@ async def _snapshot(call: ToolCall, run_id: uuid.UUID) -> AskResult:
     with workspace_scope(call.workspace.id):
         async with call.sessionmaker() as session:
             row = await agent_repo.get_run(session, run_id)
-            if row is None or not (
+            # An answer given in Amplychat can hold YouTube data (C-247): only runs asked here.
+            if row is None or row.source != AgentRunSource.MCP:
+                raise ApiError("not_found", "No Ask run with this id.")
+            if not (
                 row.requested_by_user_id == call.principal.user_id
                 or ROLE_RANK[call.principal.role] >= ROLE_RANK[Role.ADMIN]
             ):
@@ -168,8 +171,9 @@ async def _wait(call: ToolCall, run_id: uuid.UUID) -> AskResult:
         "Ask Amplychat's own assistant a question about the business: inbox themes, comments, "
         "post performance, scheduled posts, knowledge gaps. It looks at the workspace's data "
         "with its own tools and returns an answer with numbers computed by Amplychat and "
-        "references to the records used. It reads only. It uses the plan's AI credits. If the "
-        "answer takes longer than 25 seconds it returns an ask_run_id for get_ask_answer."
+        "references to the records used. It reads only, and leaves out YouTube, which is only in "
+        "the Amplychat app. It uses the plan's AI credits. If the answer takes longer than 25 "
+        "seconds it returns an ask_run_id for get_ask_answer."
     ),
     input_model=AskInput,
     output_model=AskResult,
@@ -191,7 +195,9 @@ async def ask_amplychat(call: ToolCall, args: AskInput) -> AskResult:
         raise ApiError("forbidden", "This connection's member is no longer in the workspace.")
     ctx = WorkspaceContext(workspace=call.workspace, role=call.principal.role, user=user)
     async with credits_gate(call.session):
-        row = await agent_runs.create(call.session, ctx, AgentRunCreate(request=args.question))
+        row = await agent_runs.create(
+            call.session, ctx, AgentRunCreate(request=args.question), source=AgentRunSource.MCP
+        )
     run_id = row.id
     await commit_and_publish(call.session, call.redis)  # the worker reads it: commit first
     await orchestrator.enqueue_run(run_id, call.workspace.id)
@@ -209,7 +215,7 @@ async def ask_amplychat(call: ToolCall, args: AskInput) -> AskResult:
     description=(
         "Collect the answer to a question put to ask_amplychat that was still running. Waits up "
         "to 25 seconds, then reports the status. Members see their own questions; owners and "
-        "admins see all."
+        "admins see all those asked from AI apps."
     ),
     input_model=AskRunInput,
     output_model=AskResult,

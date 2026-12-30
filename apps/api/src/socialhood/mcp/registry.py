@@ -153,6 +153,8 @@ class McpTool[I: ToolInput, O: ToolOutput]:
     open_world: bool = False
     always_listed: bool = False  # listed and callable whatever the mode (get_workspace)
     dedupe_window_s: int | None = None
+    # Only Ask Amplychat's bridge runs it (C-247, YouTube): never listed or called over MCP.
+    in_app_only: bool = False
 
     @property
     def read_only(self) -> bool:
@@ -244,7 +246,9 @@ class McpRegistry:
         return [
             tool
             for tool in self
-            if tool.allowed_for(scopes=scopes, role=role) and tool.admitted_by(mode)
+            if tool.allowed_for(scopes=scopes, role=role)
+            and tool.admitted_by(mode)
+            and not tool.in_app_only
         ]
 
     def __iter__(self) -> Iterator[McpTool[Any, Any]]:
@@ -277,6 +281,7 @@ def tool[I: ToolInput, O: ToolOutput](
     open_world: bool = False,
     always_listed: bool = False,
     dedupe_window_s: int | None = None,
+    in_app_only: bool = False,
 ) -> Callable[[Handler[I, O]], McpTool[I, O]]:
     """Register the decorated handler as a tool on ``registry``."""
 
@@ -297,6 +302,7 @@ def tool[I: ToolInput, O: ToolOutput](
                 open_world=open_world,
                 always_listed=always_listed,
                 dedupe_window_s=dedupe_window_s,
+                in_app_only=in_app_only,
             )
         )
 

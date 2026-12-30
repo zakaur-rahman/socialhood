@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from socialhood.billing.entitlements import entitlement_error, quota_error
 from socialhood.billing.plans import current_plan, entitlement
 from socialhood.db.tenancy import workspace_scope
+from socialhood.db.youtube_hidden import youtube_hidden
 from socialhood.errors import ApiError, FieldError
 from socialhood.mcp import audit, confirmations, http, results
 from socialhood.mcp.context import ToolCall
@@ -262,7 +263,7 @@ async def call_tool(
     meta: Mapping[str, Any] | None = None,
 ) -> types.CallToolResult:
     tool = registry.get(name)
-    if tool is None:
+    if tool is None or tool.in_app_only:
         raise MCPError(types.INVALID_PARAMS, f"Unknown tool: {name[:64]}")
     principal = request.principal
     started = time.monotonic()
@@ -307,7 +308,7 @@ async def _run(
     client_name: str | None = None,
 ) -> types.CallToolResult:
     now = datetime.now(UTC)
-    with workspace_scope(principal.workspace_id):
+    with workspace_scope(principal.workspace_id), youtube_hidden():  # C-247
         async with env.sessionmaker() as session:
             workspace, plan, mode = await workspace_state(session, principal)
             _gate(tool, principal, workspace, plan, env.settings)

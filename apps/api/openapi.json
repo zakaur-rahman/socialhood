@@ -1345,6 +1345,7 @@
           "source": {
             "enum": [
               "ask",
+              "mcp",
               "standing"
             ],
             "title": "Source",
@@ -1645,6 +1646,7 @@
           "source": {
             "enum": [
               "ask",
+              "mcp",
               "standing"
             ],
             "title": "Source",
@@ -3386,8 +3388,19 @@
       },
       "ApproveRequest": {
         "additionalProperties": false,
-        "description": "POST \u2026/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),\nor ``now`` to publish at once. A kept time that has passed is 409 conflict.",
+        "description": "POST \u2026/approve (GR-48): keep the post's time, or give a new one (at least 1 minute away),\nor ``now`` to publish at once. A kept time that has passed is 409 conflict. The two YouTube\nanswers (C-247) fill in what the post's YouTube channels have not answered.",
         "properties": {
+          "made_for_kids": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made For Kids"
+          },
           "now": {
             "default": false,
             "title": "Now",
@@ -3404,6 +3417,17 @@
               }
             ],
             "title": "Publish At"
+          },
+          "synthetic_media": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synthetic Media"
           }
         },
         "title": "ApproveRequest",
@@ -29374,7 +29398,7 @@
       },
       "YouTubeOptions": {
         "additionalProperties": false,
-        "description": "A YouTube channel's choices for its video (C-196), on ``TargetIn.options`` and on the\npost's target. The description is the caption (or the target's ``caption_override``).\nStored in ``scheduled_post_targets.options``. ``made_for_kids`` and ``synthetic_media`` have\nno default: the person answers both (COPPA; realistic AI-altered content).\n\n- ``title``: 1 to 100 characters, no ``<`` or ``>`` (YouTube refuses them);\n- ``tags``: at most 500 characters in all, as YouTube counts them (a tag with a space counts\n  its quotes, and each comma between tags counts);\n- ``format``: a ``short`` is checked to be vertical and up to 3 minutes (YouTube decides from\n  the file's shape and length; there is no separate call);\n- ``thumbnail_media_id`` (C-203): an uploaded JPG or PNG of up to 2 MB, set on YouTube once\n  the video is there (services/post_publishing/youtube_thumbnail.py).",
+        "description": "A YouTube channel's choices for its video (C-196), on ``TargetIn.options`` and on the\npost's target. The description is the caption (or the target's ``caption_override``).\nStored in ``scheduled_post_targets.options``. ``made_for_kids`` and ``synthetic_media`` have\nno default: the person answers both (COPPA; realistic AI-altered content). None is \"not\nanswered yet\" (C-247): it can be saved, but nothing is scheduled or uploaded with it.\n\n- ``title``: 1 to 100 characters, no ``<`` or ``>`` (YouTube refuses them);\n- ``tags``: at most 500 characters in all, as YouTube counts them (a tag with a space counts\n  its quotes, and each comma between tags counts);\n- ``format``: a ``short`` is checked to be vertical and up to 3 minutes (YouTube decides from\n  the file's shape and length; there is no separate call);\n- ``thumbnail_media_id`` (C-203): an uploaded JPG or PNG of up to 2 MB, set on YouTube once\n  the video is there (services/post_publishing/youtube_thumbnail.py).",
         "properties": {
           "category_id": {
             "anyOf": [
@@ -29399,8 +29423,15 @@
             "type": "string"
           },
           "made_for_kids": {
-            "title": "Made For Kids",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made For Kids"
           },
           "notify_subscribers": {
             "default": true,
@@ -29418,8 +29449,15 @@
             "type": "string"
           },
           "synthetic_media": {
-            "title": "Synthetic Media",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synthetic Media"
           },
           "tags": {
             "items": {

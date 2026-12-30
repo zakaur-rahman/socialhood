@@ -7,7 +7,7 @@ import { DEFAULT_YOUTUBE_OPTIONS, type YouTubeOptions } from "@/lib/publishing/r
 import type { ScheduledPost, ScheduledPostDraft } from "@/lib/publishing/types";
 import type { Uploader } from "@/lib/youtube/upload";
 import { account, billingState, json, planList, problem, renderWithApi, workspace, type Call } from "@/test/api";
-import { hashtagGroup, scheduledPost, target } from "@/test/composer-fixtures";
+import { hashtagGroup, postAsset, scheduledPost, target } from "@/test/composer-fixtures";
 
 import { PostComposer } from "./PostComposer";
 
@@ -132,6 +132,20 @@ describe("PostComposer with YouTube (C-195)", () => {
     expect(screen.queryByTestId("youtube-dropzone")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add from device/ })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Caption" })).toBeInTheDocument();
+  });
+
+  it("shows a video an AI app put in the media library, ready to play (C-247)", async () => {
+    const { container } = renderComposer({
+      initial: youtubeDraft(answered, {
+        assets: [postAsset({ id: "m1", resource_type: "video", url: "https://res.cloudinary.com/x/dawn.mp4" })],
+      }),
+    });
+    expect(await screen.findByTestId("youtube-route")).toHaveTextContent("the video is in your media library");
+    expect(screen.queryByTestId("youtube-dropzone")).not.toBeInTheDocument();
+    const video = container.querySelector("article video");
+    expect(video).toHaveAttribute("src", "https://res.cloudinary.com/x/dawn.mp4");
+    expect(video).toHaveAttribute("controls");
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeEnabled();
   });
 
   it("blocks scheduling until the title, made for kids and the AI question are answered", async () => {

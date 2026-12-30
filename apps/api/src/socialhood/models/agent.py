@@ -57,6 +57,7 @@ STEP_MAX_ATTEMPTS = 3  # write steps, transient platform errors (§15); reads re
 
 class AgentRunSource(StrEnum):
     ASK = "ask"  # a member asked in the Ask panel or page
+    MCP = "mcp"  # C-247: an AI app asked (ask_amplychat); it runs without YouTube
     STANDING = "standing"  # R3: a saved, scheduled or event-triggered instruction
 
 

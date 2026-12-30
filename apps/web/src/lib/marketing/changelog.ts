@@ -39,6 +39,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-30",
+    title: "Approve YouTube videos from your AI app",
+    area: "publishing",
+    body: "Claude, ChatGPT or Codex can prepare a YouTube video with its title, description and time. It waits in Amplychat until an owner or admin watches it, answers YouTube's two questions and approves it. AI apps no longer see your YouTube channels, comments or figures.",
+    status: "YouTube opens to everyone after Google's review",
+    prs: [347],
+  },
+  {
     date: "2026-12-26",
     title: "Edit a post after it's published",
     area: "publishing",
@@ -156,7 +164,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-11-14",
     title: "YouTube videos and Shorts",
     area: "publishing",
-    body: "Connect a YouTube channel and schedule videos and Shorts from the composer or from your AI app. A video for YouTube alone goes straight to YouTube, without our file size limit.",
+    body: "Connect a YouTube channel and schedule videos and Shorts from the composer. A video for YouTube alone goes straight to YouTube, without our file size limit.",
     status: "Opens to everyone after Google's review",
     prs: [238],
   },

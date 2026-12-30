@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { StatusChip } from "@/components/schedule/post-parts";
 import { json, problem, renderWithApi } from "@/test/api";
-import { scheduledPost } from "@/test/composer-fixtures";
+import { scheduledPost, target } from "@/test/composer-fixtures";
 
 import { ApprovalPanel } from "./ApprovalPanel";
 
@@ -73,6 +73,30 @@ describe("GR-48 post approval", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(detail);
     expect(screen.getByRole("button", { name: "Publish now" })).toBeInTheDocument();
+  });
+
+  // C-247: an AI app prepared it, so nobody has answered YouTube's two questions yet.
+  it.each([
+    ["at its time", "2026-12-20T09:00:00Z", "Approve", false],
+    ["as soon as approved", "2026-12-18T09:59:00Z", "Approve and publish now", true],
+  ])("asks YouTube's questions before approving a video to publish %s", async (_, publish_at, button, now) => {
+    const user = userEvent.setup();
+    const options = { title: "Bread", privacy: "public", made_for_kids: null, synthetic_media: null, tags: [], notify_subscribers: true, format: "video" } as const;
+    const post = scheduledPost({ status: "pending_approval", publish_at, targets: [target({ options } as never)] });
+    const { calls } = renderPanel(post, true, {
+      "POST /v1/w/:wid/scheduled-posts/:id/approve": () => json({ ...post, status: "scheduled" }),
+    });
+
+    expect(screen.getByRole("button", { name: button })).toBeDisabled();
+    await user.click(within(screen.getByRole("group", { name: "Is this video made for kids?" })).getByLabelText("No"));
+    expect(screen.getByRole("button", { name: button })).toBeDisabled();
+    await user.click(within(screen.getByRole("group", { name: /realistic AI-made/ })).getByLabelText("Yes"));
+    await user.click(screen.getByRole("button", { name: button }));
+
+    await waitFor(() => {
+      const call = calls.find((c) => c.path === "/v1/w/w1/scheduled-posts/sp1/approve");
+      expect(call?.body).toEqual({ now, made_for_kids: false, synthetic_media: true });
+    });
   });
 
   it("shows the author the note on a sent-back draft", () => {

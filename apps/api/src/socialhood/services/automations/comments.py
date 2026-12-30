@@ -97,7 +97,8 @@ async def intake(
     )
     if event.author_username and contact.username != event.author_username:
         contact.username = event.author_username  # the newest we know
-    if new_contact and not backfill:
+    # C-247: YouTube data doesn't go to other services, so no webhook for its commenters.
+    if new_contact and not backfill and acct.platform != "youtube":
         from socialhood.services.webhooks import events
 
         await events.contact_created(session, contact, platform=acct.platform)

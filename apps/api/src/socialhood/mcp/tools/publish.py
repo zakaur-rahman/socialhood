@@ -535,7 +535,11 @@ def _merge(
     return ScheduledPostDraft(
         targets=targets
         or [
-            TargetIn(social_account_id=t.social_account_id, caption_override=t.caption_override)
+            TargetIn(
+                social_account_id=t.social_account_id,
+                caption_override=t.caption_override,
+                options=t.options,
+            )
             for t in current.targets
         ],
         asset_ids=asset_ids,

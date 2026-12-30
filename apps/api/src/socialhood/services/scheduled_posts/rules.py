@@ -124,6 +124,10 @@ YOUTUBE_OPTIONS = (
     "Fill in {handle}'s YouTube details: a title, whether it's made for kids, and whether it "
     "has realistic AI-made content."
 )
+YOUTUBE_ANSWERS = (
+    "Answer both questions for {handle}: is the video made for kids, and does it have realistic "
+    "AI-made content?"
+)
 YOUTUBE_UPLOAD = "Upload the video to YouTube for {handle}."
 YOUTUBE_DESCRIPTION_LONG = (
     "Shorten the YouTube description to {limit:,} bytes (now {n:,}). Emoji and accented letters "
@@ -658,7 +662,13 @@ def youtube_items(post: PostFacts) -> list[ChecklistItem]:
     for i, target in channels:
         if target.options is None:
             fail(YOUTUBE_OPTIONS.format(handle=target.handle), f"targets.{i}.options")
-        elif target.options.format == "short" and len(post.assets) == 1:
+        elif not target.options.answered:
+            fail(YOUTUBE_ANSWERS.format(handle=target.handle), f"targets.{i}.options.answers")
+        if (
+            target.options is not None
+            and target.options.format == "short"
+            and len(post.assets) == 1
+        ):
             video = post.assets[0]
             if video.width and video.height and video.height <= video.width:
                 fail(YOUTUBE_SHORT_SHAPE, "asset_ids.0")
